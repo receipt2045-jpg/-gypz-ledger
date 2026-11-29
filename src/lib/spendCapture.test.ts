@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { captureToDrafts, type SpendCaptureItem } from './spendCapture'
+import { captureToDrafts, pickCaptureDate, type SpendCaptureItem } from './spendCapture'
 import type { Categories } from '../types'
 
 const categories: Categories = {
@@ -103,5 +103,72 @@ describe('캡처로 적기 (2026-11-24)', () => {
     )
     expect(drafts.map((d) => d.date)).toEqual(['2026-11-20', '2026-11-20'])
     expect(drafts[1].unsure).toBe(true)
+  })
+})
+
+describe('캡처 중복·날짜 보강 (2026-11-30 제보)', () => {
+  it('종류를 나중에 고친 기록도 같은 날·같은 금액이면 중복으로 본다', () => {
+    const { drafts, dup } = captureToDrafts(
+      [item({ merchant: '넷플릭스', amount: 17_000, kind: 'fixed', category: '구독' })],
+      categories,
+      {},
+      [{ createdAt: '2026-11-23T03:00:00.000Z', amount: 17_000, kind: 'variable' }],
+      today,
+      today,
+    )
+    expect(drafts).toHaveLength(0)
+    expect(dup).toEqual(['넷플릭스 17,000원'])
+  })
+
+  it('같은 가게·같은 금액이 일주일 안에 다른 날로 적혀 있어도 중복으로 본다', () => {
+    const { drafts } = captureToDrafts(
+      [item({ merchant: '스타벅스 강남점', amount: 5_500, date: '2026-11-20' })],
+      categories,
+      {},
+      [
+        {
+          createdAt: '2026-11-24T03:00:00.000Z',
+          amount: 5_500,
+          kind: 'variable',
+          note: '스타벅스 강남점',
+        },
+      ],
+      today,
+      today,
+    )
+    expect(drafts).toHaveLength(0)
+  })
+
+  it('가게가 다르면 날짜가 달라도 새로 적는다', () => {
+    const { drafts } = captureToDrafts(
+      [item({ merchant: 'GS25', amount: 5_500, date: '2026-11-20' })],
+      categories,
+      {},
+      [
+        {
+          createdAt: '2026-11-24T03:00:00.000Z',
+          amount: 5_500,
+          kind: 'variable',
+          note: '스타벅스',
+        },
+      ],
+      today,
+      today,
+    )
+    expect(drafts).toHaveLength(1)
+  })
+
+  it('연도를 잘못 읽으면 올해(앞날이면 작년)로 고치고 알려 준다', () => {
+    expect(pickCaptureDate('2025-11-22', '2026-11-24', today)).toEqual({
+      date: '2026-11-22',
+      note: '캡처 날짜(2025-11-22)의 연도를 2026년으로 고쳤어요',
+    })
+    expect(pickCaptureDate('2027-12-30', '2027-01-05', '2027-01-05').date).toBe('2026-12-30')
+    expect(pickCaptureDate('2026-12-30', '2026-11-20', today).date).toBe('2026-11-20')
+    expect(pickCaptureDate('', '2026-11-20', today)).toEqual({
+      date: '2026-11-20',
+      note: '캡처에 날짜가 안 보여서 고른 날짜로 넣었어요',
+    })
+    expect(pickCaptureDate('2026-11-23', '2026-11-20', today)).toEqual({ date: '2026-11-23' })
   })
 })

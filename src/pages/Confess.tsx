@@ -43,7 +43,7 @@ import { NOTE_MAX } from '../components/ConfessEditRow'
 import ConfessTable from '../components/ConfessTable'
 import RecipeLink, { isFoodSpend } from '../components/RecipeLink'
 import type { FilterState } from '../components/ExcelFilter'
-import { captureToDrafts, readSpendCapture } from '../lib/spendCapture'
+import { captureToDrafts, pickCaptureDate, readSpendCapture } from '../lib/spendCapture'
 import { CaptureError } from '../lib/stockDb'
 import { noSpendDays } from '../lib/noSpend'
 import { pickConfessReco, type RecoCard as Reco } from '../lib/reco'
@@ -118,6 +118,8 @@ interface DraftEntry extends ParsedEntry {
   date?: string
   /** 캡처가 흐려서 다시 봐야 하는 건 */
   unsure?: boolean
+  /** 캡처 날짜를 그대로 못 써서 고쳐 넣은 이유 */
+  dateNote?: string
 }
 
 /**
@@ -163,6 +165,7 @@ export default function Confess() {
   const [capturing, setCapturing] = useState(false)
   const [dupSkipped, setDupSkipped] = useState<string[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
+  const savingRef = useRef(false)
   const [listening, setListening] = useState(false)
   const recRef = useRef<SpeechRecognitionLike | null>(null)
   const SR = useMemo(speechRecognitionCtor, [])
@@ -460,7 +463,23 @@ export default function Confess() {
     setParseMsg(null)
     try {
       const items = await readSpendCapture(file, categories, today)
-      const r = captureToDrafts(items, categories, aliases, confessions, logDate, today)
+      // 앱에 아직 안 읽어 온 옛 기록과도 겹치는지 보려고, 캡처에서 가장 이른 날 일주일 전까지 먼저 읽어 온다
+      const earliest = items
+        .map((it) => pickCaptureDate(String(it.date ?? ''), logDate, today).date)
+        .sort()[0]
+      if (earliest) {
+        const from = new Date(`${earliest}T00:00:00`)
+        from.setDate(from.getDate() - 7)
+        await loadOlderConfessions(from)
+      }
+      const r = captureToDrafts(
+        items,
+        categories,
+        aliases,
+        useLedgerStore.getState().confessions,
+        logDate,
+        today,
+      )
       if (r.drafts.length === 0) {
         setParseMsg(
           r.dup.length
@@ -497,6 +516,10 @@ export default function Confess() {
   // ── 줄글: 확인 → 저장 ───────────────────────
   const saveDrafts = () => {
     if (!drafts?.length) return
+    // 저장 버튼을 두 번 눌러도 한 번만 적는다 (2026-11-30 제보: 캡처 기록이 두 번 들어감)
+    if (savingRef.current) return
+    savingRef.current = true
+    setTimeout(() => (savingRef.current = false), 1500)
     // 카테고리를 고쳤거나 매칭에 실패했던 항목은 별칭으로 학습 (다음부턴 자동)
     const patch: Record<string, string> = {}
     for (const d of drafts) {
@@ -774,6 +797,11 @@ export default function Confess() {
                 {d.unsure && (
                   <p className="mt-1.5 text-[12px] text-amber-600">
                     캡처가 흐려서 금액·날짜를 한 번 더 봐 주세요
+                  </p>
+                )}
+                {d.dateNote && (
+                  <p className="mt-1.5 text-[12px] text-amber-600">
+                    {d.dateNote}. 날짜가 맞는지 봐 주세요
                   </p>
                 )}
                 {!d.matched && (
