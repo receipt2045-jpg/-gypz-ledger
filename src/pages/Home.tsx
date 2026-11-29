@@ -153,9 +153,9 @@ export default function Home() {
             <BarChart3 size={19} />
           </button>
           <button
-            onClick={() => navigate('/recipes')}
+            onClick={() => navigate('/meals')}
             className="flex h-8 w-8 items-center justify-center rounded-full text-cap active:bg-line"
-            aria-label="집밥 플래너"
+            aria-label="집밥 식단"
           >
             <ChefHat size={19} />
           </button>
