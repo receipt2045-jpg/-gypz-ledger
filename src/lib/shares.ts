@@ -32,6 +32,17 @@ export const parseShareCategory = (v: string | null): ShareCategory | null =>
 
 export const SHARES: ShareItem[] = [
   {
+    slug: 'meals',
+    path: '/meals',
+    title: '12월 한 달 제철 집밥 식단 달력',
+    sub: '11/30~12/27 직접 조리 32끼 — 날짜별 식단·레시피와 월·목 장보기 8회차 리스트',
+    category: '집밥',
+    date: '2026-11-30',
+    minutes: 5,
+    emoji: '🗓️',
+    tint: 'bg-orange-50',
+  },
+  {
     slug: 'moraxella',
     path: '/moraxella',
     title: '수건 쉰내 잡는 모락셀라균 세제 6종 비교',

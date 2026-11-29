@@ -58,6 +58,12 @@ const OG_PAGES: OgPage[] = [
     image: 'https://moabuli.com/og-cofix.png?v=1',
   },
   {
+    dir: 'meals',
+    title: '결영이네 · 12월 한 달 제철 집밥 식단 달력',
+    description: '11/30~12/27 4주, 직접 조리 32끼. 날짜를 누르면 그날 식단·레시피, 월·목 장보기 8회차 리스트까지.',
+    image: 'https://moabuli.com/og-image.png?v=1',
+  },
+  {
     dir: 'moraxella',
     title: '결영이네 · 모락셀라균 세탁세제 6종 비교',
     description: '수건 꿉꿉한 냄새의 원인 모락셀라균. 세제 6종을 개당·100ml당 단가와 향료·보존제로 비교했어요.',
