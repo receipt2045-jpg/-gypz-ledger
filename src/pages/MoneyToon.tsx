@@ -22,7 +22,7 @@ export default function MoneyToon() {
       toc={m.blocks.map((b, i) => ({ no: i + 1, title: b.title }))}
       hero={
         <ShareHero
-          kicker="머니그랩 · 호랑이 눈높이 재테크"
+          kicker={m.kicker ?? '머니그랩 · 호랑이 눈높이 재테크'}
           title={
             <>
               {m.emoji} {m.title}
@@ -42,14 +42,23 @@ export default function MoneyToon() {
         <>
           <p className="font-semibold text-sub">알아 둘 것</p>
           <ul className="mt-1.5 space-y-1">
-            <li>
-              · 머니그랩(결영이네 남편)이 원팀 카페에 쓴{' '}
-              <a href={m.source} target="_blank" rel="noreferrer" className="underline">
-                {shareDate(m.sourceDate)} 글
-              </a>
-              을 바탕으로 만들었어요. 숫자는 그날 기준이에요.
-            </li>
-            <li>· 특정 종목·상품을 사라·팔라는 내용이 아니에요. 투자 판단은 각자 하세요.</li>
+            {m.sourceText ? (
+              <li>
+                · {m.sourceText}{' '}
+                <a href={m.source} target="_blank" rel="noreferrer" className="underline">
+                  확인 기준
+                </a>
+              </li>
+            ) : (
+              <li>
+                · 머니그랩(결영이네 남편)이 원팀 카페에 쓴{' '}
+                <a href={m.source} target="_blank" rel="noreferrer" className="underline">
+                  {shareDate(m.sourceDate)} 글
+                </a>
+                을 바탕으로 만들었어요. 숫자는 그날 기준이에요.
+              </li>
+            )}
+            <li>· {m.disclaimer ?? '특정 종목·상품을 사라·팔라는 내용이 아니에요. 투자 판단은 각자 하세요.'}</li>
             <li>· 체크하고 적은 건 이 폰에만 남아요.</li>
           </ul>
         </>

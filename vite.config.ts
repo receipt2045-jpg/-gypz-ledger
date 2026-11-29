@@ -83,9 +83,10 @@ for (const f of existsSync(MT_DIR) ? readdirSync(MT_DIR).filter((x) => x.endsWit
   const m = JSON.parse(readFileSync(join(MT_DIR, f), 'utf-8'))
   OG_PAGES.push({
     dir: `money/${m.slug}`,
-    title: `${m.title} · 머니그랩 호랑이 눈높이 재테크`,
+    // kicker 가 있는 자료(결영이네 툰 등)는 호랑이 대신 결영이네 이름·기본 그림
+    title: m.kicker ? `결영이네 · ${m.title}` : `${m.title} · 머니그랩 호랑이 눈높이 재테크`,
     description: m.description,
-    image: 'https://moabuli.com/og-moneytoon.png?v=1',
+    image: m.kicker ? 'https://moabuli.com/og-image.png?v=1' : 'https://moabuli.com/og-moneytoon.png?v=1',
   })
 }
 OG_PAGES.push({

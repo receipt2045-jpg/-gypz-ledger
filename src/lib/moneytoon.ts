@@ -42,8 +42,14 @@ export interface MoneyToon {
   lead: string
   /** 링크 미리보기 설명 한 줄 */
   description: string
-  /** 원고 카페 글 (예: https://cafe.naver.com/f-e/cafes/31360549/articles/1636) */
+  /** 원고 출처 — 보통 카페 글 (예: https://cafe.naver.com/f-e/cafes/31360549/articles/1636) */
   source: string
+  /** 표지 위 작은 글씨 — 없으면 「머니그랩 · 호랑이 눈높이 재테크」 (2026-11-29 결영이네 툰 자료도 여기로) */
+  kicker?: string
+  /** 「알아 둘 것」 첫 줄 — 카페 글이 아닌 자료(약관 등)일 때. 끝에 source 로 가는 「확인 기준」 링크가 붙는다 */
+  sourceText?: string
+  /** 「알아 둘 것」 둘째 줄 — 없으면 종목·상품 매매 아님 안내 */
+  disclaimer?: string
   /** 원고 날짜 'YYYY-MM-DD' (지난 숫자면 "○월 ○일 기준") */
   sourceDate: string
   blocks: MtBlock[]
@@ -94,7 +100,11 @@ export function checkMoneyToon(m: MoneyToon): string[] {
     need(typeof m[k] === 'string' && m[k].trim(), `${k} 가 비었어요`)
   need(DAY.test(m.date), 'date 는 YYYY-MM-DD')
   need(DAY.test(m.sourceDate), 'sourceDate 는 YYYY-MM-DD')
-  need(/^https:\/\/cafe\.naver\.com\//.test(m.source), 'source 는 카페 글 주소')
+  need(
+    /^https:\/\/cafe\.naver\.com\//.test(m.source) ||
+      (/^https:\/\//.test(m.source) && typeof m.sourceText === 'string' && !!m.sourceText.trim()),
+    'source 는 카페 글 주소 (다른 출처면 sourceText 로 무엇을 봤는지 적기)',
+  )
   need(Array.isArray(m.blocks) && m.blocks.length > 0, 'blocks 가 비었어요')
   for (const [i, b] of (m.blocks ?? []).entries()) {
     const at = `blocks[${i}]`
