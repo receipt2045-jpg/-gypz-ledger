@@ -15,7 +15,8 @@ type Meal = Day['meals'][number]
 type Shop = (typeof data.shopping)[number]
 
 const DISCLOSURE = '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.'
-const WEEK = ['월', '화', '수', '목', '금', '토', '일']
+// 달력은 일요일부터 (2026-11-30 결영 요청)
+const WEEK = ['일', '월', '화', '수', '목', '금', '토']
 const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
 const md = (iso: string) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`
 
@@ -193,7 +194,11 @@ function Calendar({
   today: string
   onPick: (d: Day) => void
 }) {
-  const weeks = [1, 2, 3, 4].map((w) => days.filter((d) => d.week === w))
+  // 날짜의 실제 요일로 칸을 잡는다 — 첫 줄 앞·끝 줄 뒤는 빈칸
+  const lead = days.length ? new Date(`${days[0].date}T12:00:00`).getDay() : 0
+  const cells: (Day | null)[] = [...Array<null>(lead).fill(null), ...days]
+  while (cells.length % 7) cells.push(null)
+  const weeks = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7))
   return (
     <div>
       <div className="grid grid-cols-7 gap-1 text-center text-[13px] font-bold text-cap">
@@ -205,7 +210,8 @@ function Calendar({
       </div>
       {weeks.map((ws, i) => (
         <div key={i} className="mt-1 grid grid-cols-7 gap-1">
-          {ws.map((d) => {
+          {ws.map((d, j) => {
+            if (!d) return <div key={`blank-${i}-${j}`} />
             const out = d.meals.some((m) => m.is_dining_out)
             const on = d.date === sel
             const first = d.meals.find((m) => !m.is_dining_out)
