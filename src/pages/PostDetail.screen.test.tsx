@@ -23,6 +23,7 @@ const POST = vi.hoisted(() => ({
 vi.mock('../lib/posts', async (orig) => ({
   ...(await orig<typeof import('../lib/posts')>()),
   fetchPost: vi.fn().mockResolvedValue(POST),
+  fetchPosts: vi.fn().mockResolvedValue([]),
 }))
 
 describe('오늘의 경제 — 목록은 짧게, 자세히 보기로 전체', () => {

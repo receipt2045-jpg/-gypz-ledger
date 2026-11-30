@@ -82,6 +82,26 @@ describe('로그인 없이 보는 오늘의 경제 (카톡 링크)', () => {
         .getAllByRole('button', { name: /오늘의 경제/ })
         .some((b) => !b.hasAttribute('aria-current')),
     ).toBe(true)
+    // 어피티식 글 화면 (2026-12-01) — 추천 기사 상자, 분야 칸, 사진·언론사, 다른 글
+    expect(screen.getByText('오늘의 추천 기사')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '부동산' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /부동산 1번 기사 보기/ })).toBeInTheDocument()
+    expect(await screen.findByText(/뉴시스 · 기사 보기/)).toBeInTheDocument()
+    expect(await screen.findByText('오늘의 경제 다른 글')).toBeInTheDocument()
+  })
+
+  it('증시 글 화면 — 한 줄 정리 상자, 왜? 소제목, 오늘의 단어 카드', async () => {
+    const posts = await import('../lib/posts')
+    vi.mocked(posts.fetchPost).mockResolvedValueOnce({
+      ...POSTS[1],
+      body: '🔰 한 줄 정리\n코스피는 6.21% 올랐어요.\n\n💌왜?\n외국인이\n샀어요.\n\n📖 오늘의 단어\n리밸런싱\n비중을 다시 맞추는 거예요.',
+    })
+    renderAt('/news/m1')
+    expect(await screen.findByText('한 줄 정리')).toBeInTheDocument()
+    expect(screen.getByText('6.21%').tagName).toBe('B')
+    expect(screen.getByRole('heading', { name: '왜?' })).toBeInTheDocument()
+    expect(screen.getByText('외국인이 샀어요.')).toBeInTheDocument()
+    expect(screen.getByText('리밸런싱')).toBeInTheDocument()
   })
 
   it('증시 정리 — 맨 위 달만 펼쳐 있고, 지난달은 눌러야 보인다', async () => {

@@ -118,7 +118,8 @@ describe('고백 페이지 — 우리집 기록 보기·삭제', () => {
     })
     const { user } = renderScreen(<Confess />)
     await user.click(screen.getByRole('button', { name: /지난 기록 더 보기/ }))
-    expect(screen.getAllByText('9,000원').length).toBeGreaterThan(0)
+    // 금액은 입력칸('9,000') — 위 합계는 이번 달만 세서(2026-11-30) 지난달 기록이면 0원일 수 있다
+    expect(screen.getAllByDisplayValue(/9,000/).length).toBeGreaterThan(0)
   })
 })
 
