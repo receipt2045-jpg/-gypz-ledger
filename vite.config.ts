@@ -46,6 +46,12 @@ const OG_PAGES: OgPage[] = [
     image: 'https://moabuli.com/og-values.png?v=2',
   },
   {
+    dir: 'auto',
+    title: '결영이네 · 애 보면서 만든 콘텐츠 자동화 구조',
+    description: '새벽에 한 줄 보내고 자면 아침에 릴스 초안이 와 있어요. 결영이네가 육아하면서 실제로 돌리는 구조와 AI 자동화반 신청서.',
+    image: 'https://moabuli.com/og-auto.png?v=1',
+  },
+  {
     dir: 'survey',
     title: '결영이네 앱테크 · 커피값, AI 비서가 벌어와요',
     description: '기프티콘 주는 설문을 하루 2번 AI가 찾아서 대신 응모해요. 결영이네가 실제로 쓰는 명령어를 그대로 복사해 가세요.',

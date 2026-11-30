@@ -80,6 +80,10 @@ def survey_card() -> Image.Image:
     return titled_card("커피값 앱테크", "AI 비서가 설문 대신 응모")
 
 
+def auto_card() -> Image.Image:
+    return titled_card("콘텐츠 자동화 구조", "애 보면서 · 자는 동안 초안")
+
+
 def values_card() -> Image.Image:
     return titled_card("가치관 체크리스트", "부부가 각자 1~5점, 50가지")
 
@@ -119,6 +123,7 @@ def main():
     cofix_card().save(PUBLIC / "og-cofix.png", optimize=True)
     survey_card().save(PUBLIC / "og-survey.png", optimize=True)
     values_card().save(PUBLIC / "og-values.png", optimize=True)
+    auto_card().save(PUBLIC / "og-auto.png", optimize=True)
     toothpaste_card().save(PUBLIC / "og-toothpaste.png", optimize=True)
     recipes_card().save(PUBLIC / "og-recipes.png", optimize=True)
     print("og images written")

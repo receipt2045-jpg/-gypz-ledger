@@ -53,6 +53,7 @@ import ChildBenefit from './pages/ChildBenefit'
 import Coupang from './pages/Coupang'
 import Cofix from './pages/Cofix'
 import Survey from './pages/Survey'
+import Auto from './pages/Auto'
 import Values from './pages/Values'
 import Toothpaste from './pages/Toothpaste'
 import Moraxella from './pages/Moraxella'
@@ -89,6 +90,8 @@ export default function App() {
         {/* 코픽스 오르면 이자 얼마 더 (2026-11-17) — 머니그랩 코픽스 툰 댓글로 받은 링크가 오는 자리 */}
         <Route path="/cofix" element={<Cofix />} />
         <Route path="/survey" element={<Survey />} />
+        {/* 육아하면서 만든 AI 자동화 구조 + AI 자동화반 신청서 (2026-11-30) — 릴스 댓글 링크 */}
+        <Route path="/auto" element={<Auto />} />
         <Route path="/values" element={<Values />} />
         {/* 무불소 아기치약 10종 비교 + 양치 파우치 3종 (2026-11-21) — 인스타 링크로 들어오는 자리 */}
         <Route path="/toothpaste" element={<Toothpaste />} />

@@ -32,6 +32,17 @@ export const parseShareCategory = (v: string | null): ShareCategory | null =>
 
 export const SHARES: ShareItem[] = [
   {
+    slug: 'auto',
+    path: '/auto',
+    title: '애 보면서 만든 콘텐츠 자동화 구조',
+    sub: '새벽에 한 줄 보내고 자면 아침에 릴스 초안이 와 있어요 — 결영이네 하루와 AI 자동화반 신청서',
+    category: '짠테크',
+    date: '2026-11-30',
+    minutes: 3,
+    emoji: '🤖',
+    tint: 'bg-sky-50',
+  },
+  {
     slug: 'meals',
     path: '/meals',
     title: '12월 한 달 제철 집밥 식단 달력',
