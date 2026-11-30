@@ -22,6 +22,8 @@ export interface ShareItem {
   tint: string
   /** 머니그랩(남편) 자료 — 지금은 목록에서 숨긴다 (HIDE_MONEYGRAB) */
   by?: '머니그랩'
+  /** 실제 표지 사진 주소 — 있으면 귀여운 그림 대신 (카페 칼럼 첫 사진, 2026-12-01) */
+  cover?: string
 }
 
 /**
@@ -32,6 +34,7 @@ export interface ShareItem {
 export const HIDE_MONEYGRAB = true
 
 import { MONEYTOON_SHARES } from './moneytoon'
+import { COLUMN_SHARES } from './columns'
 
 export const SHARE_CATEGORIES: ShareCategory[] = ['내집마련', '육아', '짠테크', '재테크', '집밥']
 
@@ -208,6 +211,8 @@ export const SHARES: ShareItem[] = [
   },
   // 머니툰 자료(src/lib/moneytoon/*.json)는 파일만 더하면 저절로 들어온다
   ...MONEYTOON_SHARES,
+  // 카페 칼럼(src/lib/columns.json, 2026-12-01) — 결영 "카페 자료는 보이게 해줘"
+  ...COLUMN_SHARES,
 ]
 
 /** 숨긴 자료까지 전부, 최신순 — 주소로 자료 찾기(글 맨 위 분류·표지)에 쓴다 */
@@ -237,14 +242,16 @@ export const shareFullDay = (d: string) => `${d.slice(0, 4)}년 ${shareDay(d)}`
 
 // ── 자료 종류 (2026-11-30 어피티식 자료 나눔) ──
 // 주제(분류)와 따로, 첫 화면 칸을 자료 모양으로 나눈다. 새 자료는 따로 적지 않아도 아래 규칙으로 들어간다.
-export type ShareFormat = '계산기' | '비교·정리' | '머니툰' | '집밥'
-export const SHARE_FORMATS: ShareFormat[] = ['계산기', '비교·정리', '머니툰', '집밥']
+// 2026-12-01 카페 칼럼을 옮기며 '칼럼'을 더했다
+export type ShareFormat = '계산기' | '비교·정리' | '칼럼' | '머니툰' | '집밥'
+export const SHARE_FORMATS: ShareFormat[] = ['계산기', '비교·정리', '칼럼', '머니툰', '집밥']
 
 /** 우리집 숫자를 넣으면 답이 나오는 자료 — 새 계산기를 올리면 여기 한 줄 */
 const CALC_SLUGS = new Set(['cofix', 'child-benefit', 'home-loan', 'home-cost', 'leave', 'values'])
 
 export function shareFormat(item: ShareItem): ShareFormat {
   if (item.path.startsWith('/money/')) return '머니툰'
+  if (item.path.startsWith('/column/')) return '칼럼'
   if (item.category === '집밥') return '집밥'
   if (CALC_SLUGS.has(item.slug)) return '계산기'
   return '비교·정리'

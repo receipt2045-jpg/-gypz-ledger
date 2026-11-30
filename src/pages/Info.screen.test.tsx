@@ -93,7 +93,8 @@ describe('돈 공부 탭 — 자료 나눔 · 오늘의 경제 · 계산기 · �
       'href',
       'https://n.news.naver.com/a/1',
     )
-    fireEvent.click(screen.getByRole('button', { name: /주식/ }))
+    // 기사 거르기 칩 '주식 3' — 칼럼 제목('주식 하락장…', 2026-12-01)과 겹치지 않게 정확히
+    fireEvent.click(screen.getByRole('button', { name: /^주식\s*\d+$/ }))
     expect(screen.queryByText('매물 고갈된 전세 시장')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('tab', { name: '증시 정리' }))

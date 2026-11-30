@@ -60,6 +60,7 @@ import Moraxella from './pages/Moraxella'
 import MealCalendar from './pages/MealCalendar'
 import ShareDock from './components/ShareDock'
 import MoneyToon from './pages/MoneyToon'
+import Column from './pages/Column'
 import Share from './pages/Share'
 import PublicNews from './pages/PublicNews'
 import Roadmap from './pages/Roadmap'
@@ -99,6 +100,9 @@ export default function App() {
         <Route path="/meals" element={<MealCalendar />} />
         <Route path="/money" element={<MoneyToon />} />
         <Route path="/money/:slug" element={<MoneyToon />} />
+        {/* 카페 칼럼 (2026-12-01) — 목록은 자료 나눔 '칼럼' 칸 */}
+        <Route path="/column" element={<Navigate to="/share?t=칼럼" replace />} />
+        <Route path="/column/:id" element={<Column />} />
         {/* 결영이네 자료 나눔 목록 (2026-10-24) — 단톡방 공지에 거는 링크 하나 */}
         <Route path="/share" element={<Share />} />
         {/* 오늘의 경제 — 카톡 톡방 링크로 들어오는 자리라 로그인 밖에 둔다 */}

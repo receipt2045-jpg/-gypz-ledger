@@ -1,0 +1,57 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { COLUMNS, COLUMN_SHARES, type ColumnBody } from './columns'
+import { SHARE_CATEGORIES, sharesByDate, shareFormat } from './shares'
+import { dropLead, split } from '../pages/Column'
+
+const TYPES = new Set(['h', 'p', 'list', 'sum', 'box', 'table', 'img', 'flow', 'link'])
+const body = (id: number): ColumnBody =>
+  JSON.parse(readFileSync(join(process.cwd(), 'public/columns', `${id}.json`), 'utf-8'))
+
+describe('카페 칼럼 옮기기 (2026-12-01)', () => {
+  it('54편 — 목록 한 줄마다 본문 파일이 있고 모양이 맞다', () => {
+    expect(COLUMNS.length).toBe(54)
+    for (const c of COLUMNS) {
+      expect(c.title).toBeTruthy()
+      expect(c.sub).toBeTruthy()
+      expect(c.date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+      expect(SHARE_CATEGORIES).toContain(c.category)
+      expect(existsSync(join(process.cwd(), 'public/columns', `${c.id}.json`))).toBe(true)
+      const b = body(c.id)
+      expect(b.id).toBe(c.id)
+      expect(b.blocks.length).toBeGreaterThan(0)
+      for (const x of b.blocks) expect(TYPES.has(x.t)).toBe(true)
+    }
+  })
+
+  it('인사말·렛츠고·해시태그는 본문에 없다', () => {
+    for (const c of COLUMNS) {
+      const text = JSON.stringify(body(c.id).blocks)
+      expect(text).not.toMatch(/머니그랩\s*입니다|렛츠고|#신혼부부재테크/)
+    }
+  })
+
+  it('머니그랩 글이어도 자료 나눔에 보인다 — 결영 "카페 자료는 보이게 해줘"', () => {
+    expect(COLUMN_SHARES.every((s) => !s.by)).toBe(true)
+    const shown = sharesByDate().filter((s) => shareFormat(s) === '칼럼')
+    expect(shown.length).toBe(54)
+  })
+
+  it('들어가는 말 · 소제목 칸 · 정리하면 상자로 나누고, 위 한 줄과 겹치는 첫 문단은 뺀다', () => {
+    const b = body(1645)
+    const { intro, sections, sum } = split(b.blocks)
+    expect(sections.map((s) => s.title)[0]).toBe('증안펀드가 뭔가요?')
+    expect(sum).toHaveLength(1)
+    const meta = COLUMNS.find((c) => c.id === 1645)!
+    const kept = dropLead(intro, meta.sub)
+    expect(kept.length).toBeLessThan(intro.length)
+    expect(JSON.stringify(kept)).not.toContain('증안펀드 이야기가 나오죠')
+  })
+
+  it('옛 글의 【 1 】 소제목도 같은 번호 칸이 된다', () => {
+    const { sections } = split(body(1593).blocks)
+    expect(sections[0].title).toBe('먼저 용어부터 풀고 갈게요')
+    expect(sections.length).toBeGreaterThanOrEqual(4)
+  })
+})

@@ -375,7 +375,7 @@ export function ShareCover({
   art = 'w-[42%]',
   children,
 }: {
-  item: Pick<ShareItem, 'slug' | 'emoji' | 'category' | 'tint'>
+  item: Pick<ShareItem, 'slug' | 'emoji' | 'category' | 'tint' | 'cover'>
   className?: string
   art?: string
   children?: ReactNode
@@ -390,7 +390,18 @@ export function ShareCover({
         backgroundSize: '18px 18px',
       }}
     >
-      <CuteArt kind={artOf(item)} className={`aspect-square max-w-[220px] ${art}`} />
+      {item.cover ? (
+        // 카페 표지 사진 — 글자가 든 카드라 잘리지 않게 통째로. 네이버 사진은 주소를 안 보내야 열린다
+        <img
+          src={item.cover}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className="h-full w-full object-contain"
+        />
+      ) : (
+        <CuteArt kind={artOf(item)} className={`aspect-square max-w-[220px] ${art}`} />
+      )}
       {children}
     </div>
   )

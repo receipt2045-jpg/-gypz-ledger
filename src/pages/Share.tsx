@@ -32,7 +32,7 @@ type Views = Record<string, number>
  *
  * 2026-11-30 어피티(uppity.co.kr)처럼 다시 짰다 (결영: "이거처럼 우리도 자료함 바꾸자"):
  * - 첫 화면: 위 메뉴(종류) → 대표 자료 3장(옆으로 넘김) → 원팀프로젝트 띠 → 종류별 칸
- *   (오늘의 경제 · 계산기 · [광고] · 비교·정리 · 머니툰 · 집밥), 칸마다 '더 보기'
+ *   (오늘의 경제 · 계산기 · [광고] · 비교·정리 · 칼럼 · 머니툰 · 집밥), 칸마다 '더 보기'
  * - 메뉴에서 종류를 고르거나(#/share?t=계산기) 주제를 고르면(#/share?c=육아) 예전 목록 — 주제 칩·많이 본 순
  * - 수익 칸은 결영이 고른 넷: 원팀프로젝트 · 쿠팡 파트너스(글 끝) · 광고칸 · 상담 연결 (lib/shareOffers)
  */
@@ -138,6 +138,7 @@ function HomeView({
 
   const calcs = of('계산기')
   const guides = of('비교·정리')
+  const columns = of('칼럼')
   const toons = of('머니툰')
   const meals = of('집밥')
 
@@ -206,6 +207,13 @@ function HomeView({
               ))}
             </div>
           )}
+        </Section>
+      )}
+
+      {/* 카페에서 옮긴 칼럼 (2026-12-01) */}
+      {columns.length > 0 && (
+        <Section title="칼럼" more={`${columns.length}편 모두`} onMore={() => go('칼럼', null)}>
+          {grid(columns, isPc ? 8 : 4)}
         </Section>
       )}
 

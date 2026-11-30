@@ -1,0 +1,333 @@
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { Navigate, useParams } from 'react-router-dom'
+import { ExternalLink } from 'lucide-react'
+import ShareArticle, { ShareHero, ShareSection } from '../components/ShareArticle'
+import {
+  cafeArticleUrl,
+  columnOf,
+  fetchColumn,
+  type ColumnBlock,
+  type ColumnBody,
+  type Segs,
+} from '../lib/columns'
+import { shareFullDay } from '../lib/shares'
+
+/**
+ * 결영이네 칼럼 한 편 (2026-12-01, 카페 「결영 X 머니그랩 게시판」에서 옮김).
+ * 카페 글마다 달랐던 모양(【 1 】·1.·글자 크기)을 자료 나눔 글 틀 하나로 맞춘다 —
+ * 맨 위(분류·제목·한 줄·표지) → 들어가는 말 → 번호 칸마다 소제목 → 정리하면 상자 → 다른 자료.
+ */
+export default function Column() {
+  const { id: raw = '' } = useParams()
+  const id = Number(raw)
+  const meta = columnOf(id)
+  const [body, setBody] = useState<ColumnBody | null | undefined>(undefined)
+
+  useEffect(() => {
+    if (!meta) return
+    let live = true
+    fetchColumn(id)
+      .then((b) => live && setBody(b))
+      .catch(() => live && setBody(null))
+    return () => {
+      live = false
+    }
+  }, [id, meta])
+
+  if (!meta) return <Navigate to="/share?t=칼럼" replace />
+
+  const kicker = meta.writer === '머니그랩' ? '결영이네 머니그랩 칼럼' : '결영이네 칼럼'
+  const parts = body ? split(body.blocks) : { intro: [], sections: [], sum: [] }
+  const { sections, sum } = parts
+  // 맨 위 한 줄(sub)은 들어가는 말 첫 문단으로 만들었다 — 겹치지 않게 뺀다
+  const intro = dropLead(parts.intro, meta.sub)
+
+  return (
+    <ShareArticle
+      kind="guide"
+      hero={<ShareHero kicker={kicker} title={meta.title} lead={meta.sub} />}
+      toc={sections.map((s, i) => ({ no: i + 1, title: s.title }))}
+      sources={
+        <>
+          <p>
+            원문: 결영이네 카페 「{meta.board}」 게시판 · {shareFullDay(meta.date)} ·{' '}
+            <a
+              href={cafeArticleUrl(meta.id)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2"
+            >
+              카페에서 보기
+            </a>
+          </p>
+          <p className="mt-1">
+            글을 쓴 날 기준의 숫자예요. 특정 종목·상품을 사고팔라는 권유가 아니에요.
+          </p>
+        </>
+      }
+    >
+      {body === undefined && (
+        <div className="flex justify-center py-16">
+          <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-line border-t-brand" />
+        </div>
+      )}
+      {body === null && (
+        <div className="rounded-card bg-card px-5 py-6 shadow-card">
+          <p className="text-[15px] text-sub">
+            글을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.
+          </p>
+          <a
+            href={cafeArticleUrl(meta.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 inline-block text-[14px] font-bold text-brand"
+          >
+            카페에서 보기
+          </a>
+        </div>
+      )}
+      {body && (
+        <>
+          {(body.series || intro.length > 0) && (
+            <section className="rounded-card bg-card px-5 py-6 shadow-card lg:px-8 lg:py-8">
+              {body.series && (
+                <p className="mb-4 inline-block rounded-full bg-brand/10 px-3 py-1 text-[13px] font-bold text-brand">
+                  {body.series}
+                </p>
+              )}
+              <Blocks blocks={intro} />
+            </section>
+          )}
+          {sections.map((s, i) => (
+            <ShareSection key={i} no={i + 1} title={s.title}>
+              <Blocks blocks={s.blocks} />
+            </ShareSection>
+          ))}
+          {sum.map((b, i) => (
+            <SumBox key={i} title={b.title} items={b.items} />
+          ))}
+        </>
+      )}
+    </ShareArticle>
+  )
+}
+
+type Sum = Extract<ColumnBlock, { t: 'sum' }>
+
+/** 들어가는 말(첫 소제목 앞) · 소제목 칸들 · 정리하면 상자(맨 끝으로) */
+export function split(blocks: ColumnBlock[]) {
+  const intro: ColumnBlock[] = []
+  const sections: { title: string; blocks: ColumnBlock[] }[] = []
+  const sum: Sum[] = []
+  for (const b of blocks) {
+    if (b.t === 'sum') {
+      sum.push(b)
+      continue
+    }
+    if (b.t === 'h') {
+      sections.push({ title: b.text, blocks: [] })
+      continue
+    }
+    if (sections.length) sections[sections.length - 1].blocks.push(b)
+    else intro.push(b)
+  }
+  return { intro, sections, sum }
+}
+
+const norm = (s: string) => s.replace(/\s+/g, ' ').trim()
+
+/** 앞 문단들을 이은 글이 sub와 똑같으면 그 문단들을 뺀다 (sub가 '…'로 잘렸으면 그대로) */
+export function dropLead(intro: ColumnBlock[], sub: string): ColumnBlock[] {
+  const target = norm(sub)
+  let acc = ''
+  let k = 0
+  while (k < intro.length) {
+    const b = intro[k]
+    if (b.t !== 'p') break
+    const next = norm(`${acc} ${b.s.join('')}`)
+    if (!target.startsWith(next)) break
+    acc = next
+    k++
+  }
+  return k > 0 && acc === target ? intro.slice(k) : intro
+}
+
+/** 짝수 칸 보통, 홀수 칸 굵게 */
+function Rich({ s }: { s: Segs }) {
+  return (
+    <>
+      {s.map((t, i) =>
+        i % 2 ? (
+          <b key={i} className="font-bold text-ink">
+            {t}
+          </b>
+        ) : (
+          <Fragment key={i}>{t}</Fragment>
+        ),
+      )}
+    </>
+  )
+}
+
+const BODY = 'text-[16.5px] leading-[1.85] text-[#333D4B] lg:text-[17px]'
+
+function Blocks({ blocks }: { blocks: ColumnBlock[] }) {
+  return (
+    <div className="space-y-5">
+      {blocks.map((b, i) => (
+        <Block key={i} b={b} />
+      ))}
+    </div>
+  )
+}
+
+function Block({ b }: { b: ColumnBlock }): ReactNode {
+  switch (b.t) {
+    case 'p':
+      return b.em ? (
+        <p className="border-l-[3px] border-brand pl-3.5 text-[17.5px] font-bold leading-[1.7] text-ink lg:text-[18.5px]">
+          {b.s.join('')}
+        </p>
+      ) : (
+        <p className={`break-words ${BODY}`}>
+          <Rich s={b.s} />
+        </p>
+      )
+    case 'list':
+      return (
+        <ol className="space-y-2.5">
+          {b.items.map((s, i) => (
+            <li key={i} className={`flex gap-2.5 ${BODY}`}>
+              <span className="mt-[5px] flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-[12.5px] font-bold text-white">
+                {i + 1}
+              </span>
+              <span className="min-w-0">
+                <Rich s={s} />
+              </span>
+            </li>
+          ))}
+        </ol>
+      )
+    case 'box':
+      return (
+        <div className="space-y-1.5 rounded-2xl bg-bg px-4 py-4 lg:px-5">
+          {b.lines.map((l, i) =>
+            // 첫 줄이 "점도표"처럼 짧은 이름이면 상자 제목으로
+            i === 0 && b.lines.length > 1 && l.length <= 14 ? (
+              <p key={i} className="text-[15.5px] font-extrabold text-ink lg:text-[16px]">
+                {l}
+              </p>
+            ) : (
+              <p key={i} className="text-[15.5px] leading-[1.75] text-[#333D4B] lg:text-[16px]">
+                {l}
+              </p>
+            ),
+          )}
+        </div>
+      )
+    case 'table':
+      return (
+        <div className="-mx-1 overflow-x-auto">
+          <table className="w-full min-w-[480px] border-collapse text-left text-[14px] leading-relaxed">
+            <thead>
+              <tr>
+                {b.rows[0].map((c, i) => (
+                  <th
+                    key={i}
+                    className="whitespace-pre-line border-b-2 border-ink px-2.5 py-2 font-bold text-ink"
+                  >
+                    {c}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {b.rows.slice(1).map((r, i) => (
+                <tr key={i} className="border-b border-line">
+                  {r.map((c, j) => (
+                    <td
+                      key={j}
+                      className={`whitespace-pre-line px-2.5 py-2.5 align-top ${j === 0 ? 'font-semibold text-ink' : 'text-[#333D4B]'}`}
+                    >
+                      {c}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    case 'img':
+      return (
+        <figure>
+          <img
+            src={b.src}
+            alt={b.cap ?? ''}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            className="w-full rounded-xl border border-line"
+          />
+          {b.cap && <figcaption className="mt-1.5 text-[13px] text-cap">{b.cap}</figcaption>}
+        </figure>
+      )
+    case 'flow':
+      return (
+        <div className="flex flex-col items-center gap-1.5 rounded-2xl bg-[#F2F7FF] px-4 py-5">
+          {b.steps.map((s, i) =>
+            /^[↓→＋+=↑]$/.test(s) ? (
+              <span key={i} className="text-[18px] font-bold text-brand">
+                {s === '→' ? '↓' : s}
+              </span>
+            ) : (
+              <span
+                key={i}
+                className="rounded-xl bg-white px-4 py-2 text-center text-[15.5px] font-bold text-ink shadow-card"
+              >
+                {s}
+              </span>
+            ),
+          )}
+        </div>
+      )
+    case 'link':
+      return (
+        <a
+          href={b.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-line px-4 py-3.5 text-[14.5px] font-bold text-ink hover:bg-bg"
+        >
+          <span className="min-w-0 truncate">{b.title}</span>
+          <ExternalLink size={15} className="shrink-0 text-cap" />
+        </a>
+      )
+    default:
+      return null
+  }
+}
+
+function SumBox({ title, items }: { title: string; items: Segs[] }) {
+  return (
+    <section className="rounded-card bg-[#F2F7FF] px-5 py-6 lg:px-8 lg:py-7">
+      <h2 className="text-[19px] font-extrabold text-ink lg:text-[21px]">
+        {/정리/.test(title) ? '정리하면' : title}
+      </h2>
+      <ol className="mt-4 space-y-3">
+        {items.map((s, i) => (
+          <li
+            key={i}
+            className="flex gap-2.5 text-[16px] leading-[1.7] text-[#333D4B] lg:text-[16.5px]"
+          >
+            <span className="mt-[3px] flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-[12.5px] font-bold text-white">
+              {i + 1}
+            </span>
+            <span className="min-w-0">
+              <Rich s={s} />
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}

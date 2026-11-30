@@ -101,6 +101,25 @@ for (const f of existsSync(MT_DIR) ? readdirSync(MT_DIR).filter((x) => x.endsWit
     image: m.kicker ? 'https://moabuli.com/og-image.png?v=1' : 'https://moabuli.com/og-moneytoon.png?v=1',
   })
 }
+// 결영이네 칼럼(카페 글 옮김, 2026-12-01) — moabuli.com/column/<카페 글 번호> 미리보기. 그림은 카페 표지
+const COLUMN_INDEX = join(process.cwd(), 'src/lib/columns.json')
+const ogText = (t: string) =>
+  t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '“').replace(/\$/g, '＄')
+for (const c of existsSync(COLUMN_INDEX)
+  ? (JSON.parse(readFileSync(COLUMN_INDEX, 'utf-8')) as {
+      id: number
+      title: string
+      sub: string
+      cover?: string
+    }[])
+  : []) {
+  OG_PAGES.push({
+    dir: `column/${c.id}`,
+    title: `${ogText(c.title)} · 결영이네 칼럼`,
+    description: ogText(c.sub),
+    image: c.cover ?? 'https://moabuli.com/og-image.png?v=1',
+  })
+}
 OG_PAGES.push({
   dir: 'money',
   title: '머니툰 자료 · 머니그랩 호랑이 눈높이 재테크',
