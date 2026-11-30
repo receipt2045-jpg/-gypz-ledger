@@ -59,6 +59,22 @@ const EMOJI: Record<string, string> = {
   부수입: '💵',
 }
 
+/**
+ * 제목 주제로 그림 고르기 (2026-12-01 결영: "매 칼럼마다 내용이 달랐으면") — 앞에서부터 처음 맞는 것.
+ * 그림 글자 → CuteArt(BY_EMOJI). 링크 미리보기 그림(public/og/column)도 같은 목록으로 만들었다.
+ */
+const TOPIC: [RegExp, string][] = [
+  [/엔비디아|젠슨|AI/, '🤖'],
+  [/환율|원화|달러/, '💵'],
+  [/재건축|재개발|분담금|비례율|사옥|빌딩|오피스텔|은마|장위|철산|공급/, '🏢'],
+  [/전세|월세|전월세|청약|신혼희망|빌라|입주/, '🔑'],
+  [/대책|정책|세제|개편|허가|선거|지시|이전|규제|포퓰리즘|부채/, '📄'],
+  [/금리|이자|대출|코픽스|주담대|FOMC|채권|국채|TGA|바이백|물가/, '🪙'],
+  [/예금|저축|자산|증안펀드|ETF|애프터마켓|상장/, '🐷'],
+]
+export const columnEmoji = (c: Pick<ColumnMeta, 'title' | 'board'>) =>
+  TOPIC.find(([re]) => re.test(c.title))?.[1] ?? EMOJI[c.board] ?? '📰'
+
 export const COLUMN_SHARES: ShareItem[] = COLUMNS.map((c) => ({
   slug: `column-${c.id}`,
   path: `/column/${c.id}`,
@@ -67,7 +83,7 @@ export const COLUMN_SHARES: ShareItem[] = COLUMNS.map((c) => ({
   category: c.category,
   date: c.date,
   minutes: c.minutes,
-  emoji: EMOJI[c.board] ?? '📰',
+  emoji: columnEmoji(c),
   tint: 'bg-blue-50',
   ...(c.cover ? { cover: c.cover } : {}),
 }))

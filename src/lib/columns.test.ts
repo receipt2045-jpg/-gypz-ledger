@@ -55,3 +55,20 @@ describe('카페 칼럼 옮기기 (2026-12-01)', () => {
     expect(sections.length).toBeGreaterThanOrEqual(4)
   })
 })
+
+describe('칼럼마다 다른 그림 (2026-12-01 결영: "매 칼럼마다 내용이 달랐으면")', () => {
+  it('링크 미리보기 그림이 칼럼마다 있다', () => {
+    for (const c of COLUMNS)
+      expect(existsSync(join(process.cwd(), 'public/og/column', `${c.id}.png`))).toBe(true)
+  })
+  it('표지 없는 칼럼은 제목 주제로 그림이 갈린다', async () => {
+    const { columnEmoji } = await import('./columns')
+    expect(
+      columnEmoji({ title: '젠슨 황 사임, 엔비디아 주식 계속 들고 갈까요?', board: '주식' }),
+    ).toBe('🤖')
+    expect(columnEmoji({ title: '서울 토지거래허가제 1년 간의 성적표', board: '부동산' })).toBe(
+      '📄',
+    )
+    expect(columnEmoji({ title: '주식 폭락하면 집값도 떨어질까?', board: '부동산' })).toBe('🏠')
+  })
+})

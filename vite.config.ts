@@ -132,7 +132,8 @@ for (const c of existsSync(COLUMN_INDEX)
     dir: `column/${c.id}`,
     title: `${ogText(c.title)} · 결영이네 칼럼`,
     description: ogText(c.sub),
-    image: c.cover ?? 'https://moabuli.com/og-image.png?v=1',
+    // 칼럼마다 제목·게시판·주제 그림이 들어간 카드 (public/og/column/<id>.png, 2026-12-01 결영: "매 칼럼마다 달랐으면")
+    image: `https://moabuli.com/og/column/${c.id}.png?v=1`,
   })
 }
 OG_PAGES.push({
