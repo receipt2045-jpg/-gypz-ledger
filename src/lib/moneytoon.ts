@@ -81,6 +81,8 @@ export const MONEYTOON_SHARES: ShareItem[] = MONEYTOONS.map((m) => ({
   minutes: 2,
   emoji: m.emoji,
   tint: 'bg-orange-50',
+  // 표지 위 작은 글씨가 없으면 머니그랩 툰 (결영이네 툰 자료는 kicker가 있다)
+  ...(!m.kicker || m.kicker.includes('머니그랩') ? { by: '머니그랩' as const } : {}),
 }))
 
 const BLOCK_TYPES = ['checklist', 'table', 'rules', 'note', 'words', 'link']

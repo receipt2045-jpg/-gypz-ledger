@@ -3,7 +3,7 @@
 // 기기마다 무작위 번호 하나를 이 기기에만 저장해 두고 그 번호로 센다 — 누구인지는 남기지 않는다.
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
-import { sharesByDate, type ShareItem } from './shares'
+import { allSharesByDate, type ShareItem } from './shares'
 import { shareText } from './native'
 
 /** 이 수보다 적으면 숫자를 안 보여 준다 — 100명부터 (2026-11-21 결영 요청, 처음엔 10명이었다) */
@@ -35,7 +35,7 @@ function viewerId(): string {
 /** 주소 → 자료 (끝 / 는 뗀다 — moabuli.com/gold 는 Cloudflare가 /gold/ 로 돌려보낸다) */
 export function shareOfPath(pathname: string): ShareItem | undefined {
   const p = pathname.replace(/\/+$/, '') || '/'
-  return sharesByDate().find((s) => s.path === p)
+  return allSharesByDate().find((s) => s.path === p)
 }
 
 /** 이 자료를 열었다고 남긴다 — 같은 창에서 같은 자료는 한 번만 */

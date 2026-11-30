@@ -20,7 +20,16 @@ export interface ShareItem {
   /** 썸네일 대신 쓰는 그림 글자와 바탕색 — 그림 파일이 생기면 바꾼다 */
   emoji: string
   tint: string
+  /** 머니그랩(남편) 자료 — 지금은 목록에서 숨긴다 (HIDE_MONEYGRAB) */
+  by?: '머니그랩'
 }
+
+/**
+ * 머니그랩 자료 숨김 (2026-11-30 결영: "머니그랩 관련된 거는 일단 숨김 처리").
+ * 자료 나눔 목록·돈 공부 탭·글 끝 '다른 자료'에서만 뺀다. 주소(moabuli.com/money/…, /cofix)는 그대로 열린다 —
+ * 인스타 댓글 DM으로 이미 나간 링크가 깨지지 않게. 다시 보이게 하려면 false로.
+ */
+export const HIDE_MONEYGRAB = true
 
 import { MONEYTOON_SHARES } from './moneytoon'
 
@@ -111,6 +120,7 @@ export const SHARES: ShareItem[] = [
   {
     slug: 'cofix',
     path: '/cofix',
+    by: '머니그랩',
     title: '코픽스 오르면, 우리집 이자는 얼마 더?',
     sub: '남은 대출금·금리만 넣으면 다음 금리변경일부터 한 달에 더 내는 돈을 계산해요',
     category: '내집마련',
@@ -200,9 +210,13 @@ export const SHARES: ShareItem[] = [
   ...MONEYTOON_SHARES,
 ]
 
-/** 최신순 */
-export const sharesByDate = (): ShareItem[] =>
+/** 숨긴 자료까지 전부, 최신순 — 주소로 자료 찾기(글 맨 위 분류·표지)에 쓴다 */
+export const allSharesByDate = (): ShareItem[] =>
   [...SHARES].sort((a, b) => (a.date < b.date ? 1 : -1))
+
+/** 목록에 보이는 자료, 최신순 */
+export const sharesByDate = (): ShareItem[] =>
+  allSharesByDate().filter((s) => !(HIDE_MONEYGRAB && s.by === '머니그랩'))
 
 /** 올린 지 2주 안이면 NEW */
 export function isNewShare(item: ShareItem, now: Date = new Date()): boolean {

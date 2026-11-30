@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import Share from './Share'
 import ShareMore from '../components/ShareMore'
-import { otherShares, shareDay, shareFormat, sharesByDate } from '../lib/shares'
+import { allSharesByDate, otherShares, shareDay, shareFormat, sharesByDate } from '../lib/shares'
+import { shareOfPath } from '../lib/shareViews'
 import { COUPANG_DISCLOSURE, picksFor } from '../lib/shareOffers'
 
 // 금테크 맨 끝 '다른 자료' 첫 칸 — 새 자료가 올라와도 테스트가 안 깨지게 (11-19)
@@ -65,7 +66,7 @@ describe('자료 나눔 분류 (2026-11-21)', () => {
   })
 
   it('종류: 머니툰은 /money, 집밥은 집밥, 코픽스는 계산기, 세제 비교는 비교·정리', () => {
-    const fmt = Object.fromEntries(sharesByDate().map((s) => [s.slug, shareFormat(s)]))
+    const fmt = Object.fromEntries(allSharesByDate().map((s) => [s.slug, shareFormat(s)]))
     expect(fmt['money-jaechohwan']).toBe('머니툰')
     expect(fmt.meals).toBe('집밥')
     expect(fmt.cofix).toBe('계산기')
@@ -73,7 +74,7 @@ describe('자료 나눔 분류 (2026-11-21)', () => {
   })
 
   it('쿠팡·설문은 짠테크, 재건축 정리표는 내집마련', () => {
-    const cats = Object.fromEntries(sharesByDate().map((s) => [s.slug, s.category]))
+    const cats = Object.fromEntries(allSharesByDate().map((s) => [s.slug, s.category]))
     expect(cats.coupang).toBe('짠테크')
     expect(cats.survey).toBe('짠테크')
     expect(cats['money-jaechohwan']).toBe('내집마련')
@@ -114,5 +115,17 @@ describe('어피티식 첫 화면 · 수익 칸 (2026-11-30)', () => {
     open('/gold')
     expect(screen.queryByRole('region', { name: '1:1 상담' })).not.toBeInTheDocument()
     expect(screen.queryByText(COUPANG_DISCLOSURE, { exact: false })).not.toBeInTheDocument()
+  })
+})
+
+describe('머니그랩 자료 숨김 (2026-11-30)', () => {
+  it('목록에선 빠지고, 주소로는 그대로 찾는다', () => {
+    const shown = sharesByDate().map((s) => s.slug)
+    expect(shown).not.toContain('cofix')
+    expect(shown).not.toContain('money-jaechohwan')
+    // 결영이네 툰 자료(kicker 있음)는 그대로
+    expect(shown).toContain('money-joriwon-bohum')
+    expect(shareOfPath('/cofix')?.slug).toBe('cofix')
+    expect(otherShares('/gold').map((s) => s.slug)).not.toContain('cofix')
   })
 })
