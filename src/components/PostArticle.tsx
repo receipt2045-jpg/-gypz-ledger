@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, ChevronLeft, ChevronRight, ExternalLink, Share2 } from 'lucide-react'
 import { ShareCover } from './CuteArt'
+import ShareBar from './ShareBar'
 import {
   POST_KIND_LABEL,
   fetchNewsMeta,
@@ -106,6 +107,10 @@ export default function PostArticle({
           )}
         </div>
       </div>
+      {/* 어피티처럼 글 끝 공유하기 (2026-12-01) — # 없는 글 주소라 톡방에 오늘의 경제 카드로 뜬다 */}
+      <div className="mt-6">
+        <ShareBar url={`https://moabuli.com/news/${post.id}`} title={post.title} />
+      </div>
     </article>
   )
 }
@@ -129,7 +134,8 @@ function useNewsMeta(on: boolean): Record<string, NewsMeta> {
 function ShareButton({ post }: { post: Post }) {
   const [copied, setCopied] = useState(false)
   const share = async () => {
-    const url = `https://moabuli.com/#/news/${post.id}`
+    // # 없는 주소 — 카톡이 '결영이네 오늘의 경제' 카드를 읽는다 (2026-12-01)
+    const url = `https://moabuli.com/news/${post.id}`
     const data = { title: `${post.title} — 결영이네 오늘의 경제`, url }
     try {
       if (navigator.share) {

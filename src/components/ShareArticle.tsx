@@ -4,9 +4,10 @@ import { Check, Link2, Share2 } from 'lucide-react'
 import OneTeamCard from './OneTeamCard'
 import ShareMore from './ShareMore'
 import ShareNav from './ShareNav'
+import ShareBar from './ShareBar'
 import { ShareCover } from './CuteArt'
 import { shareFormat, shareFullDay, type ShareItem } from '../lib/shares'
-import { shareItem, shareOfPath, useShareViews, viewsLabel } from '../lib/shareViews'
+import { shareItem, shareOfPath, shareUrl, useShareViews, viewsLabel } from '../lib/shareViews'
 import SiteFooter from './SiteFooter'
 
 /**
@@ -52,6 +53,13 @@ export default function ShareArticle({
             <div className="space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start lg:gap-8 lg:space-y-0">
               <div className="min-w-0 space-y-4 lg:space-y-6">{children}</div>
               {toc && <Toc toc={toc} />}
+            </div>
+          )}
+
+          {/* 어피티처럼 글 끝 공유하기 (2026-12-01) — # 없는 글 주소 */}
+          {item && (
+            <div className="lg:max-w-[760px]">
+              <ShareBar url={shareUrl(item)} title={item.title} />
             </div>
           )}
 
@@ -172,7 +180,8 @@ function Toc({ toc }: { toc: { no: number; title: string }[] }) {
   const { pathname } = useLocation()
   const [copied, setCopied] = useState(false)
   const copy = () => {
-    const url = `https://moabuli.com/#${pathname.replace(/\/+$/, '')}`
+    // # 없는 주소 — 카톡이 이 글 미리보기 카드를 읽는다 (2026-12-01)
+    const url = `https://moabuli.com${pathname.replace(/\/+$/, '')}`
     navigator.clipboard
       ?.writeText(url)
       .then(() => {

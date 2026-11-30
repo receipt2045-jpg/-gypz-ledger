@@ -17,6 +17,8 @@ interface OgPage {
   title: string
   description: string
   image: string
+  /** 글 한 편이면 article + 쓴 날 (어피티처럼, 2026-12-01) */
+  published?: string
 }
 
 const OG_PAGES: OgPage[] = [
@@ -125,15 +127,18 @@ for (const c of existsSync(COLUMN_INDEX)
       id: number
       title: string
       sub: string
+      date: string
       cover?: string
     }[])
   : []) {
   OG_PAGES.push({
     dir: `column/${c.id}`,
-    title: `${ogText(c.title)} · 결영이네 칼럼`,
+    // 어피티처럼 제목은 글 제목만 — 사이트 이름(결영이네)은 og:site_name 으로 (2026-12-01)
+    title: ogText(c.title),
     description: ogText(c.sub),
     // 칼럼마다 제목·게시판·주제 그림이 들어간 카드 (public/og/column/<id>.png, 2026-12-01 결영: "매 칼럼마다 달랐으면")
     image: `https://moabuli.com/og/column/${c.id}.png?v=1`,
+    published: c.date,
   })
 }
 OG_PAGES.push({
@@ -158,6 +163,15 @@ function ogHtml(html: string, page: OgPage): string {
   set('name', 'twitter:title', page.title)
   set('name', 'twitter:description', page.description)
   set('name', 'twitter:image', page.image)
+  // 링크 카드 아래 작은 이름 — 앱 첫 화면 말고는 '결영이네' (어피티의 'UPPITY 어피티'처럼, 2026-12-01)
+  set('property', 'og:site_name', '결영이네')
+  if (page.published) {
+    set('property', 'og:type', 'article')
+    html = html.replace(
+      /(<meta property="og:type" content="article" \/>)/,
+      `$1\n    <meta property="article:published_time" content="${page.published}T07:00:00+09:00" />`,
+    )
+  }
   html = html.replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${url}$2`)
   return html.replace(/<title>[^<]*<\/title>/, `<title>${page.title}</title>`)
 }
