@@ -1213,6 +1213,7 @@ export default function Confess() {
                     rows={recent}
                     filter={recF}
                     onFilter={setRecF}
+                    sumMonth={today.slice(0, 7)}
                     today={today}
                     categories={categories}
                     memberNames={memberNames}

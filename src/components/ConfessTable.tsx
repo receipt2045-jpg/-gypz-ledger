@@ -69,14 +69,31 @@ export function confessCols(rows: Confession[], memberNames: [string, string]): 
   ]
 }
 
-/** 고른 기록 N건 · 쓴 돈 · 들어온 돈 · 필터 모두 지우기 */
-export function FilterSummary({ rows, onClear }: { rows: Confession[]; onClear: () => void }) {
+/**
+ * 고른 기록 N건 · 쓴 돈 · 들어온 돈 · 필터 모두 지우기.
+ * month(YYYY-MM)를 주면 그 달 기록만 센다 — 최근 기록 표는 14일씩 보여 줘서 달이 바뀌면 지난달이 섞인다
+ * (2026-11-30 결영: "이번 달에 쓴 것만 합계 보여줘야 하는거 아냐?"). 뺀 건수는 옆에 알려 준다.
+ */
+export function FilterSummary({
+  rows: all,
+  onClear,
+  month,
+}: {
+  rows: Confession[]
+  onClear: () => void
+  month?: string
+}) {
+  const rows = month
+    ? all.filter((c) => new Date(c.createdAt).toLocaleDateString('sv-SE').startsWith(month))
+    : all
+  const left = all.length - rows.length
   const out = rows.filter((c) => c.kind !== 'income').reduce((a, c) => a + c.amount, 0)
   const inc = rows.filter((c) => c.kind === 'income').reduce((a, c) => a + c.amount, 0)
   return (
     <p className="tnum flex items-center gap-2 rounded-btn bg-brand/5 px-3 py-2 text-[12.5px] text-sub">
       <span className="min-w-0 flex-1">
-        고른 기록 <b className="text-ink">{rows.length}건</b>
+        {month ? `${Number(month.slice(5, 7))}월 ` : ''}고른 기록{' '}
+        <b className="text-ink">{rows.length}건</b>
         {out > 0 && (
           <>
             {' '}
@@ -89,6 +106,7 @@ export function FilterSummary({ rows, onClear }: { rows: Confession[]; onClear: 
             · 들어온 돈 <b className="text-brand">{formatWon(inc)}</b>
           </>
         )}
+        {left > 0 && <span className="text-cap"> · 이전 달 {left}건은 빼고 셌어요</span>}
       </span>
       <button
         onClick={onClear}
@@ -119,6 +137,7 @@ export default function ConfessTable({
   filter,
   onFilter,
   showSummary = true,
+  sumMonth,
   today,
   categories,
   memberNames,
@@ -132,6 +151,8 @@ export default function ConfessTable({
   onFilter: (st: FilterState) => void
   /** 거르는 중일 때 '고른 기록' 줄 — 화면에서 따로 그리면 false */
   showSummary?: boolean
+  /** 합계는 이 달(YYYY-MM) 기록만 — 여러 달이 섞이는 최근 기록 표 */
+  sumMonth?: string
   /** 오늘 (YYYY-MM-DD) — 날짜 칸에 '오늘' */
   today: string
   categories: ComponentProps<typeof EditRow>['categories']
@@ -161,7 +182,9 @@ export default function ConfessTable({
 
   return (
     <div className="space-y-2">
-      {showSummary && filtering && <FilterSummary rows={shown} onClear={() => onFilter({})} />}
+      {showSummary && filtering && (
+        <FilterSummary rows={shown} month={sumMonth} onClear={() => onFilter({})} />
+      )}
       <div className="no-scrollbar -mx-4 overflow-x-auto px-4">
         <table className="w-full min-w-[710px] table-fixed border-collapse">
           <colgroup>
