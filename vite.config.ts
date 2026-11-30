@@ -24,7 +24,22 @@ const OG_PAGES: OgPage[] = [
     dir: 'news',
     title: '결영이네 오늘의 경제',
     description: '톡방에 올린 경제 뉴스와 증시 정리를 날짜별로 모아 봐요.',
-    image: 'https://moabuli.com/og-news.png?v=1',
+    // 2026-12-01 자료 나눔과 같은 핑크 카드로 (결영: "썸네일이 좀 아쉽다")
+    image: 'https://moabuli.com/og-news.png?v=2',
+  },
+  {
+    // 자료 나눔 목록 — 톡방 공지에 거는 링크 (2026-12-01, 전엔 앱 기본 카드로 떴다)
+    dir: 'share',
+    title: '결영이네 자료 나눔',
+    description:
+      '카페 칼럼 54편, 매일 오늘의 경제, 우리집 숫자로 계산하는 계산기까지 한곳에 모았어요.',
+    image: 'https://moabuli.com/og-share.png?v=1',
+  },
+  {
+    dir: 'column',
+    title: '결영이네 칼럼',
+    description: '부동산·주식·돈 공부 칼럼을 한곳에 모았어요.',
+    image: 'https://moabuli.com/og-share.png?v=1',
   },
   {
     dir: 'gold',
