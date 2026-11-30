@@ -25,13 +25,13 @@ export default function MoneyToon() {
           kicker={m.kicker ?? '머니그랩 · 호랑이 눈높이 재테크'}
           title={
             <>
-              {m.emoji} {m.title}
+              {m.title}
             </>
           }
           lead={
             <>
               {m.lead}
-              <span className="mt-2 block text-[14px] text-white/60">
+              <span className="mt-2 block text-[14px] text-cap">
                 인스타툰 「{m.episode}」 편 정리본
               </span>
             </>
@@ -231,7 +231,7 @@ function MoneyToonList() {
       hero={
         <ShareHero
           kicker="머니그랩 · 호랑이 눈높이 재테크"
-          title={<>🐯 머니툰 자료</>}
+          title={<>머니툰 자료</>}
           lead={<>인스타툰에서 약속한 정리본을 모아 뒀어요.</>}
         />
       }

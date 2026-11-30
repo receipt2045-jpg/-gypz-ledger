@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Check, ChevronLeft, ChevronRight, Eye, Hourglass, Share2 } from 'lucide-react'
+import { Check, ChevronRight, Eye, Hourglass, Share2 } from 'lucide-react'
 import OneTeamCard from '../components/OneTeamCard'
 import SiteFooter from '../components/SiteFooter'
+import { ShareCover } from '../components/CuteArt'
+import ShareNav from '../components/ShareNav'
 import { openShare } from '../components/ShareMore'
 import { useLedgerStore } from '../lib/store'
 import { useIsPc } from '../lib/useIsPc'
 import {
   SHARE_CATEGORIES,
-  SHARE_FORMATS,
   isNewShare,
   parseShareCategory,
   parseShareFormat,
@@ -67,33 +68,8 @@ export default function Share() {
     }
   }, [home])
 
-  const back = inApp && (
-    <button
-      onClick={() => navigate('/info')}
-      className="-ml-1 flex items-center gap-0.5 text-[14px] font-semibold text-sub"
-    >
-      <ChevronLeft size={19} />돈 공부
-    </button>
-  )
-  const edge = isPc ? '-mx-10 px-10' : '-mx-5 px-5'
-  const menu = (
-    <nav
-      aria-label="자료 종류"
-      className={`no-scrollbar sticky top-0 z-10 flex gap-5 overflow-x-auto border-b border-line bg-white/95 backdrop-blur ${edge}`}
-    >
-      <MenuTab on={home} onClick={() => go(null, null)}>
-        전체
-      </MenuTab>
-      <MenuTab on={false} onClick={() => openShare(navigate, '/news')}>
-        오늘의 경제
-      </MenuTab>
-      {SHARE_FORMATS.map((f) => (
-        <MenuTab key={f} on={fmt === f} onClick={() => go(f, null)}>
-          {f}
-        </MenuTab>
-      ))}
-    </nav>
-  )
+  // 위 메뉴는 오늘의 경제·자료 글과 같이 쓴다 (components/ShareNav)
+  const nav = <ShareNav active={home ? '전체' : fmt} title back="info" />
 
   const body = home ? (
     <HomeView all={all} views={views} posts={posts} isPc={isPc} open={open} go={go} />
@@ -116,62 +92,15 @@ export default function Share() {
     </>
   )
 
-  if (isPc) {
-    return (
-      <div className="min-h-screen bg-white break-keep">
-        <div className="mx-auto max-w-[1080px] px-10 pb-16 pt-8">
-          {back}
-          <header className="pt-6">
-            <h1 className="text-[30px] font-extrabold text-ink">결영이네 자료 나눔</h1>
-            <p className="mt-1.5 text-[16px] text-sub">단톡방에서 나눈 자료를 모아 뒀어요</p>
-          </header>
-          <div className="mt-5">{menu}</div>
-          {body}
-          <div className="mx-auto mt-16 max-w-[560px]">{outro}</div>
-        </div>
-        <SiteFooter />
-      </div>
-    )
-  }
-
   return (
-    <div className="flex min-h-screen justify-center bg-white break-keep">
-      <div className="w-full max-w-app">
-        <div className="px-5 pb-10 pt-6">
-          {back}
-          <header className="pt-4">
-            <h1 className="text-[24px] font-extrabold text-ink">결영이네 자료 나눔</h1>
-            <p className="mt-1 text-[14.5px] text-sub">단톡방에서 나눈 자료를 모아 뒀어요</p>
-          </header>
-          <div className="mt-4">{menu}</div>
-          {body}
-          <div className="mt-12">{outro}</div>
-        </div>
-        <SiteFooter />
+    <div className="min-h-screen bg-white break-keep">
+      {nav}
+      <div className="mx-auto w-full max-w-app px-5 pb-10 pt-2 lg:max-w-[1080px] lg:px-10 lg:pb-16 lg:pt-4">
+        {body}
+        <div className="mx-auto mt-12 lg:mt-16 lg:max-w-[560px]">{outro}</div>
       </div>
+      <SiteFooter />
     </div>
-  )
-}
-
-function MenuTab({
-  on,
-  onClick,
-  children,
-}: {
-  on: boolean
-  onClick: () => void
-  children: ReactNode
-}) {
-  return (
-    <button
-      onClick={onClick}
-      aria-current={on ? 'page' : undefined}
-      className={`shrink-0 border-b-2 py-3 text-[15px] font-bold transition-colors ${
-        on ? 'border-ink text-ink' : 'border-transparent text-sub hover:text-ink'
-      }`}
-    >
-      {children}
-    </button>
   )
 }
 
@@ -227,9 +156,16 @@ function HomeView({
                 onClick={() => openShare(navigate, `/news/${p.id}`)}
                 className="flex w-full gap-3 border-b border-line py-3 text-left last:border-b-0 hover:opacity-80 lg:block lg:border-0 lg:py-0"
               >
-                <span className="flex aspect-[4/3] w-[76px] shrink-0 items-center justify-center rounded-xl bg-bg text-[13px] font-bold text-cap lg:w-full lg:text-[15px]">
-                  {POST_KIND_LABEL[p.kind]}
-                </span>
+                <ShareCover
+                  item={{
+                    slug: p.id,
+                    emoji: p.kind === 'market' ? '📈' : '📰',
+                    category: '재테크',
+                    tint: p.kind === 'market' ? 'bg-blue-50' : 'bg-amber-50',
+                  }}
+                  className="aspect-[4/3] w-[76px] shrink-0 rounded-xl lg:w-full"
+                  art="w-[58%] lg:w-[40%]"
+                />
                 <span className="min-w-0 lg:mt-3 lg:block">
                   <span className="block text-[12.5px] text-cap">
                     {POST_KIND_LABEL[p.kind]} · {shareDay(p.postDate)}
@@ -278,12 +214,7 @@ function HomeView({
           <div className="grid grid-cols-3 items-start gap-x-2.5 gap-y-5 lg:grid-cols-6 lg:gap-x-4">
             {toons.slice(0, isPc ? 6 : 3).map((s) => (
               <button key={s.slug} onClick={() => open(s)} className="text-left hover:opacity-80">
-                <Cover
-                  item={s}
-                  className="aspect-[3/4] rounded-xl"
-                  emoji="text-[40px]"
-                  small={!isPc}
-                />
+                <Cover item={s} className="aspect-[3/4] rounded-xl" art="w-[62%]" small={!isPc} />
                 <p className="mt-2 line-clamp-2 text-[14px] font-bold leading-snug text-ink">
                   {s.title}
                 </p>
@@ -340,7 +271,7 @@ function Hero({
               <Cover
                 item={s}
                 className={isPc ? 'aspect-[16/10]' : 'aspect-[16/9] rounded-2xl'}
-                emoji={isPc ? 'text-[110px]' : 'text-[72px]'}
+                art="w-[42%]"
               />
               <div className="mt-4 lg:mt-0 lg:px-12 lg:text-center">
                 <Tag item={s} />
@@ -497,7 +428,7 @@ function Section({
 function Tile({ item, isPc, onOpen }: { item: ShareItem; isPc: boolean; onOpen: () => void }) {
   return (
     <button onClick={onOpen} className="text-left hover:opacity-80">
-      <Cover item={item} className="aspect-[3/2] rounded-xl" emoji="text-[44px]" share={isPc} />
+      <Cover item={item} className="aspect-[3/2] rounded-xl" art="w-[48%]" share={isPc} />
       <p className="mt-2 text-[12.5px] text-cap">
         {item.category} · {shareDay(item.date)}
       </p>
@@ -521,7 +452,7 @@ function Row({ item, onOpen }: { item: ShareItem; onOpen: () => void }) {
       <Cover
         item={item}
         className="aspect-[3/2] w-[104px] shrink-0 rounded-xl"
-        emoji="text-[34px]"
+        art="w-[56%]"
         small
       />
       <span className="min-w-0">
@@ -594,7 +525,7 @@ function ListView({
           <div className="mt-6 grid grid-cols-3 items-start gap-x-6 gap-y-10">
             {shown.map((s) => (
               <button key={s.slug} onClick={() => open(s)} className="text-left hover:opacity-80">
-                <Cover item={s} className="aspect-[3/2] rounded-2xl" emoji="text-[56px]" share />
+                <Cover item={s} className="aspect-[3/2] rounded-2xl" art="w-[44%]" share />
                 <p className="mt-3 text-[13px] text-cap">{s.category}</p>
                 <p className="mt-0.5 text-[18px] font-extrabold leading-snug text-ink">{s.title}</p>
                 <p className="mt-1 line-clamp-2 text-[14.5px] leading-relaxed text-sub">{s.sub}</p>
@@ -606,7 +537,7 @@ function ListView({
           <div className="mt-5 space-y-9">
             {shown.map((s) => (
               <button key={s.slug} onClick={() => open(s)} className="block w-full text-left">
-                <Cover item={s} className="aspect-[16/9] rounded-2xl" emoji="text-[64px]" share />
+                <Cover item={s} className="aspect-[16/9] rounded-2xl" art="w-[40%]" share />
                 <p className="mt-3 text-[18px] font-extrabold leading-snug text-ink">{s.title}</p>
                 <p className="mt-1 text-[14.5px] leading-relaxed text-sub">{s.sub}</p>
                 <Meta item={s} views={views} />
@@ -664,27 +595,25 @@ function Chips({
   )
 }
 
-/** 썸네일 자리 — 그림 파일이 생기기 전까지 그림 글자 + 바탕색. share면 오른쪽 위에 공유 버튼 */
+/** 표지 — 사진이 생기기 전까지 귀여운 그림(CuteArt) + 바탕색. share면 오른쪽 위에 공유 버튼 */
 function Cover({
   item,
   className,
-  emoji,
+  art,
   share = false,
   small = false,
 }: {
   item: ShareItem
   className: string
-  emoji: string
+  /** 그림 크기 (표지 너비 대비) */
+  art: string
   share?: boolean
   /** 작은 표지 — NEW 딱지도 작게 */
   small?: boolean
 }) {
   return (
-    <div className={`relative flex items-center justify-center ${item.tint} ${className}`}>
+    <ShareCover item={item} className={className} art={art}>
       {share && <ShareIcon item={item} />}
-      <span className={emoji} aria-hidden>
-        {item.emoji}
-      </span>
       {isNewShare(item) && (
         <span
           className={`absolute rounded bg-danger font-bold text-white ${small ? 'left-1.5 top-1.5 px-1 py-px text-[9.5px]' : 'left-3 top-3 px-2 py-0.5 text-[11px]'}`}
@@ -692,7 +621,7 @@ function Cover({
           NEW
         </span>
       )}
-    </div>
+    </ShareCover>
   )
 }
 

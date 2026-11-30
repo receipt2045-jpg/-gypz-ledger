@@ -48,7 +48,10 @@ vi.mock('../lib/posts', async (orig) => ({
   fetchPosts: vi.fn().mockResolvedValue(POSTS),
   fetchPost: vi.fn().mockResolvedValue(POSTS[0]),
   fetchNewsMeta: vi.fn().mockResolvedValue({
-    'https://n.news.naver.com/a/2': { image: 'https://imgnews.pstatic.net/x.jpg?type=w800', press: '뉴시스' },
+    'https://n.news.naver.com/a/2': {
+      image: 'https://imgnews.pstatic.net/x.jpg?type=w800',
+      press: '뉴시스',
+    },
   }),
 }))
 
@@ -73,7 +76,12 @@ describe('로그인 없이 보는 오늘의 경제 (카톡 링크)', () => {
 
     fireEvent.click(screen.getByRole('link', { name: /결영이네 정리 전체 보기/ }))
     expect(await screen.findByText(/전세 매물이 말라요/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /오늘의 경제/ })).toBeInTheDocument()
+    // 위 메뉴(2026-11-30)에도 '오늘의 경제'가 있다 — 그것 말고 돌아가기 버튼이 따로 있어야 한다
+    expect(
+      screen
+        .getAllByRole('button', { name: /오늘의 경제/ })
+        .some((b) => !b.hasAttribute('aria-current')),
+    ).toBe(true)
   })
 
   it('증시 정리 — 맨 위 달만 펼쳐 있고, 지난달은 눌러야 보인다', async () => {

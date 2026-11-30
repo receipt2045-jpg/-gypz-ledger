@@ -218,6 +218,9 @@ const WEEK = '일월화수목금토'
 export const shareDay = (d: string) =>
   `${shareDate(d)} (${WEEK[new Date(`${d}T00:00:00`).getDay()]})`
 
+/** "2026년 11월 27일 (금)" — 글 맨 위 */
+export const shareFullDay = (d: string) => `${d.slice(0, 4)}년 ${shareDay(d)}`
+
 // ── 자료 종류 (2026-11-30 어피티식 자료 나눔) ──
 // 주제(분류)와 따로, 첫 화면 칸을 자료 모양으로 나눈다. 새 자료는 따로 적지 않아도 아래 규칙으로 들어간다.
 export type ShareFormat = '계산기' | '비교·정리' | '머니툰' | '집밥'

@@ -75,7 +75,7 @@ export default function MealCalendar() {
           lead={
             <>
               {meta.subtitle}
-              <span className="mt-2 block text-[14px] text-white/60">
+              <span className="mt-2 block text-[14px] text-cap">
                 {meta.serving_basis} · 장보기 월·목 8회차
               </span>
             </>

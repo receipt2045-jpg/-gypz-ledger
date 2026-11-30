@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { isNewShare, otherShares, type ShareItem } from '../lib/shares'
 import ShareOffer from './ShareOffer'
+import { ShareCover } from './CuteArt'
 
 /**
  * 자료 맨 끝 '이런 자료도 있어요' (2026-10-24, 토스피드 '관련 콘텐츠' 따라) —
@@ -50,18 +51,13 @@ export function openShare(navigate: (to: string) => void, to: string) {
 export function ShareTile({ item, onOpen }: { item: ShareItem; onOpen: () => void }) {
   return (
     <button onClick={() => onOpen()} className="text-left active:opacity-70">
-      <div
-        className={`relative flex aspect-[3/2] items-center justify-center rounded-xl ${item.tint}`}
-      >
-        <span className="text-[40px]" aria-hidden>
-          {item.emoji}
-        </span>
+      <ShareCover item={item} className="aspect-[3/2] rounded-xl" art="w-[46%]">
         {isNewShare(item) && (
           <span className="absolute left-2 top-2 rounded bg-danger px-1.5 py-px text-[10px] font-bold text-white">
             NEW
           </span>
         )}
-      </div>
+      </ShareCover>
       <p className="mt-2 text-[12.5px] text-cap">{item.category}</p>
       <p className="mt-0.5 line-clamp-2 text-[15px] font-bold leading-snug text-ink">
         {item.title}

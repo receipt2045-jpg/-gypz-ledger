@@ -1,10 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Check, ChevronLeft, ChevronRight, Link2 } from 'lucide-react'
+import { Check, Link2, Share2 } from 'lucide-react'
 import OneTeamCard from './OneTeamCard'
-import ShareMore, { openShare } from './ShareMore'
+import ShareMore from './ShareMore'
+import ShareNav from './ShareNav'
+import { ShareCover } from './CuteArt'
+import { shareFormat, shareFullDay, type ShareItem } from '../lib/shares'
+import { shareItem, shareOfPath, useShareViews, viewsLabel } from '../lib/shareViews'
 import SiteFooter from './SiteFooter'
-import { useLedgerStore } from '../lib/store'
 
 /**
  * 자료 나눔 글 한 편의 틀 (2026-10-27) — 금테크·증여 신고·지원금 계산기가 같이 쓴다.
@@ -32,11 +35,12 @@ export default function ShareArticle({
   sources: ReactNode
 }) {
   const navigate = useNavigate()
+  const item = shareOfPath(useLocation().pathname)
   return (
-    <div className="flex min-h-screen justify-center bg-bg break-keep">
-      <div className="w-full max-w-app lg:max-w-[1080px]">
-        <div className="space-y-4 px-4 pb-10 pt-6 lg:space-y-6 lg:px-10 lg:pb-16 lg:pt-8">
-          <TopBar />
+    <div className="min-h-screen bg-bg break-keep">
+      <ShareNav active={item ? shareFormat(item) : null} />
+      <div className="mx-auto w-full max-w-app lg:max-w-[1080px]">
+        <div className="space-y-4 px-4 pb-10 pt-5 lg:space-y-6 lg:px-10 lg:pb-16 lg:pt-8">
           {hero}
 
           {kind === 'calc' ? (
@@ -65,7 +69,11 @@ export default function ShareArticle({
   )
 }
 
-/** 검은 표지 — PC에선 제목 왼쪽, 설명 오른쪽 */
+/**
+ * 글 맨 위 (2026-11-30 어피티식으로 다시) — 검은 상자 대신 흰 바탕에 큰 제목.
+ * 분류 경로(종류 › 주제) → 제목 → 설명 → 연재명·날짜·읽는 시간·본 사람 + 공유 → 귀여운 표지.
+ * kicker(예: 결영이네 짠순이 살림)는 연재 이름으로 날짜 앞에 둔다. 자료 목록에 없는 주소면 kicker를 맨 위에.
+ */
 export function ShareHero({
   kicker,
   title,
@@ -75,18 +83,61 @@ export function ShareHero({
   title: ReactNode
   lead: ReactNode
 }) {
+  const item = shareOfPath(useLocation().pathname)
+  const views = useShareViews()
+  const seen = item ? viewsLabel(views[item.slug]) : null
   return (
-    <section className="rounded-card bg-ink px-6 py-9 text-white lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-end lg:gap-12 lg:rounded-3xl lg:px-14 lg:py-16">
-      <div>
-        <p className="text-[13px] font-bold text-white/60 lg:text-[15px]">{kicker}</p>
-        <h1 className="mt-3 text-[30px] font-extrabold leading-[1.35] lg:text-[42px] lg:leading-[1.3]">
-          {title}
-        </h1>
-      </div>
-      <p className="mt-4 text-[16px] leading-relaxed text-white/80 lg:mt-0 lg:text-[18px]">
+    <section className="pt-1 lg:pt-2">
+      <p className="text-[13px] font-semibold text-cap lg:text-[14px]">
+        {item ? `${shareFormat(item)} › ${item.category}` : kicker}
+      </p>
+      <h1 className="mt-2 text-[27px] font-extrabold leading-[1.35] text-ink lg:text-[40px] lg:leading-[1.3]">
+        {title}
+      </h1>
+      <p className="mt-3 text-[16px] leading-relaxed text-sub lg:max-w-[780px] lg:text-[18px] [&_b]:text-brand">
         {lead}
       </p>
+      <div className="mt-4 flex items-center justify-between gap-3 border-b border-line pb-4">
+        <p className="min-w-0 text-[13px] leading-relaxed text-cap lg:text-[14px]">
+          {item && <span className="font-bold text-brand">{kicker}</span>}
+          {item && (
+            <>
+              {' · '}
+              {shareFullDay(item.date)} · {item.minutes}분{seen && ` · ${seen}이 봤어요`}
+            </>
+          )}
+        </p>
+        {item && <HeroShare item={item} />}
+      </div>
+      {item && (
+        <ShareCover
+          item={item}
+          className="mt-5 aspect-[16/9] rounded-2xl lg:aspect-[21/8] lg:rounded-3xl"
+          art="w-[38%] lg:w-[22%]"
+        />
+      )}
     </section>
+  )
+}
+
+/** 글 맨 위 공유 — 폰은 공유 창, 안 되면 링크 복사 */
+function HeroShare({ item }: { item: ShareItem }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <button
+      onClick={() =>
+        void shareItem(item).then((r) => {
+          if (r === 'copied') {
+            setCopied(true)
+            setTimeout(() => setCopied(false), 2000)
+          }
+        })
+      }
+      className="flex shrink-0 items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[13px] font-bold text-ink shadow-card active:bg-line"
+    >
+      {copied ? <Check size={14} className="text-brand" /> : <Share2 size={14} />}
+      {copied ? '복사했어요' : '공유'}
+    </button>
   )
 }
 
@@ -113,34 +164,6 @@ export function ShareSection({
       </div>
       <div className="mt-5">{children}</div>
     </section>
-  )
-}
-
-/** 위 줄 — 앱 안에서 왔으면 '가계부로 돌아가기', PC는 오른쪽에 자료 나눔 전체 보기 */
-function TopBar() {
-  const navigate = useNavigate()
-  const inApp = useLedgerStore((st) => st.status === 'ready')
-  return (
-    <div className="flex items-center justify-between">
-      {inApp ? (
-        <button
-          onClick={() => window.history.back()}
-          className="-ml-1 flex items-center gap-0.5 text-[14px] font-semibold text-sub"
-        >
-          <ChevronLeft size={19} />
-          가계부로 돌아가기
-        </button>
-      ) : (
-        <span />
-      )}
-      <button
-        onClick={() => openShare(navigate, '/share')}
-        className="hidden items-center gap-0.5 text-[14px] font-semibold text-sub hover:text-ink lg:flex"
-      >
-        결영이네 자료 나눔
-        <ChevronRight size={16} />
-      </button>
-    </div>
   )
 }
 

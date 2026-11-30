@@ -1,4 +1,5 @@
 import SiteFooter from '../components/SiteFooter'
+import ShareNav from '../components/ShareNav'
 import { useMemo } from 'react'
 import { useParams } from 'react-router-dom'
 import AssetGlance from '../components/AssetGlance'
@@ -15,8 +16,10 @@ import { buildSeed } from '../seed'
 export default function PublicNews() {
   const { id } = useParams()
   return (
-    <div className="flex min-h-screen justify-center bg-bg">
-      <div className="w-full max-w-app px-5 pb-16 pt-6">
+    <div className="min-h-screen bg-bg break-keep">
+      {/* 자료 나눔과 같은 위 메뉴 (2026-11-30) */}
+      <ShareNav active="오늘의 경제" />
+      <div className="mx-auto w-full max-w-app px-5 pb-16 pt-6 lg:max-w-[760px]">
         {id ? <PostDetail publicView /> : <NewsList />}
         <StartCta />
         <SiteFooter news />
@@ -29,8 +32,8 @@ function NewsList() {
   return (
     <div className="animate-fade-up space-y-3">
       <header className="px-1 pb-1">
-        <p className="text-[12.5px] font-bold text-brand">결영이네</p>
-        <h1 className="text-[22px] font-bold text-ink">오늘의 경제</h1>
+        <h1 className="text-[24px] font-extrabold text-ink">오늘의 경제</h1>
+        <p className="mt-1 text-[14px] text-sub">매일 경제 뉴스와 증시를 정리해요</p>
       </header>
       <NewsArchive basePath="/news" />
     </div>
