@@ -26,7 +26,8 @@ describe('무불소 아기치약 10종 비교 (2026-11-21)', () => {
     const coupang = screen
       .getAllByRole('link')
       .filter((a) => a.getAttribute('href')?.startsWith('https://link.coupang.com/'))
-    expect(coupang.map((a) => a.getAttribute('href'))).toEqual([
+    // 글 끝 '이 글에서 고른 것'(2026-11-30)이 같은 링크를 한 번 더 건다 — 다른 상품 링크는 없어야 한다
+    expect([...new Set(coupang.map((a) => a.getAttribute('href')))]).toEqual([
       'https://link.coupang.com/a/iP7Ny3ETw4',
       'https://link.coupang.com/a/iP80Ed467E',
       'https://link.coupang.com/a/iP7FPW2YWO',

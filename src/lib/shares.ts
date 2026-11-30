@@ -213,6 +213,30 @@ export function isNewShare(item: ShareItem, now: Date = new Date()): boolean {
 /** "10월 24일" */
 export const shareDate = (d: string) => `${Number(d.slice(5, 7))}월 ${Number(d.slice(8, 10))}일`
 
+const WEEK = '일월화수목금토'
+/** "11월 30일 (월)" — 어피티처럼 요일까지 */
+export const shareDay = (d: string) =>
+  `${shareDate(d)} (${WEEK[new Date(`${d}T00:00:00`).getDay()]})`
+
+// ── 자료 종류 (2026-11-30 어피티식 자료 나눔) ──
+// 주제(분류)와 따로, 첫 화면 칸을 자료 모양으로 나눈다. 새 자료는 따로 적지 않아도 아래 규칙으로 들어간다.
+export type ShareFormat = '계산기' | '비교·정리' | '머니툰' | '집밥'
+export const SHARE_FORMATS: ShareFormat[] = ['계산기', '비교·정리', '머니툰', '집밥']
+
+/** 우리집 숫자를 넣으면 답이 나오는 자료 — 새 계산기를 올리면 여기 한 줄 */
+const CALC_SLUGS = new Set(['cofix', 'child-benefit', 'home-loan', 'home-cost', 'leave', 'values'])
+
+export function shareFormat(item: ShareItem): ShareFormat {
+  if (item.path.startsWith('/money/')) return '머니툰'
+  if (item.category === '집밥') return '집밥'
+  if (CALC_SLUGS.has(item.slug)) return '계산기'
+  return '비교·정리'
+}
+
+/** 주소의 ?t= 값 → 종류 (모르는 값이면 첫 화면) */
+export const parseShareFormat = (v: string | null): ShareFormat | null =>
+  SHARE_FORMATS.find((f) => f === v) ?? null
+
 /** 지금 보는 자료 말고 다른 자료 — 같은 분류 먼저, 그다음 최신순 */
 export function otherShares(path: string, count = 4): ShareItem[] {
   // moabuli.com/gold 링크는 Cloudflare가 /gold/로 돌려보내서 #/gold/로 열린다 — 끝 /는 떼고 비교

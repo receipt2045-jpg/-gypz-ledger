@@ -27,7 +27,8 @@ describe('모락셀라균 세탁세제 6종 비교 (2026-11-27)', () => {
     const coupang = screen
       .queryAllByRole('link')
       .filter((a) => a.getAttribute('href')?.startsWith('https://link.coupang.com/'))
-    expect(coupang).toHaveLength(4)
+    // 글 끝 '이 글에서 고른 것'(2026-11-30)이 같은 링크를 한 번 더 건다 — 다른 상품 링크는 없어야 한다
+    expect(new Set(coupang.map((a) => a.getAttribute('href'))).size).toBe(4)
     expect(screen.getAllByText(/쿠팡 파트너스 활동의 일환/).length).toBeGreaterThan(0)
   })
 })
