@@ -82,7 +82,8 @@ export default function PostArticle({
             category: '재테크',
             tint: '',
           }}
-          className="mt-5 aspect-[2/1] rounded-2xl lg:aspect-[21/7] lg:rounded-3xl"
+          // 폰에선 그림 표지가 첫 화면을 다 차지해서 뺀다 (2026-12-01 결영: 폰 가독성) — 바로 한 줄 정리부터
+          className="mt-5 hidden aspect-[21/7] rounded-3xl lg:flex"
           art="w-[34%] lg:w-[18%]"
         />
       </header>
@@ -223,12 +224,58 @@ function PickBox({ lines }: { lines: string[] }) {
 const UP = 'text-[#E5484D]'
 const DOWN = 'text-[#3182F6]'
 
-/** 오늘의 숫자 — 지수·종목·환율을 한눈에 */
+function Change({ c, className = '' }: { c: string; className?: string }) {
+  const down = c.startsWith('-')
+  return (
+    <span className={`font-bold tabular-nums ${down ? DOWN : UP} ${className}`}>
+      {down ? '▼' : '▲'}
+      {c.replace(/^[+-]/, '')}
+    </span>
+  )
+}
+
+/**
+ * 오늘의 숫자 — 지수·종목·환율을 한눈에.
+ * 폰(2026-12-01 결영: "폰 가독성이 좀 떨어지는 듯"): 큰 칸 대신 증권 앱처럼 한 줄에 하나 — 이름 왼쪽, 숫자 오른쪽.
+ * PC는 칸.
+ */
 function StatBoard({ rows }: { rows: StatRow[] }) {
   return (
     <section>
       <H2>오늘의 숫자</H2>
-      <div className="space-y-4">
+      <div className="overflow-hidden rounded-2xl border border-line lg:hidden">
+        {rows.map((r, i) => (
+          <div key={i}>
+            {r.label && (
+              <p className="border-t border-line bg-bg px-4 py-1.5 text-[12.5px] font-bold text-cap first:border-t-0">
+                {r.label}
+              </p>
+            )}
+            {r.items.map((s, j) => (
+              <div
+                key={j}
+                className={`flex items-baseline justify-between gap-3 px-4 py-2.5 ${
+                  i > 0 && j === 0 && !r.label ? 'border-t border-line' : ''
+                } ${j > 0 ? 'border-t border-line/60' : ''}`}
+              >
+                <span className="min-w-0 text-[15px] font-semibold text-ink">
+                  {s.name}
+                  {s.note && (
+                    <span className="ml-1 text-[12px] font-normal text-cap">{s.note}</span>
+                  )}
+                </span>
+                <span className="shrink-0 text-right text-[15px]">
+                  {s.value && <span className="font-bold tabular-nums text-ink">{s.value}</span>}
+                  {s.change && (
+                    <Change c={s.change} className={s.value ? 'ml-2 text-[14px]' : ''} />
+                  )}
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="hidden space-y-4 lg:block">
         {rows.map((r, i) => (
           <div key={i}>
             {r.label && <p className="mb-2 text-[13px] font-bold text-cap">{r.label}</p>}
