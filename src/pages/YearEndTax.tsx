@@ -43,9 +43,15 @@ export default function YearEndTax() {
   const spent2 = cardSpentTotal(v.spent2, fromApp2)
 
   const ready = v.gross1 > 0 && v.gross2 > 0
+  // 2026년 사용분부터 자녀를 기본공제로 올린 사람은 카드 공제 한도가 늘어난다 (2026-12-01)
+  const kidCount = Math.min(2, (profile.childNames ?? []).length)
   const advice = useMemo(
-    () => recommendCard({ gross: v.gross1, spent: spent1 }, { gross: v.gross2, spent: spent2 }),
-    [v.gross1, v.gross2, spent1, spent2],
+    () =>
+      recommendCard(
+        { gross: v.gross1, spent: spent1, kids: v.kidsTo === 1 ? kidCount : 0 },
+        { gross: v.gross2, spent: spent2, kids: v.kidsTo === 2 ? kidCount : 0 },
+      ),
+    [v.gross1, v.gross2, spent1, spent2, v.kidsTo, kidCount],
   )
 
   const winnerName = advice.winner === 1 ? names[0] : advice.winner === 2 ? names[1] : null
@@ -73,7 +79,7 @@ export default function YearEndTax() {
                 <>
                   <p className="text-[13.5px] leading-relaxed text-sub">
                     부부의 카드값은 <b className="text-ink">합쳐지지 않아요.</b> 각자 이름으로
-                    계산되기 때문에, 누구 카드로 쓰는지에 따라 돌려받는 돈이 달라져요.
+                    계산되기 때문에, 누구 카드로 쓰는지에 따라 줄어드는 세금이 달라져요.
                   </p>
 
                   {/* 입력 */}
@@ -99,6 +105,30 @@ export default function YearEndTax() {
                         />
                       </div>
                     ))}
+                    {kidCount > 0 && (
+                      <div className="pt-1">
+                        <p className="text-[12.5px] font-semibold text-sub">
+                          아이를 연말정산에 올리는 사람 (카드 공제 한도가 늘어요)
+                        </p>
+                        <div className="mt-1.5 flex gap-1.5">
+                          {([0, 1, 2] as const).map((k) => (
+                            <button
+                              key={k}
+                              type="button"
+                              aria-pressed={(v.kidsTo ?? 0) === k}
+                              onClick={() => set({ kidsTo: k })}
+                              className={`flex-1 rounded-full border py-1.5 text-[12.5px] font-bold ${
+                                (v.kidsTo ?? 0) === k
+                                  ? 'border-brand bg-brand text-white'
+                                  : 'border-line bg-white text-sub'
+                              }`}
+                            >
+                              {k === 0 ? '모르겠어요' : names[k - 1]}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </>
               }
@@ -175,9 +205,15 @@ export default function YearEndTax() {
                               <>
                                 <Row label="문턱" value="넘었어요" good />
                                 <Row
-                                  label="예상 공제액 (신용카드 기준)"
-                                  value={formatWon(s.estimatedDeduction)}
+                                  label="줄어드는 세금 (어림)"
+                                  value={`약 ${formatWon(s.taxSaved)}`}
+                                  good
                                 />
+                                <p className="text-[12px] leading-relaxed text-cap">
+                                  소득에서 {formatWon(s.estimatedDeduction)}을 빼 주는 공제예요(신용카드
+                                  기준). 돌려받는 돈은 그 금액 × 세율 약 {Math.round(s.rate * 100)}% +
+                                  지방세 10%라 위 금액 정도예요.
+                                </p>
                                 {s.limitReached && (
                                   <p className="mt-2 text-[12.5px] font-medium text-amber-600">
                                     공제 한도({abbreviateKRW(s.limit)})를 채웠어요. 더 써도 공제는

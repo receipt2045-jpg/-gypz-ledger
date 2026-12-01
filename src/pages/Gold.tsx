@@ -63,7 +63,7 @@ export default function Gold() {
               어디서 사느냐에 따라 떼이는 돈이
               <br />
               <b className="font-bold text-[#FFD66B]">4천 원</b>일 수도,{' '}
-              <b className="font-bold text-[#FFD66B]">15만 원</b>일 수도 있어요.
+              <b className="font-bold text-[#FFD66B]">14만 원</b>일 수도 있어요.
             </>
           }
         />
@@ -163,7 +163,7 @@ export default function Gold() {
       </ShareSection>
 
       {/* ── 2. 돌반지 13돈 예시 */}
-      <ShareSection no={2} title="돌반지 13돈으로 보면">
+      <ShareSection no={2} title={`돌반지 ${v.don}돈으로 보면`}>
         <p className="text-[15px] leading-relaxed text-sub">
           {v.don}돈은 <b className="text-ink">{r.grams}g</b>이에요. 같은 무게를 사면
         </p>
@@ -172,7 +172,14 @@ export default function Gold() {
           <Row label="나무증권에서" value={`${man(r.krxBuy)}만 원`} note="수수료 포함" />
         </div>
         <div className="mt-3 rounded-2xl bg-[#F2F7FF] px-5 py-4 text-center">
-          <p className="text-[22px] font-extrabold text-brand">{man(r.buySaving)}만 원 덜 들어요</p>
+          {/* 시세 칸을 비우면 '-874만 원 덜 들어요'처럼 음수가 나왔다 (2026-12-01 점검) */}
+          <p className="text-[22px] font-extrabold text-brand">
+            {v.shopBuyDon <= 0 || v.krxG <= 0 || v.don <= 0
+              ? '시세와 돈 수를 넣어 주세요'
+              : r.buySaving >= 0
+                ? `${man(r.buySaving)}만 원 덜 들어요`
+                : `앱이 ${man(-r.buySaving)}만 원 더 들어요`}
+          </p>
         </div>
         <p className="mt-3 rounded-xl bg-bg px-4 py-3 text-[14px] leading-relaxed text-sub">
           이미 받은 돌반지는 앱에서 팔 수 없어요. 앱에서 산 금만 앱에서 팔아요.

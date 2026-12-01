@@ -61,8 +61,16 @@ export default function TodayCard({ ym }: { ym?: string } = {}) {
   const hasSalary = yearEnd.gross1 > 0 && yearEnd.gross2 > 0
   const advice = hasSalary
     ? recommendCard(
-        { gross: yearEnd.gross1, spent: cardSpentTotal(yearEnd.spent1, cardFromApp[0]) },
-        { gross: yearEnd.gross2, spent: cardSpentTotal(yearEnd.spent2, cardFromApp[1]) },
+        {
+          gross: yearEnd.gross1,
+          spent: cardSpentTotal(yearEnd.spent1, cardFromApp[0]),
+          kids: yearEnd.kidsTo === 1 ? Math.min(2, (profile.childNames ?? []).length) : 0,
+        },
+        {
+          gross: yearEnd.gross2,
+          spent: cardSpentTotal(yearEnd.spent2, cardFromApp[1]),
+          kids: yearEnd.kidsTo === 2 ? Math.min(2, (profile.childNames ?? []).length) : 0,
+        },
       )
     : null
   const cardLabel = !advice

@@ -20,6 +20,8 @@ export interface YearEndInput {
   spent2: number
   /** 사용액을 넣은 해 — 해가 바뀌면 지난해 사용액은 버린다 (2026-11-19 점검) */
   year?: string
+  /** 아이를 기본공제로 올리는 사람 (1·2) — 그 사람만 카드 공제 한도가 늘어난다 (2026 사용분부터) */
+  kidsTo?: 0 | 1 | 2
 }
 
 /** 카드 공제가 안 되는 지출 — 보험료·관리비·월세 같은 주거비·세금 (2026-11-19 점검) */
@@ -92,8 +94,24 @@ export const CARD_RATE = {
 } as const
 
 /** 신용카드 등 소득공제 기본 한도 (공제금액 기준) */
-export function cardDeductionLimit(gross: number): number {
-  return gross <= 70_000_000 ? 3_000_000 : 2_500_000
+/**
+ * 기본 공제 한도 — 2026년 사용분부터 자녀 1명당 7천만 이하 +50만, 초과 +25만 (최대 2명).
+ * 출처: 기재부 「2026년부터 이렇게 달라집니다」, 「2025 핵심 개정세법」 7쪽 (2026-12-01 확인)
+ */
+export function cardDeductionLimit(gross: number, kids = 0): number {
+  const k = Math.min(2, Math.max(0, kids))
+  return gross <= 70_000_000 ? 3_000_000 + k * 500_000 : 2_500_000 + k * 250_000
+}
+
+/**
+ * 근로자가 내는 4대보험료 (2026년) — 과세표준에서 빠진다.
+ * 국민연금 4.75%(기준소득월액 상한 659만), 건강 3.595%, 장기요양 건강의 13.14%, 고용 0.9%.
+ * 2026-12-01 점검: 이걸 안 빼서 총급여 약 6,450만~7,080만은 세율이 24%로 나왔다(실제는 대부분 15%).
+ */
+export function socialInsurance(gross: number): number {
+  const pension = Math.min(gross, 6_590_000 * 12) * 0.0475
+  const health = gross * 0.03595
+  return Math.round(pension + health + health * 0.1314 + gross * 0.009)
 }
 
 /** 공제가 시작되는 사용액 */
@@ -116,12 +134,12 @@ export function laborIncomeDeduction(gross: number): number {
 }
 
 /**
- * 과세표준 대략 추정 — 근로소득공제와 본인 기본공제(150만)만 반영한다.
- * 부양가족·연금·보험료 등은 사람마다 달라 여기서 다루지 않는다.
+ * 과세표준 대략 추정 — 근로소득공제·본인 기본공제(150만)·근로자 4대보험료를 반영한다.
+ * 부양가족·개인연금 등은 사람마다 달라 여기서 다루지 않는다.
  * 세율 구간을 가늠하는 용도로만 쓴다.
  */
 export function estimatedTaxBase(gross: number): number {
-  return Math.max(0, gross - laborIncomeDeduction(gross) - 1_500_000)
+  return Math.max(0, gross - laborIncomeDeduction(gross) - 1_500_000 - socialInsurance(gross))
 }
 
 const BRACKETS: { upTo: number; rate: number }[] = [
@@ -145,6 +163,8 @@ export interface MemberInput {
   gross: number
   /** 올해 지금까지 이 사람 명의로 쓴 카드·현금영수증 합계 */
   spent: number
+  /** 이 사람이 기본공제로 올리는 자녀 수 — 카드 공제 한도가 늘어난다 */
+  kids?: number
 }
 
 export interface MemberStatus {
@@ -157,24 +177,31 @@ export interface MemberStatus {
   limit: number // 공제금액 한도
   /** 문턱 초과분을 신용카드(15%)로 봤을 때의 대략적인 공제금액 */
   estimatedDeduction: number
+  /**
+   * 그 공제로 실제로 줄어드는 세금 — 공제금액 × 세율 × 1.1(지방소득세).
+   * 2026-12-01 점검: '예상 공제액 45만원'을 돌려받는 돈으로 읽었다(실제로 줄어드는 세금은 약 7만원).
+   */
+  taxSaved: number
   limitReached: boolean // 더 써도 공제가 늘지 않는 상태
 }
 
-export function statusOf({ gross, spent }: MemberInput): MemberStatus {
+export function statusOf({ gross, spent, kids = 0 }: MemberInput): MemberStatus {
   const threshold = cardThreshold(gross)
   const over = Math.max(0, spent - threshold)
-  const limit = cardDeductionLimit(gross)
+  const limit = cardDeductionLimit(gross, kids)
   const raw = Math.round(over * CARD_RATE.credit)
   const estimatedDeduction = Math.min(raw, limit)
+  const rate = marginalRate(estimatedTaxBase(gross))
   return {
     gross,
     spent,
     threshold,
     remaining: Math.max(0, threshold - spent),
     cleared: spent >= threshold && gross > 0,
-    rate: marginalRate(estimatedTaxBase(gross)),
+    rate,
     limit,
     estimatedDeduction,
+    taxSaved: Math.round(estimatedDeduction * rate * 1.1),
     limitReached: raw >= limit && limit > 0,
   }
 }

@@ -13,7 +13,7 @@ export type Region = 'metro' | 'nonMetro' | 'declinePref' | 'declineSpecial'
 
 export const BENEFIT_RULES = {
   /** 기준일 — 숫자를 고칠 때 같이 올린다 */
-  updated: '2026-10-27',
+  updated: '2026-12-01', // 12-01 복지로·복지부 자료로 금액 다시 확인
   parentPay0: RULES.parentPay0,
   parentPay1: RULES.parentPay1,
   parentPayDaycare0: RULES.parentPayDaycare0,

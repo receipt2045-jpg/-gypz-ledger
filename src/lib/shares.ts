@@ -171,7 +171,7 @@ export const SHARES: ShareItem[] = [
     slug: 'gold',
     path: '/gold',
     title: '금 처음 산다면, 수수료부터 보세요',
-    sub: '같은 100만 원어치인데 떼이는 돈이 4천 원일 수도, 15만 원일 수도 있어요',
+    sub: '같은 100만 원어치인데 떼이는 돈이 4천 원일 수도, 14만 원일 수도 있어요',
     category: '재테크',
     date: '2026-10-24',
     minutes: 4,

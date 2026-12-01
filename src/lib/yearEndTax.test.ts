@@ -121,3 +121,22 @@ describe('recommendCard — 누구 카드를 쓸까', () => {
     expect(s.cleared).toBe(false)
   })
 })
+
+describe('2026-12-01 점검', () => {
+  it('총급여 6,600만은 4대보험료를 빼면 세율 15% (예전엔 24%로 나왔다)', () => {
+    expect(marginalRate(estimatedTaxBase(66_000_000))).toBe(0.15)
+  })
+
+  it('자녀 공제 한도 — 7천만 이하 1명당 +50만, 초과 1명당 +25만, 최대 2명', () => {
+    expect(cardDeductionLimit(60_000_000, 0)).toBe(3_000_000)
+    expect(cardDeductionLimit(60_000_000, 1)).toBe(3_500_000)
+    expect(cardDeductionLimit(60_000_000, 3)).toBe(4_000_000)
+    expect(cardDeductionLimit(80_000_000, 2)).toBe(3_000_000)
+  })
+
+  it('줄어드는 세금 = 공제액 × 세율 × 1.1', () => {
+    const s = statusOf({ gross: 60_000_000, spent: 18_000_000 })
+    expect(s.estimatedDeduction).toBe(450_000)
+    expect(s.taxSaved).toBe(Math.round(450_000 * 0.15 * 1.1))
+  })
+})

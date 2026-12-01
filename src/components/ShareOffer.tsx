@@ -47,6 +47,7 @@ export function ConsultOffer() {
 
 export function CoupangPicks({ item }: { item?: ShareItem }) {
   const picks = picksFor(item)
+  if (picks.length === 0) return null
   const own = picks.some((p) => p.from === item?.slug)
   return (
     <section

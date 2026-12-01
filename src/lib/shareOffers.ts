@@ -2,7 +2,7 @@
 // 결영 선택: 원팀프로젝트 · 쿠팡 파트너스 · 광고칸 · 상담 연결 (단톡방 칸 대신).
 // - 첫 화면: 원팀프로젝트 띠 + 칸 사이 광고 한 자리(지금은 우리 상담, 협찬이 들어오면 AD_SLOTS에 한 줄)
 // - 글 맨 끝: 내집마련 → 1:1 상담 / 재테크 → 원팀(원래 있던 원팀 카드) / 그 밖 → 결영이네가 고른 쿠팡 상품
-import type { ShareItem } from './shares'
+import { SHARES, type ShareItem } from './shares'
 
 /** components/CalcShell과 같은 주소 (lib에서 컴포넌트를 부르지 않으려고 한 번 더 적는다) */
 export const ONETEAM_URL = 'https://oneteamm.netlify.app'
@@ -64,7 +64,10 @@ export const COUPANG_PICKS: CoupangPick[] = [
 /** 이 글에서 고른 것이 있으면 그것만('이 글에서 고른 것'이라 섞지 않는다), 없으면 다른 글에서 */
 export function picksFor(item: ShareItem | undefined, n = 3): CoupangPick[] {
   const own = COUPANG_PICKS.filter((p) => p.from === item?.slug)
-  return (own.length ? own : COUPANG_PICKS).slice(0, n)
+  if (own.length || !item) return (own.length ? own : COUPANG_PICKS).slice(0, n)
+  // 그 글 상품이 없으면 같은 분야 글에서 고른 것만 — 육아휴직 글 끝에 수건 세제가 떴다 (2026-12-01 점검)
+  const sameCategory = new Set(SHARES.filter((s) => s.category === item.category).map((s) => s.slug))
+  return COUPANG_PICKS.filter((p) => sameCategory.has(p.from)).slice(0, n)
 }
 
 export type Offer = 'consult' | 'oneteam' | 'coupang'
