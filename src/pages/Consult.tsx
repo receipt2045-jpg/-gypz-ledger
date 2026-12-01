@@ -18,7 +18,10 @@ import {
  * 질문은 원팀 '[신혼집] 1:1 상담 신청서'(Tally)를 옮기고, 지금 사는 곳·가진 자산을 더했다.
  * 로그인 없이도 보낼 수 있다(링크로 나눌 수 있게). 받은 신청은 결영이네만 본다(/admin/consult).
  * 결제는 여기서 받지 않는다 — 연락해서 일정과 함께 안내한다.
+ * 2026-12-02 결영: "남색 아이보리로 맞춰줘" — 돈 공부와 같은 남색(#1C2A47)·아이보리(#F3EEE6)·금색 이름표.
  */
+const NAVY = '#1C2A47'
+const IVORY = '#F3EEE6'
 export default function Consult() {
   const navigate = useNavigate()
   const [name, setName] = useState('')
@@ -105,9 +108,9 @@ export default function Consult() {
   }
 
   const box =
-    'w-full rounded-btn border border-line bg-white px-3.5 py-3 text-[15px] text-ink outline-none focus:border-brand placeholder:text-cap'
+    'w-full rounded-btn border border-line bg-white px-3.5 py-3 text-[15px] text-ink outline-none focus:border-[#1C2A47] placeholder:text-cap'
   const chip = (on: boolean) =>
-    `rounded-full px-3 py-1.5 text-[13px] font-bold ${on ? 'bg-ink text-white' : 'bg-bg text-sub'}`
+    `rounded-full px-3 py-1.5 text-[13px] font-bold ${on ? 'bg-[#1C2A47] text-[#F5EFE4]' : 'bg-bg text-sub'}`
 
   return (
     <div className="flex min-h-screen justify-center bg-bg">
@@ -121,7 +124,7 @@ export default function Consult() {
 
         {done ? (
           <div className="mt-6 rounded-card bg-white px-5 py-8 text-center shadow-card">
-            <CheckCircle2 size={40} className="mx-auto text-brand" />
+            <CheckCircle2 size={40} className="mx-auto" style={{ color: NAVY }} />
             <p className="mt-3 text-[18px] font-bold text-ink">신청 받았어요</p>
             <p className="mt-1.5 text-[14px] leading-relaxed text-sub">
               결영이네가 확인하고 연락처로 <br /> 일정과 결제 방법을 안내드려요.
@@ -130,14 +133,17 @@ export default function Consult() {
         ) : (
           <div className="animate-fade-up mt-2 space-y-3">
             <header className="px-1">
-              <p className="text-[12.5px] font-bold text-brand">결영이네</p>
+              <p className="text-[12.5px] font-bold text-[#8A6A3D]">결영이네</p>
               <h1 className="text-[22px] font-bold text-ink">1:1 상담 신청</h1>
               <p className="mt-1 text-[13.5px] leading-relaxed text-sub">
                 자세히 적어 주실수록 상담이 정확해요. 일정을 맞춰 연락드려요.
               </p>
             </header>
 
-            <div className="rounded-card bg-[#FFF9DB] px-4 py-3 text-[13px] leading-relaxed text-[#5C3B00]">
+            <div
+              className="rounded-card px-4 py-3 text-[13px] leading-relaxed"
+              style={{ background: IVORY, color: NAVY }}
+            >
               · 상담 내용은 참고만 해 주세요. <br /> · 투자 판단과 결과의 책임은 본인에게 있어요.
             </div>
 
@@ -149,7 +155,7 @@ export default function Consult() {
                     onClick={() => setPlan(p.key)}
                     aria-pressed={plan === p.key}
                     className={`block w-full rounded-btn border px-3.5 py-3 text-left ${
-                      plan === p.key ? 'border-brand bg-brand/5' : 'border-line'
+                      plan === p.key ? 'border-[#1C2A47] bg-[#F3EEE6]' : 'border-line'
                     }`}
                   >
                     <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
@@ -320,7 +326,7 @@ export default function Consult() {
                   type="checkbox"
                   checked={agreed}
                   onChange={(e) => setAgreed(e.target.checked)}
-                  className="h-4 w-4 accent-[#3182F6]"
+                  className="h-4 w-4 accent-[#1C2A47]"
                 />
                 동의해요
               </label>
@@ -330,7 +336,8 @@ export default function Consult() {
             <button
               onClick={submit}
               disabled={busy}
-              className="h-[52px] w-full rounded-btn bg-brand text-[16px] font-bold text-white disabled:opacity-60"
+              className="h-[52px] w-full rounded-btn text-[16px] font-bold disabled:opacity-60"
+              style={{ background: NAVY, color: '#F5EFE4' }}
             >
               {busy ? '보내는 중…' : '상담 신청하기'}
             </button>
