@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, ChevronLeft, ChevronRight, ExternalLink, Share2 } from 'lucide-react'
-import { ShareCover } from './CuteArt'
 import ShareBar from './ShareBar'
 import {
   POST_KIND_LABEL,
@@ -76,17 +75,7 @@ export default function PostArticle({
           </p>
           <ShareButton post={post} />
         </div>
-        <ShareCover
-          item={{
-            slug: post.id,
-            emoji: post.kind === 'news' ? '📰' : '📈',
-            category: '재테크',
-            tint: '',
-          }}
-          // 폰에선 그림 표지가 첫 화면을 다 차지해서 뺀다 (2026-12-01 결영: 폰 가독성) — 바로 한 줄 정리부터
-          className="mt-5 hidden aspect-[21/7] rounded-3xl lg:flex"
-          art="w-[34%] lg:w-[18%]"
-        />
+        {/* 그림 표지는 뺐다 (2026-12-01 결영: "이 그림은 없어도 될 듯") — 어피티처럼 제목 아래 바로 본문 */}
       </header>
 
       <div className="-mx-5 mt-6 bg-card px-5 py-8 lg:mx-0 lg:rounded-card lg:px-10 lg:py-10 lg:shadow-card">
@@ -179,7 +168,9 @@ function Rich({ text, strong = 'font-bold text-ink' }: { text: string; strong?: 
 
 function H2({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mb-3.5 text-[20px] font-extrabold leading-snug text-ink lg:mb-4 lg:text-[23px]">
+    // 소제목 앞 파란 막대 — 훑어볼 때 칸이 바로 보이게 (2026-12-01 어피티 참고)
+    <h2 className="mb-3.5 flex items-center gap-2.5 text-[20px] font-extrabold leading-snug text-ink lg:mb-4 lg:text-[22px]">
+      <span className="h-[1.05em] w-[4px] shrink-0 rounded-full bg-brand" aria-hidden />
       {children}
     </h2>
   )
