@@ -234,6 +234,21 @@ Deno.serve(async (req) => {
     }
     if (!ALLOWED || String(chatId) !== ALLOWED) return new Response("ok");
 
+    // /card · 캡처 — 오늘 올라온 글마다 위쪽 캡처 + 링크를 다시 보낸다 (2026-12-01: 배포 전에 올라온 글, 놓친 날)
+    if (/^\/?(card|캡처)(@\w+)?$/i.test(text)) {
+      const t = seoulToday();
+      const day = `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
+      const { data: today } = await db
+        .from("posts")
+        .select("id,title,post_date")
+        .eq("post_date", day)
+        .neq("kind", "notice")
+        .order("created_at", { ascending: true });
+      if (!today?.length) await reply(chatId, thread, "오늘 올라온 글이 없어요.");
+      for (const p of today ?? []) await sendCard(chatId, thread, p, p.id);
+      return new Response("ok");
+    }
+
     // 방금 올린 글 지우기
     if (/^\/?(지워|삭제|undo)$/i.test(text)) {
       const { data } = await db
