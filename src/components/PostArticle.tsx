@@ -389,8 +389,8 @@ function WordCard({ lines, title }: { lines: string[]; title: string }) {
   const [term, ...rest] = lines.map((l) => l.trim()).filter(Boolean)
   if (!term) return null
   return (
-    <section className="rounded-2xl bg-[#FCE6EE] px-5 py-5 lg:px-7 lg:py-6">
-      <p className="text-[13px] font-extrabold text-[#C2406E] lg:text-[14px]">
+    <section className="rounded-2xl bg-[#F3EEE6] px-5 py-5 lg:px-7 lg:py-6">
+      <p className="text-[13px] font-extrabold text-[#8A6A3D] lg:text-[14px]">
         {title || '오늘의 단어'}
       </p>
       <p className="mt-1.5 text-[22px] font-extrabold text-ink lg:text-[24px]">{term}</p>

@@ -356,9 +356,14 @@ export function artOf(item: Pick<ShareItem, 'slug' | 'emoji' | 'category'>): Art
   )
 }
 
-/** 표지 바탕 — 결영: "주황색 배경 말고 핑크나 네이비" (2026-11-30). 자료마다 둘 중 하나로 고정 */
-const PINK = '#FCE6EE'
-const NAVY = '#24345C'
+/**
+ * 표지 바탕 — 결영: "주황색 배경 말고 핑크나 네이비" (2026-11-30). 자료마다 둘 중 하나로 고정.
+ * 2026-12-01 결영: "점박이 없애줘, 귀여운 느낌보다 고급스러운 느낌으로" — 점무늬를 빼고
+ * 핑크는 따뜻한 아이보리, 네이비는 더 깊은 남색으로. (이름 pink는 그대로 둔다 — 자료마다 고정된 색 짝)
+ */
+const PINK = '#F3EEE6'
+const NAVY = '#1C2A47'
+const IVORY_TEXT = '#F5EFE4'
 export function coverTone(slug: string): 'pink' | 'navy' {
   let h = 0
   for (const ch of slug) h = (h * 31 + ch.charCodeAt(0)) >>> 0
@@ -386,8 +391,8 @@ export function ShareCover({
       className={`relative flex items-center justify-center overflow-hidden ${className}`}
       style={{
         backgroundColor: navy ? NAVY : PINK,
-        backgroundImage: `radial-gradient(${navy ? 'rgba(255,255,255,0.12)' : 'rgba(214,90,130,0.13)'} 1.4px, transparent 1.6px)`,
-        backgroundSize: '18px 18px',
+        // 안쪽 가는 테두리 한 줄 — 무늬 대신 정돈된 느낌
+        boxShadow: `inset 0 0 0 1px ${navy ? 'rgba(245,239,228,0.14)' : 'rgba(28,42,71,0.08)'}`,
         // 글자 표지는 표지 너비에 맞춰 글씨 크기를 잡는다 (cqw)
         containerType: 'inline-size',
       }}
@@ -395,10 +400,8 @@ export function ShareCover({
       {item.coverText ? (
         // 카페 칼럼 표지의 큰 글씨만 (2026-12-01 결영: "분위기가 안 맞아, 썸네일 글자만 큰글씨만")
         <p
-          className={`break-keep px-[8%] text-center font-extrabold leading-[1.25] tracking-[-0.03em] ${
-            navy ? 'text-white' : 'text-ink'
-          }`}
-          style={{ fontSize: '8.4cqw' }}
+          className="break-keep px-[9%] text-center font-bold leading-[1.3] tracking-[-0.02em]"
+          style={{ fontSize: '8cqw', color: navy ? IVORY_TEXT : NAVY }}
         >
           {item.coverText.map((l, i) => (
             <span key={i} className="block">

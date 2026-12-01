@@ -624,7 +624,7 @@ function Cover({
       {share && <ShareIcon item={item} />}
       {isNewShare(item) && (
         <span
-          className={`absolute rounded bg-danger font-bold text-white ${small ? 'left-1.5 top-1.5 px-1 py-px text-[9.5px]' : 'left-3 top-3 px-2 py-0.5 text-[11px]'}`}
+          className={`absolute rounded bg-white font-bold tracking-wide text-[#1C2A47] shadow-card ${small ? 'left-1.5 top-1.5 px-1 py-px text-[9.5px]' : 'left-3 top-3 px-2 py-0.5 text-[11px]'}`}
         >
           NEW
         </span>
