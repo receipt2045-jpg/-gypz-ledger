@@ -1,0 +1,63 @@
+import { useNavigate } from 'react-router-dom'
+import { ChevronRight } from 'lucide-react'
+import { openShare } from './ShareMore'
+import { COLLAB_URL, adOfDay } from '../lib/shareOffers'
+
+/**
+ * 돈 공부 광고 자리 (2026-12-01 결영: "광고 받을 자리도 남겨주고").
+ * band = 칸 사이 가로 띠, box = PC 오른쪽 네모(따라 내려옴).
+ * 협찬이 들어오기 전엔 우리 안내(AD_SLOTS — 지금은 1:1 상담)를 싣는다. 협찬은 AD_SLOTS에 한 줄.
+ */
+export default function MoneyAd({ variant }: { variant: 'band' | 'box' }) {
+  const navigate = useNavigate()
+  const ad = adOfDay()
+  const go = () => (ad.to ? openShare(navigate, ad.to) : window.open(ad.href, '_blank', 'noopener'))
+  const tag = (
+    <span className="rounded border border-line px-1.5 py-px text-[10.5px] font-bold text-cap">
+      광고
+    </span>
+  )
+
+  if (variant === 'band')
+    return (
+      <aside aria-label="광고" className="rounded-xl border border-line bg-white px-4 py-3.5">
+        <button onClick={go} className="flex w-full items-center gap-3 text-left active:opacity-70">
+          {tag}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[14px] font-bold text-ink">{ad.title}</span>
+            <span className="block truncate text-[12px] text-sub">{ad.sub}</span>
+          </span>
+          <span className="flex shrink-0 items-center text-[12.5px] font-bold text-ink">
+            {ad.cta}
+            <ChevronRight size={14} />
+          </span>
+        </button>
+      </aside>
+    )
+
+  return (
+    <aside aria-label="광고" className="rounded-xl border border-line bg-white px-4 py-4">
+      <div className="flex items-center justify-between">
+        {tag}
+        <a
+          href={COLLAB_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[11.5px] text-cap underline underline-offset-2"
+        >
+          광고·협업 문의
+        </a>
+      </div>
+      <p className="mt-3 text-[12px] font-bold text-[#8A6A3D]">{ad.kicker}</p>
+      <p className="mt-0.5 text-[16px] font-extrabold leading-snug text-ink">{ad.title}</p>
+      <p className="mt-1 text-[13px] leading-relaxed text-sub">{ad.sub}</p>
+      <button
+        onClick={go}
+        className="mt-3.5 flex w-full items-center justify-center gap-0.5 rounded-btn bg-ink py-2.5 text-[13.5px] font-bold text-white active:opacity-90"
+      >
+        {ad.cta}
+        <ChevronRight size={15} />
+      </button>
+    </aside>
+  )
+}

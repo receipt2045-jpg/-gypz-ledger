@@ -55,15 +55,17 @@ describe('돈 공부 탭 — 자료 나눔 · 오늘의 경제 · 계산기 · �
           <Route path="/calc/retire" element={<p>노후 화면</p>} />
           <Route path="/info/archive" element={<p>지난 글 화면</p>} />
           <Route path="/story" element={<p>이야기 화면</p>} />
+          <Route path="/info/:id" element={<p>글 화면</p>} />
         </Routes>
       </MemoryRouter>,
     )
 
-  it('폰: 자료 나눔 → 오늘의 경제 → 계산기 → 원팀프로젝트, 공지 칸은 없다 (2026-11-21)', async () => {
+  it('오늘의 경제 → 자료 나눔 → 칼럼 → 계산기 → 원팀프로젝트, 광고 자리는 띠·네모 두 곳 (2026-12-01)', async () => {
     renderInfo()
-    await screen.findByText('매물 고갈된 전세 시장')
+    await screen.findByText('전세 매물이 말라요.')
     const names = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))
-    expect(names).toEqual(['자료 나눔', '오늘의 경제', '계산기'])
+    expect(names).toEqual(['오늘의 경제', '자료 나눔', '칼럼', '계산기'])
+    expect(screen.getAllByRole('complementary', { name: '광고' })).toHaveLength(2)
     // 원팀프로젝트는 맨 아래 작은 띠
     const band = screen.getByRole('button', { name: /원팀프로젝트/ })
     const calc = screen.getByRole('region', { name: '계산기' })
@@ -84,24 +86,28 @@ describe('돈 공부 탭 — 자료 나눔 · 오늘의 경제 · 계산기 · �
     expect(screen.getByText('계산기 화면')).toBeInTheDocument()
   })
 
-  it('경제 뉴스는 기사 하나씩 — 그날의 픽이 큰 카드, 증시 정리 탭은 최근 하루치', async () => {
+  it('오늘의 경제 — 그날 마지막 글이 큰 칸(추천 기사 문장), 누르면 글 전체로', async () => {
     renderInfo()
-    expect(await screen.findByText('매물 고갈된 전세 시장')).toBeInTheDocument()
-    expect(screen.getAllByText('오늘의 추천 기사')[0]).toBeInTheDocument()
-    expect(screen.getByText('전세 매물이 말라요.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /나스닥 사상 최고치/ })).toHaveAttribute(
-      'href',
-      'https://n.news.naver.com/a/1',
-    )
-    // 기사 거르기 칩 '주식 3' — 칼럼 제목('주식 하락장…', 2026-12-01)과 겹치지 않게 정확히
-    fireEvent.click(screen.getByRole('button', { name: /^주식\s*\d+$/ }))
-    expect(screen.queryByText('매물 고갈된 전세 시장')).not.toBeInTheDocument()
+    expect(await screen.findByText(/오늘의 경제 · 10월 6일/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /전세 매물이 말라요/ }))
+    expect(screen.getByText('글 화면')).toBeInTheDocument()
+  })
 
-    fireEvent.click(screen.getByRole('tab', { name: '증시 정리' }))
-    expect(screen.getByText('미국 주식이 거의 제자리에서 조금 올랐어요.')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: /지난 증시 정리 보기/ }))
-    expect(screen.getByText('지난 글 화면')).toBeInTheDocument()
+  it('지난 글 → 지난 글 화면, 글 올리기는 운영자만', async () => {
+    renderInfo()
+    await screen.findByText('전세 매물이 말라요.')
     expect(screen.queryByRole('button', { name: /글 올리기/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /지난 글/ }))
+    expect(screen.getByText('지난 글 화면')).toBeInTheDocument()
+  })
+
+  it('자료 나눔 목록엔 칼럼이 섞이지 않고, 칼럼은 칼럼 칸에 3편', async () => {
+    renderInfo()
+    await screen.findByText('전세 매물이 말라요.')
+    const share = screen.getByRole('region', { name: '자료 나눔' })
+    expect(share.textContent).not.toMatch(/증안펀드 들어오면/)
+    const col = screen.getByRole('region', { name: '칼럼' })
+    expect(col.querySelectorAll('button[class*="w-full"]').length).toBe(3)
   })
 
   it('계산기 칸 — 노후 준비로 간다', () => {
