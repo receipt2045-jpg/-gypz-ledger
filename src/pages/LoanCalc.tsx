@@ -17,8 +17,9 @@ export default function LoanCalc() {
       cta="이 대출, 괜찮을지 결영이네와 같이"
     >
       <Card>
-        <CalcRow label="빌릴 돈 (남은 대출금)">
-          <AmountInput value={amount} onChange={setAmount} />
+        {/* 원 단위로 받으면 폰에서 '300,000,00'까지만 보여 잘렸다 — 만원으로 받고 '3억원'으로 읽어 준다 (2026-12-01 점검) */}
+        <CalcRow label="빌릴 돈">
+          <AmountInput man value={amount} onChange={setAmount} />
         </CalcRow>
         <div className="mt-3">
           <LoanForm amount={amount} onChange={() => {}} hideLedger />

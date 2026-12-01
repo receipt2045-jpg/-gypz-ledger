@@ -178,9 +178,13 @@ describe('상품별 조건', () => {
     )
   })
 
-  it('디딤돌 — 신혼부부 소득 8,500만 넘으면 안 된다', () => {
+  it('디딤돌 — 신혼부부 소득 8,500만 넘고 두 사람 다 6,000만 넘으면 안 된다', () => {
     expect(loan(base, 'didim').blockers).toHaveLength(0) // 8,300만
-    expect(loan({ ...base, income1: 5_000 * MAN }, 'didim').blockers.join()).toContain('8,500만')
+    // 5,000+3,800은 합산이 넘어도 3,800만 쪽 이름으로 된다 (2026-10-19부터)
+    expect(loan({ ...base, income1: 5_000 * MAN }, 'didim').blockers).toHaveLength(0)
+    expect(
+      loan({ ...base, income1: 6_500 * MAN, income2: 6_200 * MAN }, 'didim').blockers.join(),
+    ).toContain('8,500만')
   })
 
   it('보험사 주담대 — 방공제 없고 DSR 50%', () => {
@@ -264,5 +268,26 @@ describe('2026-11-19 점검', () => {
     const t = Date.now()
     findLoans({ ...base, own: 1e15 })
     expect(Date.now() - t).toBeLessThan(3000)
+  })
+})
+
+describe('디딤돌 신혼 1인 소득 예외 (2026-10-19 시행, 12-01 확인)', () => {
+  it('아내 6,000만·남편 7,000만(합산 1.3억) 신혼이면 아내 이름으로 디딤돌이 된다', () => {
+    const l = loan({ ...base, income1: 7_000 * MAN, income2: 6_000 * MAN }, 'didim')
+    expect(l.blockers.some((b) => b.includes('소득'))).toBe(false)
+    // 금리는 최고금리(4.15) + 0.3%p
+    expect(l.rate).toBeCloseTo(4.45, 5)
+    // 한도의 소득 쪽은 신청인 6,000만 기준
+    expect(l.parts.find((p) => p.label.includes('신청인 1인'))).toBeTruthy()
+  })
+
+  it('두 사람 다 6,000만을 넘으면 안 된다', () => {
+    const l = loan({ ...base, income1: 7_000 * MAN, income2: 6_500 * MAN }, 'didim')
+    expect(l.blockers.some((b) => b.includes('소득'))).toBe(true)
+  })
+
+  it('신혼이 아니면 예외가 없다', () => {
+    const l = loan({ ...base, newly: false, income1: 7_000 * MAN, income2: 6_000 * MAN }, 'didim')
+    expect(l.blockers.some((b) => b.includes('소득'))).toBe(true)
   })
 })

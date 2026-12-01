@@ -179,7 +179,12 @@ export function LoanForm({
             <input
               inputMode="decimal"
               value={rate}
-              onChange={(e) => setRate(e.target.value.replace(/[^\d.]/g, ''))}
+              // 점은 하나만 — '4..2'가 되면 숫자가 아니라 결과가 전부 0원이었다 (2026-12-01 점검)
+              onChange={(e) => {
+                const t = e.target.value.replace(/[^\d.]/g, '')
+                const dot = t.indexOf('.')
+                setRate(dot === -1 ? t : t.slice(0, dot + 1) + t.slice(dot + 1).replace(/\./g, ''))
+              }}
               placeholder="예) 4.2"
               className={input}
             />
@@ -279,14 +284,48 @@ export function LoanForm({
           )}
         </p>
       )}
-      {preview && (
+      {preview && draft && (
+        // 2026-12-01 점검: '146만'처럼 내림한 숫자 대신 원 단위로, 갚는 방식마다 맞는 말로
         <p className="rounded-btn bg-white px-3 py-2 text-[12.5px] leading-relaxed text-sub">
-          매달 <b className="tnum text-[14px] font-bold text-brand">{short(preview.payment)}원</b> ·
-          이자 {short(preview.interest)} · 원금 {short(preview.principal)}
-          {payoff && (
+          {draft.method === 'annuity' ? '매달' : '첫 달'}{' '}
+          <b className="tnum text-[14px] font-bold text-brand">{formatComma(preview.payment)}원</b>
+          <br />
+          이자 {formatComma(preview.interest)}원 ·{' '}
+          {draft.method === 'bullet'
+            ? '원금은 아직 0원'
+            : preview.principal < 10_000
+              ? '원금은 거의 안 줄어요(처음엔 이자 위주)'
+              : `원금 ${formatComma(preview.principal)}원`}
+          {draft.method === 'principal' && draft.months > 1 && (
             <>
               <br />
-              갚는 날마다 남은 대출이 원금만큼 줄어요 · 다 갚는 달 {formatYmKorean(payoff)}
+              원금은 매달 같고 이자가 줄어서, 마지막 달엔 약{' '}
+              <b className="tnum text-ink">
+                {formatComma(
+                  Math.round(
+                    (balance / draft.months) * (1 + Math.max(0, draft.rate) / 100 / 12),
+                  ),
+                )}
+                원
+              </b>
+              까지 줄어요
+            </>
+          )}
+          {draft.method === 'bullet' && payoff && (
+            <>
+              <br />
+              매달 이자만 내고,{' '}
+              <b className="text-ink">
+                {formatYmKorean(payoff)}에 원금 {formatComma(balance)}원을 한 번에
+              </b>{' '}
+              갚아요
+            </>
+          )}
+          {payoff && draft.method !== 'bullet' && (
+            <>
+              <br />
+              {!hideLedger && '갚는 날마다 남은 대출이 원금만큼 줄어요 · '}다 갚는 달{' '}
+              {formatYmKorean(payoff)}
             </>
           )}
         </p>
@@ -414,7 +453,9 @@ function LoanRisk({ amount, loan, payment }: { amount: number; loan: LoanInfo; p
       </div>
       <div className="rounded-btn bg-white px-3 py-2">
         <p className="text-cap">금리가 1%p 오르면</p>
-        <p className="tnum mt-0.5 font-bold text-ink">매달 {short(up)}원</p>
+        <p className="tnum mt-0.5 font-bold text-ink">
+          {loan.method === 'annuity' ? '매달' : '첫 달'} {short(up)}원
+        </p>
         <p className="tnum text-danger">+{short(up - payment)}원</p>
       </div>
     </div>

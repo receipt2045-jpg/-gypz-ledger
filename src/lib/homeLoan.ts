@@ -9,6 +9,8 @@
  *
  * 출처 (2026-10-20 확인)
  * - 디딤돌·신생아 특례: 주택도시기금 myhome.go.kr 상품 안내 (금리표·한도·LTV·DTI·소득·순자산)
+ * - 디딤돌 신혼 1인 소득 예외(합산 8,500만 초과여도 신청인 6,000만 이하, 최고금리 +0.3%p, DTI 1인 기준):
+ *   nhuf.molit.go.kr 내집마련디딤돌대출 안내, 2026-10-19 신규 신청분부터 (2026-12-01 확인)
  * - 디딤돌 방공제: 수도권 아파트만 차감, 연소득 4천 이하·3억 이하 예외, 신생아 특례 제외 (국토부 2024.11 관리방안, 매일신문 2026.10.10)
  * - 보금자리론: 주택금융공사 hf.go.kr (규제지역 LTV·DTI −10%p·실수요자 제외, 40·50년 나이, 체증식 만 40세 미만,
  *   규제지역 +0.2%p), 10월 아낌e 금리 (아시아경제 2026.9.28)
@@ -272,12 +274,25 @@ function evaluate(i: LoanFinderInput, withPlans: boolean): { need: number; all: 
     const b: string[] = []
     const priceMax = (i.newly || i.kids >= 2 ? 6 : 5) * EOK
     const incomeMax = (i.newly ? 8_500 : i.first || i.kids >= 2 ? 7_000 : 6_000) * MAN
+    // 신혼가구가 합산 8,500만을 넘어도 부부 중 1인(대출신청인) 소득이 6,000만 이하면 그 사람 이름으로 된다
+    // (주택도시기금 상품 안내, 2026-10-19 신규 신청분부터 · 2026-12-01 확인). 그때 금리는 최고금리 +0.3%p,
+    // DTI는 그 1인의 소득으로. 소득이 0원인 배우자는 갚을 소득이 없어 신청인으로 치지 않는다.
+    const lower = Math.min(i.income1, i.income2)
+    const single = i.newly && income > incomeMax && lower > 0 && lower <= 6_000 * MAN
+    const dtiIncome = single ? lower : income
     if (!noHome) b.push('세대원 모두 집이 없어야 해요')
     if (!i.assetOk) b.push('순자산 5.11억 이하')
     if (!areaOk) b.push('전용 85㎡ 이하 (수도권 밖 읍·면 100㎡)')
     if (low > priceMax) b.push(`집값 ${priceMax / EOK}억 이하`)
-    if (income > incomeMax) b.push(`부부 소득 ${(incomeMax / MAN).toLocaleString('ko-KR')}만 이하`)
-    const rate = fromTable(DIDIM_RATE_30, income) - localCut
+    if (income > incomeMax && !single)
+      b.push(
+        i.newly
+          ? '부부 소득 8,500만 이하 (넘으면 한 사람 소득 6,000만 이하)'
+          : `부부 소득 ${(incomeMax / MAN).toLocaleString('ko-KR')}만 이하`,
+      )
+    const rate = single
+      ? DIDIM_RATE_30[DIDIM_RATE_30.length - 1][1] + 0.3 - localCut
+      : fromTable(DIDIM_RATE_30, income) - localCut
     // 방공제: 수도권 아파트만 (생애최초도 차감), 연소득 4천 이하·3억 이하 집은 예외. 지방은 없음
     const bang = capital && !(low <= 3 * EOK && income <= 4_000 * MAN) ? reg.bang : 0
     raw.push({
@@ -286,7 +301,9 @@ function evaluate(i: LoanFinderInput, withPlans: boolean): { need: number; all: 
       sub: '정책대출 · 낮은 금리 · DSR 안 봄',
       blockers: b,
       rate,
-      rateNote: '금리 방식(5년 변동·10년 고정·순수 고정)에 따라 +0.1~0.3%p, 우대 최대 0.5%p',
+      rateNote: single
+        ? `합산 소득이 넘어서 소득 적은 쪽(${(lower / MAN).toLocaleString('ko-KR')}만) 이름으로 — 최고금리 +0.3%p, 한도는 그 사람 소득으로 봐요`
+        : '금리 방식(5년 변동·10년 고정·순수 고정)에 따라 +0.1~0.3%p, 우대 최대 0.5%p',
       years: 30,
       method: 'grad',
       deduction: deductionLimit(i, true, 30),
@@ -296,8 +313,8 @@ function evaluate(i: LoanFinderInput, withPlans: boolean): { need: number; all: 
         ltv: policyLtv,
         base: low,
         bang,
-        inc: principalFor((income * 0.6) / 12, rate, 30),
-        incLabel: 'DTI 60%',
+        inc: principalFor((dtiIncome * 0.6) / 12, rate, 30),
+        incLabel: single ? 'DTI 60% (신청인 1인 소득)' : 'DTI 60%',
       },
     })
   }
