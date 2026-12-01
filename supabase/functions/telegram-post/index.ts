@@ -147,8 +147,22 @@ const WEEK = "일월화수목금토";
 function cardCaption(p: { title: string; post_date: string }, id: string) {
   const [y, m, d] = p.post_date.split("-").map(Number);
   const wd = WEEK[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-  return `${m}월 ${d}일 (${wd}) ${p.title}
-👉 https://moabuli.com/news/${id}`;
+  return `${m}월 ${d}일 (${wd}) ${p.title}`;
+}
+
+// 링크만 든 메시지를 따로 보낸다 — 길게 눌러 복사해 카톡에 붙이면 미리보기 그림(가로판)이 같이 뜬다
+// (2026-12-01 결영: "사진 저장도 해야 하고 링크 복사도 해야 해서 복잡")
+async function sendLink(chatId: number | string, thread: number | undefined, id: string) {
+  await fetch(`https://api.telegram.org/bot${BOT}/sendMessage`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      chat_id: chatId,
+      ...(thread ? { message_thread_id: thread } : {}),
+      text: `https://moabuli.com/news/${id}`,
+      disable_web_page_preview: true,
+    }),
+  });
 }
 
 async function sendCard(
@@ -179,6 +193,11 @@ async function sendCard(
       body: JSON.stringify({ chat_id: chatId, ...(thread ? { message_thread_id: thread } : {}), text: caption }),
     });
   }
+  await sendLink(chatId, thread, id).catch(console.error);
+  // 카톡이 미리보기 그림을 바로 받게 미리 한 번 그려 둔다 (못 그려도 넘어간다)
+  await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/news-card?id=${id}&size=og`, {
+    signal: AbortSignal.timeout(15000),
+  }).then((r) => r.arrayBuffer()).catch(() => {});
 }
 
 // 부부방에 주제(칸)가 켜져 있으면(2026-11-24) 받은 글이 있던 칸으로 답한다. 없으면 General

@@ -52,6 +52,16 @@ export function newsOg(post: NewsOgPost): { title: string; description: string }
   }
 }
 
+/**
+ * 글 하나의 미리보기 그림 주소 (2026-12-01 결영: "미리보기 자체를 캡처본으로").
+ * functions/news-og/[id].ts 가 그림을 내준다. 글을 고치면 끝 번호가 바뀌어 카톡이 새 그림을 받는다.
+ */
+export function newsOgImage(id: string, post: NewsOgPost): string {
+  let hash = 0
+  for (const ch of `${post.title}\n${post.body}`) hash = (hash * 31 + ch.codePointAt(0)!) >>> 0
+  return `https://moabuli.com/news-og/${id}.png?v=${hash.toString(36)}`
+}
+
 const escAttr = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
@@ -61,6 +71,8 @@ export function rewriteNewsHtml(
   og: { title: string; description: string },
   url: string,
   published?: string,
+  /** 그날 글의 가로판 그림 주소 — 없으면 공용 그림 그대로 */
+  image?: string,
 ): string {
   const t = escAttr(og.title)
   const d = escAttr(og.description)
@@ -76,6 +88,10 @@ export function rewriteNewsHtml(
   set('name', 'description', d)
   set('name', 'twitter:description', d)
   set('property', 'og:url', escAttr(url))
+  if (image) {
+    set('property', 'og:image', escAttr(image))
+    set('name', 'twitter:image', escAttr(image))
+  }
   if (published) {
     set('property', 'og:type', 'article')
     html = html.replace(

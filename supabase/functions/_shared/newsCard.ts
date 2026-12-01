@@ -350,8 +350,79 @@ export function storyCard(d: CardData): El {
   )
 }
 
-/** 1200x630 — 카톡 링크 미리보기 그림 (날짜·제목·한 줄 정리) */
+/**
+ * 1200x630 — 카톡 링크 미리보기 그림. 위쪽 캡처와 같은 모양의 가로판
+ * (2026-12-01 결영: "미리보기 자체를 캡처본으로" — 카톡이 가로로 잘라서 세로 캡처는 통째로 못 쓴다).
+ * 증시: 숫자 4개까지 한 줄(2개 이하면 지수 값도), 뉴스: 분야별 첫 기사 제목 한 줄씩.
+ */
 export function ogCard(d: CardData): El {
+  const stats = d.stats.slice(0, 4)
+  const statRow = h(
+    'div',
+    { display: 'flex', marginTop: 22, border: '2px solid #E5E8EB', borderRadius: 26 },
+    stats.map((s, i) =>
+      h(
+        'div',
+        {
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          flex: 1,
+          padding: '16px 8px',
+          borderLeft: i ? '2px solid #EEF0F3' : 'none',
+        },
+        [
+          h('div', { fontSize: 30, fontWeight: 700, color: INK }, s.name),
+          h(
+            'div',
+            {
+              fontSize: 40,
+              fontWeight: 800,
+              marginTop: 2,
+              color: s.change ? (s.change.startsWith('-') ? DOWN : UP) : INK,
+            },
+            s.change
+              ? `${stats.length <= 2 && s.value ? `${s.value}  ` : ''}${s.change.startsWith('-') ? '▼' : '▲'}${s.change.replace(/^[+-]/, '')}`
+              : (s.value ?? ''),
+          ),
+        ],
+      ),
+    ),
+  )
+  const newsRows = h(
+    'div',
+    { display: 'flex', flexDirection: 'column', marginTop: 22 },
+    d.news.slice(0, 2).map((n, i) =>
+      h('div', { display: 'flex', alignItems: 'center', marginTop: i ? 14 : 0 }, [
+        h(
+          'div',
+          {
+            fontSize: 26,
+            fontWeight: 800,
+            color: '#fff',
+            background: INK,
+            borderRadius: 999,
+            padding: '6px 18px',
+            marginRight: 16,
+            flexShrink: 0,
+          },
+          n.section,
+        ),
+        h(
+          'div',
+          {
+            fontSize: 34,
+            fontWeight: 700,
+            color: INK,
+            flex: 1,
+            display: 'block',
+            lineClamp: 1,
+          },
+          n.headlines[0],
+        ),
+      ]),
+    ),
+  )
   return h(
     'div',
     {
@@ -359,35 +430,23 @@ export function ogCard(d: CardData): El {
       height: 630,
       display: 'flex',
       flexDirection: 'column',
-      background: '#FCE6EE',
       justifyContent: 'center',
-      padding: '64px 76px',
+      background: '#fff',
+      padding: '36px 64px',
       fontFamily: 'Pretendard',
     },
     [
-      h('div', { display: 'flex', alignItems: 'center' }, [
-        h('div', { fontSize: 30, fontWeight: 800, color: BRAND }, '결영이네 오늘의 경제'),
-        h(
-          'div',
-          {
-            fontSize: 26,
-            fontWeight: 700,
-            color: '#fff',
-            background: '#24345C',
-            borderRadius: 999,
-            padding: '8px 20px',
-            marginLeft: 18,
-          },
-          d.day,
-        ),
+      h('div', { display: 'flex', justifyContent: 'space-between', alignItems: 'center' }, [
+        h('div', { fontSize: 32, fontWeight: 800, color: BRAND }, '결영이네 오늘의 경제'),
+        h('div', { fontSize: 30, fontWeight: 600, color: CAP }, d.day),
       ]),
       h(
         'div',
         {
-          fontSize: 68,
+          fontSize: 76,
           fontWeight: 800,
           color: INK,
-          marginTop: 30,
+          marginTop: 10,
           lineHeight: 1.2,
           letterSpacing: -2,
         },
@@ -398,20 +457,20 @@ export function ogCard(d: CardData): El {
         {
           display: 'flex',
           flexDirection: 'column',
-          background: '#fff',
-          borderRadius: 28,
-          padding: '30px 36px',
-          marginTop: 34,
+          background: '#F2F7FF',
+          borderRadius: 30,
+          padding: '24px 34px',
+          marginTop: 20,
         },
         [
-          h('div', { fontSize: 24, fontWeight: 800, color: BRAND, marginBottom: 8 }, d.boxLabel),
+          h('div', { fontSize: 26, fontWeight: 800, color: BRAND, marginBottom: 6 }, d.boxLabel),
           h(
             'div',
             {
-              fontSize: 34,
-              fontWeight: 700,
+              fontSize: 40,
+              fontWeight: 800,
               color: INK,
-              lineHeight: 1.45,
+              lineHeight: 1.4,
               display: 'block',
               lineClamp: 2,
             },
@@ -419,6 +478,7 @@ export function ogCard(d: CardData): El {
           ),
         ],
       ),
+      ...(stats.length ? [statRow] : d.news.length ? [newsRows] : []),
     ],
   )
 }

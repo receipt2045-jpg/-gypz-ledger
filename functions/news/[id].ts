@@ -3,7 +3,7 @@
 // 미리보기 제목을 "11월 30일 (월) 국내 주식 마감 시황", 설명을 한 줄 정리로 바꿔 내보낸다.
 // 화면은 그대로 앱(news/index.html)이 뜨고, 앱이 /#/news/<글 번호>로 옮긴다.
 // 글을 못 읽으면 바꾸지 않은 오늘의 경제 카드 그대로.
-import { newsOg, rewriteNewsHtml, type NewsOgPost } from '../../src/lib/newsOg'
+import { newsOg, newsOgImage, rewriteNewsHtml, type NewsOgPost } from '../../src/lib/newsOg'
 import { SUPABASE_KEY, SUPABASE_URL } from '../_lib/supabase'
 
 interface Env {
@@ -35,6 +35,7 @@ export const onRequestGet = async ({ request, params, env }: Ctx): Promise<Respo
       newsOg(post),
       `https://moabuli.com/news/${id}`,
       `${post.post_date}T07:00:00+09:00`,
+      newsOgImage(id, post),
     )
     const headers = new Headers(page.headers)
     headers.set('content-type', 'text/html; charset=utf-8')

@@ -1,5 +1,23 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { keySentence, newsDay, newsOg, rewriteNewsHtml } from './newsOg'
+import { keySentence, newsDay, newsOg, newsOgImage, rewriteNewsHtml } from './newsOg'
+
+describe('글 하나의 미리보기 그림 (2026-12-01 결영: 미리보기 자체를 캡처본으로)', () => {
+  const post = { title: '미국 증시 마감 정리', body: '🔰 한 줄 정리\n올랐어요.', post_date: '2026-12-01' }
+  const html =
+    '<meta property="og:image" content="https://moabuli.com/og-news.png?v=2" />\n' +
+    '<meta name="twitter:image" content="https://moabuli.com/og-news.png?v=2" />'
+  it('그림 주소는 글 번호로, 글을 고치면 끝 번호가 바뀐다', () => {
+    const a = newsOgImage('abc', post)
+    expect(a).toMatch(/^https:\/\/moabuli\.com\/news-og\/abc\.png\?v=[0-9a-z]+$/)
+    expect(newsOgImage('abc', { ...post, body: `${post.body} 고침` })).not.toBe(a)
+  })
+  it('og:image·twitter:image를 그날 그림으로 바꾸고, 안 주면 공용 그림 그대로', () => {
+    const og = { title: 't', description: 'd' }
+    const out = rewriteNewsHtml(html, og, 'https://moabuli.com/news/abc', undefined, newsOgImage('abc', post))
+    expect(out.match(/news-og\/abc\.png/g)).toHaveLength(2)
+    expect(rewriteNewsHtml(html, og, 'https://moabuli.com/news/abc')).toContain('og-news.png?v=2')
+  })
+})
 import { onRequestGet } from '../../functions/news/[id]'
 
 const MARKET = {
