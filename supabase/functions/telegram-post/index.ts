@@ -16,6 +16,8 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js";
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "";
 const ALLOWED = (Deno.env.get("TELEGRAM_ALLOWED_CHAT_ID") ?? "").trim();
+// 아침 중계 글의 캡처를 보낼 부부방 주제(칸) 번호 — 없으면 General (2026-12-01)
+const NEWS_THREAD = Number(Deno.env.get("TELEGRAM_NEWS_THREAD_ID") ?? "") || undefined;
 
 const POST_WORDS = /^(올려|올려줘|ㅇㅋ|ok|오케이|업로드)\s*$/i;
 
@@ -83,12 +85,17 @@ async function savePost(db: SupabaseClient, source: string) {
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  const { error } = existing
-    ? await db.from("posts").update({ kind: post.kind, body: post.body }).eq("id", existing.id)
-    : await db.from("posts").insert(post);
-  if (error) return { ok: false as const, reason: error.message };
+  let id: string | undefined = existing?.id;
+  if (existing) {
+    const { error } = await db.from("posts").update({ kind: post.kind, body: post.body }).eq("id", existing.id);
+    if (error) return { ok: false as const, reason: error.message };
+  } else {
+    const { data, error } = await db.from("posts").insert(post).select("id").single();
+    if (error) return { ok: false as const, reason: error.message };
+    id = data.id;
+  }
   if (post.kind === "news") await saveNewsMeta(db, post.body).catch(console.error);
-  return { ok: true as const, replaced: !!existing, post };
+  return { ok: true as const, replaced: !!existing, post, id: id as string };
 }
 
 // ── 기사 사진·언론사 (2026-10-06) — 앱 '오늘의 경제' 기사 카드에 쓴다 (supabase/news-meta.sql) ──
@@ -134,6 +141,46 @@ function kakaoText(original: string) {
   return `${original.trim()}\n\n📱 지난 글은 모아불리에서 모아 봐요\nhttps://moabuli.com/news`;
 }
 
+// ── 글 위쪽 캡처 + 그날 글 링크 (2026-12-01 결영: "캡처본 위쪽 한장이랑 링크 보내주면") ──
+// news-card 함수가 그린 그림(1080x1350)을 받아 사진으로 올린다. 그림을 못 받으면 링크만.
+const WEEK = "일월화수목금토";
+function cardCaption(p: { title: string; post_date: string }, id: string) {
+  const [y, m, d] = p.post_date.split("-").map(Number);
+  const wd = WEEK[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  return `${m}월 ${d}일 (${wd}) ${p.title}
+👉 https://moabuli.com/news/${id}`;
+}
+
+async function sendCard(
+  chatId: number | string,
+  thread: number | undefined,
+  p: { title: string; post_date: string },
+  id: string,
+) {
+  const caption = cardCaption(p, id);
+  try {
+    const img = await fetch(
+      `${Deno.env.get("SUPABASE_URL")}/functions/v1/news-card?id=${id}&v=${Date.now()}`,
+      { signal: AbortSignal.timeout(20000) },
+    );
+    if (!img.ok) throw new Error(`news-card ${img.status}`);
+    const form = new FormData();
+    form.append("chat_id", String(chatId));
+    if (thread) form.append("message_thread_id", String(thread));
+    form.append("caption", caption);
+    form.append("photo", new Blob([await img.arrayBuffer()], { type: "image/png" }), "today.png");
+    const res = await fetch(`https://api.telegram.org/bot${BOT}/sendPhoto`, { method: "POST", body: form });
+    if (!res.ok) throw new Error(`sendPhoto ${res.status}`);
+  } catch (err) {
+    console.error(err);
+    await fetch(`https://api.telegram.org/bot${BOT}/sendMessage`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, ...(thread ? { message_thread_id: thread } : {}), text: caption }),
+    });
+  }
+}
+
 // 부부방에 주제(칸)가 켜져 있으면(2026-11-24) 받은 글이 있던 칸으로 답한다. 없으면 General
 async function reply(chatId: number, thread: number | undefined, text: string, replyTo?: number) {
   await fetch(`https://api.telegram.org/bot${BOT}/sendMessage`, {
@@ -169,6 +216,7 @@ Deno.serve(async (req) => {
       const source = stripCommand(String(update.text ?? ""));
       if (source.length < 20) return Response.json({ ok: false, reason: "글이 너무 짧아요." });
       const r = await savePost(db, source);
+      if (r.ok && ALLOWED) await sendCard(ALLOWED, NEWS_THREAD, r.post, r.id);
       return Response.json(r.ok ? { ok: true, replaced: r.replaced, title: r.post.title } : r);
     }
 
@@ -226,6 +274,7 @@ Deno.serve(async (req) => {
       `${head} · ${Number(mm)}월 ${Number(dd)}일 ${r.post.title}\n잘못 올렸으면 "지워"라고 보내 주세요.\n\n아래 글을 길게 눌러 복사해서 카톡방에 붙여넣으세요 👇`,
       msg.message_id,
     );
+    await sendCard(chatId, thread, r.post, r.id);
     await reply(chatId, thread, kakaoText(source));
   } catch (err) {
     console.error(err);
