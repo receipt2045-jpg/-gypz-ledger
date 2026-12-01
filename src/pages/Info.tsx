@@ -10,7 +10,7 @@ import MoneyAd from '../components/MoneyAd'
 import { ShareCover } from '../components/CuteArt'
 import { openShare } from '../components/ShareMore'
 import { COLUMN_SHARES } from '../lib/columns'
-import { COLLAB_URL } from '../lib/shareOffers'
+import { COLLAB_EMAIL, COLLAB_URL } from '../lib/shareOffers'
 import { shareDate } from '../lib/shares'
 
 /**
@@ -151,11 +151,9 @@ export default function Info() {
           {oneTeam}
           <a
             href={COLLAB_URL}
-            target="_blank"
-            rel="noopener noreferrer"
             className="block text-center text-[12px] text-cap underline underline-offset-2"
           >
-            광고·협업 문의
+            광고·협업 문의 · {COLLAB_EMAIL}
           </a>
         </div>
       </div>

@@ -23,7 +23,7 @@ import {
 } from '../lib/shares'
 import { shareItem, useShareViews, viewsLabel } from '../lib/shareViews'
 import { fetchPosts, POST_KIND_LABEL, postSummary, type Post } from '../lib/posts'
-import { COLLAB_URL, ONETEAM_URL, adOfDay } from '../lib/shareOffers'
+import { COLLAB_EMAIL, COLLAB_URL, ONETEAM_URL, adOfDay } from '../lib/shareOffers'
 
 type Views = Record<string, number>
 
@@ -375,11 +375,9 @@ function AdBox() {
         <span className="rounded bg-bg px-1.5 py-0.5 text-[11px] font-bold text-cap">광고</span>
         <a
           href={COLLAB_URL}
-          target="_blank"
-          rel="noopener noreferrer"
           className="text-[12.5px] text-cap underline underline-offset-2"
         >
-          광고·협업 문의
+          광고·협업 문의 · {COLLAB_EMAIL}
         </a>
       </div>
       <div className="mt-3 lg:flex lg:items-center lg:justify-between lg:gap-8">

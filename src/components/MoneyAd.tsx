@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { openShare } from './ShareMore'
-import { COLLAB_URL, adOfDay } from '../lib/shareOffers'
+import { COLLAB_EMAIL, COLLAB_URL, adOfDay } from '../lib/shareOffers'
 
 /**
  * 돈 공부 광고 자리 (2026-12-01 결영: "광고 받을 자리도 남겨주고").
@@ -39,13 +39,8 @@ export default function MoneyAd({ variant }: { variant: 'band' | 'box' }) {
     <aside aria-label="광고" className="rounded-xl border border-line bg-white px-4 py-4">
       <div className="flex items-center justify-between">
         {tag}
-        <a
-          href={COLLAB_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-[11.5px] text-cap underline underline-offset-2"
-        >
-          광고·협업 문의
+        <a href={COLLAB_URL} className="text-[11.5px] text-cap underline underline-offset-2">
+          광고·협업 문의 · {COLLAB_EMAIL}
         </a>
       </div>
       <p className="mt-3 text-[12px] font-bold text-[#8A6A3D]">{ad.kicker}</p>

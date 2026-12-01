@@ -7,8 +7,9 @@ import { SHARES, type ShareItem } from './shares'
 /** components/CalcShell과 같은 주소 (lib에서 컴포넌트를 부르지 않으려고 한 번 더 적는다) */
 export const ONETEAM_URL = 'https://oneteamm.netlify.app'
 
-/** 광고·협업 문의 — 결영이네 인스타 DM */
-export const COLLAB_URL = 'https://www.instagram.com/we_receipt_/'
+/** 광고·협업 문의 — 메일 (2026-12-02 결영: "receipt2045@naver.com 메일 주소 안내", 전엔 인스타 DM) */
+export const COLLAB_EMAIL = 'receipt2045@naver.com'
+export const COLLAB_URL = `mailto:${COLLAB_EMAIL}?subject=${encodeURIComponent('[광고·협업 문의] ')}`
 
 export const COUPANG_DISCLOSURE =
   '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.'

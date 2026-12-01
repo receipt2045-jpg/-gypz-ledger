@@ -89,7 +89,10 @@ describe('어피티식 첫 화면 · 수익 칸 (2026-11-30)', () => {
     for (const t of ['계산기', '비교·정리', '머니툰', '집밥'])
       expect(screen.getByRole('heading', { name: t })).toBeInTheDocument()
     expect(screen.getByRole('complementary', { name: '광고' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '광고·협업 문의' })).toBeInTheDocument()
+    // 2026-12-02 광고·협업 문의는 메일로 — 주소를 글자로도 보여 준다
+    expect(
+      screen.getByRole('link', { name: /광고·협업 문의 · receipt2045@naver.com/ }),
+    ).toHaveAttribute('href', expect.stringMatching(/^mailto:receipt2045@naver.com/))
   })
 
   it('요일까지 쓴 날짜', () => {
