@@ -24,6 +24,8 @@ export interface ShareItem {
   by?: '머니그랩'
   /** 실제 표지 사진 주소 — 있으면 귀여운 그림 대신 (카페 칼럼 첫 사진, 2026-12-01) */
   cover?: string
+  /** 글자 표지 — 줄마다 크게 (카페 칼럼 표지의 큰 글씨, 2026-12-01) */
+  coverText?: string[]
 }
 
 /**

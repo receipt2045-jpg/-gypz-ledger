@@ -375,7 +375,7 @@ export function ShareCover({
   art = 'w-[42%]',
   children,
 }: {
-  item: Pick<ShareItem, 'slug' | 'emoji' | 'category' | 'tint' | 'cover'>
+  item: Pick<ShareItem, 'slug' | 'emoji' | 'category' | 'tint' | 'cover' | 'coverText'>
   className?: string
   art?: string
   children?: ReactNode
@@ -388,9 +388,25 @@ export function ShareCover({
         backgroundColor: navy ? NAVY : PINK,
         backgroundImage: `radial-gradient(${navy ? 'rgba(255,255,255,0.12)' : 'rgba(214,90,130,0.13)'} 1.4px, transparent 1.6px)`,
         backgroundSize: '18px 18px',
+        // 글자 표지는 표지 너비에 맞춰 글씨 크기를 잡는다 (cqw)
+        containerType: 'inline-size',
       }}
     >
-      {item.cover ? (
+      {item.coverText ? (
+        // 카페 칼럼 표지의 큰 글씨만 (2026-12-01 결영: "분위기가 안 맞아, 썸네일 글자만 큰글씨만")
+        <p
+          className={`break-keep px-[8%] text-center font-extrabold leading-[1.25] tracking-[-0.03em] ${
+            navy ? 'text-white' : 'text-ink'
+          }`}
+          style={{ fontSize: '8.4cqw' }}
+        >
+          {item.coverText.map((l, i) => (
+            <span key={i} className="block">
+              {l}
+            </span>
+          ))}
+        </p>
+      ) : item.cover ? (
         // 카페 표지 사진 — 글자가 든 카드라 잘리지 않게 통째로. 네이버 사진은 주소를 안 보내야 열린다
         <img
           src={item.cover}

@@ -25,6 +25,8 @@ export interface ColumnMeta {
   minutes: number
   /** 카페 글 첫 사진 (네이버 사진 — referrerPolicy no-referrer로만 열린다) */
   cover?: string
+  /** 표지에 적힌 큰 글씨 — 줄마다 (표지가 없으면 제목의 본 제목을 두 줄로) */
+  coverText: string[]
 }
 
 /** 문단 조각 — 짝수 칸 보통, 홀수 칸 굵게 */
@@ -85,7 +87,8 @@ export const COLUMN_SHARES: ShareItem[] = COLUMNS.map((c) => ({
   minutes: c.minutes,
   emoji: columnEmoji(c),
   tint: 'bg-blue-50',
-  ...(c.cover ? { cover: c.cover } : {}),
+  // 카페 표지 사진은 분위기가 안 맞아서 큰 글씨만 (2026-12-01)
+  coverText: c.coverText,
 }))
 
 export const columnOf = (id: number) => COLUMNS.find((c) => c.id === id)
