@@ -18,7 +18,7 @@ import { shareDate } from '../lib/shares'
  *
  * 2026-12-01 새로 짰다 (결영: 목업 "이대로 만들어줘") — 남색·아이보리, 칸마다 위 굵은 줄 + 제목.
  *   왼쪽(폰은 위에서부터): 오늘의 경제(그날 마지막 글 큰 칸 + 앞선 글) → 가로 띠 광고 → 자료 나눔 → 칼럼 3편
- *   오른쪽(폰은 아래로): 계산기 목록 → 네모 광고(PC는 따라 내려옴) → 원팀프로젝트 → 광고·협업 문의
+ *   오른쪽(폰은 아래로): 계산기 목록 → 네모 광고(PC는 따라 내려옴, 폰은 띠 광고) → 원팀프로젝트 → 광고·협업 문의
  *   광고 자리는 협찬 전까지 우리 안내(1:1 상담)를 싣는다 — lib/shareOffers AD_SLOTS.
  *
  * 이야기(글쓰기·신고)는 누가 쓰고 누가 지우는지 정한 뒤에 연다.
@@ -147,6 +147,10 @@ export default function Info() {
           {calcs}
           <div className="hidden lg:block">
             <MoneyAd variant="box" />
+          </div>
+          {/* 폰: 계산기와 원팀프로젝트 사이에도 광고 띠 하나 (2026-12-02 결영) — PC는 위 네모 광고 */}
+          <div className="lg:hidden">
+            <MoneyAd variant="band" />
           </div>
           {oneTeam}
           <a

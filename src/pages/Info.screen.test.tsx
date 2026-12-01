@@ -65,7 +65,8 @@ describe('돈 공부 탭 — 자료 나눔 · 오늘의 경제 · 계산기 · �
     await screen.findByText('전세 매물이 말라요.')
     const names = screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))
     expect(names).toEqual(['오늘의 경제', '자료 나눔', '칼럼', '계산기'])
-    expect(screen.getAllByRole('complementary', { name: '광고' })).toHaveLength(2)
+    // 띠(위) · 네모(PC) · 띠(폰, 계산기와 원팀 사이) — jsdom은 숨김 클래스를 몰라 셋 다 센다
+    expect(screen.getAllByRole('complementary', { name: '광고' })).toHaveLength(3)
     // 원팀프로젝트는 맨 아래 작은 띠
     const band = screen.getByRole('button', { name: /원팀프로젝트/ })
     const calc = screen.getByRole('region', { name: '계산기' })
