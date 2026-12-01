@@ -232,10 +232,26 @@ export async function shareLink(
 
 export type ConsultPlan = 'basic' | 'premium' | 'undecided'
 
-export const CONSULT_PLANS: { key: ConsultPlan; title: string; desc: string }[] = [
-  { key: 'basic', title: '기본 상담', desc: '30만원 · 1시간 온라인' },
-  { key: 'premium', title: '프리미엄 상담', desc: '100만원 · 3개월, 계약할 때까지 함께' },
-  { key: 'undecided', title: '아직 모르겠어요', desc: '상담하며 정할게요' },
+/** fit: 어떤 집이 고르면 좋은지 (2026-12-02 결영: "어떤 사람이 선택하면 좋은지 써주면 좋을 듯") */
+export const CONSULT_PLANS: { key: ConsultPlan; title: string; desc: string; fit: string }[] = [
+  {
+    key: 'basic',
+    title: '기본 상담',
+    desc: '30만원 · 1시간 온라인',
+    fit: '대출·청약·매매 중 뭘 먼저 할지 순서부터 잡고 싶은 집',
+  },
+  {
+    key: 'premium',
+    title: '프리미엄 상담',
+    desc: '100만원 · 3개월, 계약할 때까지 함께',
+    fit: '몇 달 안에 집을 사려고, 자금 계획부터 계약 전 점검까지 같이 보고 싶은 집',
+  },
+  {
+    key: 'undecided',
+    title: '아직 모르겠어요',
+    desc: '상담하며 정할게요',
+    fit: '우리 상황이 어느 쪽에 맞는지부터 이야기해 보고 싶은 집',
+  },
 ]
 
 export const CONSULT_REGIONS = [

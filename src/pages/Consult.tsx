@@ -148,12 +148,18 @@ export default function Consult() {
                     key={p.key}
                     onClick={() => setPlan(p.key)}
                     aria-pressed={plan === p.key}
-                    className={`flex w-full items-center justify-between rounded-btn border px-3.5 py-3 text-left ${
+                    className={`block w-full rounded-btn border px-3.5 py-3 text-left ${
                       plan === p.key ? 'border-brand bg-brand/5' : 'border-line'
                     }`}
                   >
-                    <span className="text-[14.5px] font-bold text-ink">{p.title}</span>
-                    <span className="text-[12.5px] text-sub">{p.desc}</span>
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                      <span className="text-[14.5px] font-bold text-ink">{p.title}</span>
+                      <span className="text-[12.5px] text-sub">{p.desc}</span>
+                    </span>
+                    {/* 어떤 집에 맞는지 한 줄 (2026-12-02) */}
+                    <span className="mt-1 block text-[12.5px] leading-snug text-cap">
+                      이런 집에 맞아요 · {p.fit}
+                    </span>
                   </button>
                 ))}
               </div>
