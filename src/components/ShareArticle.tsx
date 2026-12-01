@@ -5,7 +5,6 @@ import OneTeamCard from './OneTeamCard'
 import ShareMore from './ShareMore'
 import ShareNav from './ShareNav'
 import ShareBar from './ShareBar'
-import { ShareCover } from './CuteArt'
 import { shareFormat, shareFullDay, type ShareItem } from '../lib/shares'
 import { shareItem, shareOfPath, shareUrl, useShareViews, viewsLabel } from '../lib/shareViews'
 import SiteFooter from './SiteFooter'
@@ -79,7 +78,7 @@ export default function ShareArticle({
 
 /**
  * 글 맨 위 (2026-11-30 어피티식으로 다시) — 검은 상자 대신 흰 바탕에 큰 제목.
- * 분류 경로(종류 › 주제) → 제목 → 설명 → 연재명·날짜·읽는 시간·본 사람 + 공유 → 귀여운 표지.
+ * 분류 경로(종류 › 주제) → 제목 → 설명 → 연재명·날짜·읽는 시간·본 사람 + 공유. 표지 그림은 없다(2026-12-01).
  * kicker(예: 결영이네 짠순이 살림)는 연재 이름으로 날짜 앞에 둔다. 자료 목록에 없는 주소면 kicker를 맨 위에.
  */
 export function ShareHero({
@@ -117,13 +116,7 @@ export function ShareHero({
         </p>
         {item && <HeroShare item={item} />}
       </div>
-      {item && (
-        <ShareCover
-          item={item}
-          className="mt-5 aspect-[16/9] rounded-2xl lg:aspect-[21/8] lg:rounded-3xl"
-          art="w-[38%] lg:w-[22%]"
-        />
-      )}
+      {/* 글 맨 위 표지 그림은 뺐다 (2026-12-01 결영: "의미 없는 그림들 모두 빼") — 제목 아래 바로 본문 */}
     </section>
   )
 }
