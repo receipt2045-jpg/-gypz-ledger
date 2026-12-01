@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import Card from '../components/Card'
 import PostArticle, { OtherPosts } from '../components/PostArticle'
 import { fetchPost, type Post } from '../lib/posts'
+import { newsViewSlug, recordShareView } from '../lib/shareViews'
 
 /**
  * '오늘의 경제' 글 전체.
@@ -27,6 +28,12 @@ export default function PostDetail({ publicView = false }: { publicView?: boolea
   useEffect(() => {
     window.scrollTo?.(0, 0)
   }, [id])
+
+  // 글을 연 기기를 한 번씩 센다 (2026-12-01) — 숫자는 텔레그램 "조회"로 본다
+  const postId = post?.id
+  useEffect(() => {
+    if (postId) recordShareView(newsViewSlug(postId))
+  }, [postId])
 
   const base = publicView ? '/news' : '/info'
   // 지난 글 목록에서 들어왔으면 그 목록으로, 링크로 바로 들어왔으면 첫 화면으로

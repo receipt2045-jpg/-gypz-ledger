@@ -54,6 +54,12 @@ export function recordShareView(slug: string) {
     })
 }
 
+/**
+ * 오늘의 경제 글 하나를 세는 이름 (2026-12-01 결영: "오늘 글 몇 명이나 봤는지")
+ * — 자료와 같은 표에 'news-<글 번호>'로 센다. 숫자는 텔레그램 부부방 "조회"로 본다(telegram-post).
+ */
+export const newsViewSlug = (postId: string) => `news-${postId.toLowerCase()}`
+
 let countsCache: Promise<Record<string, number>> | null = null
 
 export function fetchShareViews(force = false): Promise<Record<string, number>> {

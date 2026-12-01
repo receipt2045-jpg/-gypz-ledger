@@ -268,6 +268,39 @@ Deno.serve(async (req) => {
       return new Response("ok");
     }
 
+    // 조회 — 최근 사흘 글을 몇 명이 열었는지 (2026-12-01 결영: "오늘 글 몇 명이나 봤는지")
+    // 글 화면이 연 기기를 'news-<글 번호>'로 한 번씩 센다(src/lib/shareViews.ts). 미리보기만 본 사람은 안 센다.
+    if (/^\/?(조회|조회수|views)(@\w+)?$/i.test(text)) {
+      const from = new Date(seoulToday().getTime() - 2 * 86400000);
+      const since = `${from.getUTCFullYear()}-${pad(from.getUTCMonth() + 1)}-${pad(from.getUTCDate())}`;
+      const { data: posts } = await db
+        .from("posts")
+        .select("id,title,post_date")
+        .gte("post_date", since)
+        .neq("kind", "notice")
+        .order("post_date", { ascending: false })
+        .order("created_at", { ascending: true });
+      if (!posts?.length) {
+        await reply(chatId, thread, "최근 사흘 동안 올라온 글이 없어요.");
+        return new Response("ok");
+      }
+      const lines: string[] = [];
+      let day = "";
+      for (const p of posts) {
+        const { count } = await db
+          .from("share_views")
+          .select("*", { count: "exact", head: true })
+          .eq("slug", `news-${p.id}`);
+        if (p.post_date !== day) {
+          day = p.post_date;
+          lines.push("", `📅 ${cardCaption({ title: "", post_date: day }, "").trim()}`);
+        }
+        lines.push(`${p.title} · ${count ?? 0}명`);
+      }
+      await reply(chatId, thread, `👀 글을 열어 본 사람${lines.join("\n")}`);
+      return new Response("ok");
+    }
+
     // 방금 올린 글 지우기
     if (/^\/?(지워|삭제|undo)$/i.test(text)) {
       const { data } = await db

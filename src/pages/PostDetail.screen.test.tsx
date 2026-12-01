@@ -26,6 +26,26 @@ vi.mock('../lib/posts', async (orig) => ({
   fetchPosts: vi.fn().mockResolvedValue([]),
 }))
 
+const rpc = vi.hoisted(() => vi.fn(() => Promise.resolve({ data: null, error: null })))
+vi.mock('../lib/supabase', () => ({ supabase: { rpc } }))
+
+describe('오늘의 경제 글 — 연 기기를 한 번씩 센다 (2026-12-01 결영: 몇 명이나 봤는지)', () => {
+  it("글이 뜨면 'news-<글 번호>'로 남긴다", async () => {
+    render(
+      <MemoryRouter initialEntries={['/news/p1']}>
+        <Routes>
+          <Route path="/news/:id" element={<PostDetail publicView />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await screen.findByRole('heading', { name: '오늘의 경제 뉴스' })
+    expect(rpc).toHaveBeenCalledWith(
+      'record_share_view',
+      expect.objectContaining({ p_slug: 'news-p1' }),
+    )
+  })
+})
+
 describe('오늘의 경제 — 목록은 짧게, 자세히 보기로 전체', () => {
   it('목록 카드는 앞 3줄만, 자세히 보기를 누르면 전체 화면', async () => {
     render(
