@@ -10,8 +10,8 @@ const body = (id: number): ColumnBody =>
   JSON.parse(readFileSync(join(process.cwd(), 'public/columns', `${id}.json`), 'utf-8'))
 
 describe('카페 칼럼 옮기기 (2026-12-01)', () => {
-  it('54편 — 목록 한 줄마다 본문 파일이 있고 모양이 맞다', () => {
-    expect(COLUMNS.length).toBe(54)
+  it('카페에서 옮긴 칼럼(54편 + 새 글) — 목록 한 줄마다 본문 파일이 있고 모양이 맞다', () => {
+    expect(COLUMNS.length).toBeGreaterThanOrEqual(56)
     for (const c of COLUMNS) {
       expect(c.title).toBeTruthy()
       expect(c.sub).toBeTruthy()
@@ -35,7 +35,7 @@ describe('카페 칼럼 옮기기 (2026-12-01)', () => {
   it('머니그랩 글이어도 자료 나눔에 보인다 — 결영 "카페 자료는 보이게 해줘"', () => {
     expect(COLUMN_SHARES.every((s) => !s.by)).toBe(true)
     const shown = sharesByDate().filter((s) => shareFormat(s) === '칼럼')
-    expect(shown.length).toBe(54)
+    expect(shown.length).toBe(COLUMNS.length)
   })
 
   it('들어가는 말 · 소제목 칸 · 정리하면 상자로 나누고, 위 한 줄과 겹치는 첫 문단은 뺀다', () => {
