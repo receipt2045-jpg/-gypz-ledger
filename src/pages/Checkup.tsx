@@ -238,6 +238,43 @@ export default function Checkup() {
   // '지난달과 같아요'는 직전 정산 기록이 있을 때만 활성 (브리프 P2 3.3)
   const hasPrevLedger = ledgers.some((l) => l.ym < ym && l.items.length > 0)
 
+  /**
+   * '지난달과 같아요' — 직전 정산 달의 같은 사람·같은 칸 금액을 이번 달 칸에 채우고 다음으로 넘어간다.
+   * 2026-12-02 사용자 제보: "지난달과 같다고 눌러도 전월 금액이 안 불러와지고 0원" — 버튼이 '다음'과 똑같았다.
+   * 정산은 지난달 실제(없으면 계획), 예산은 지난달 계획. 지난달에만 있던 칸은 새로 만든다.
+   */
+  const fillFromLast = () => {
+    const prev = ledgers
+      .filter((l) => l.ym < ym && l.items.length > 0)
+      .sort((a, b) => (a.ym < b.ym ? 1 : -1))[0]
+    const groups = stepDef?.groups
+    if (!prev || !groups || !member) return
+    const mine = (m: 1 | 2) => bothMode || m === member
+    const amountOf = (p: BudgetItem) => (isBudget ? p.planned : p.actual || p.planned)
+    const same = (a: BudgetItem, b: BudgetItem) =>
+      a.member === b.member && a.group === b.group && a.category === b.category
+    setItems((cur) => {
+      const filled = cur.map((it) => {
+        if (!groups.includes(it.group) || !mine(it.member)) return it
+        const p = prev.items.find((x) => same(x, it))
+        if (!p) return it
+        return isBudget ? { ...it, planned: amountOf(p) } : { ...it, actual: amountOf(p) }
+      })
+      for (const p of prev.items) {
+        if (!groups.includes(p.group) || !mine(p.member) || !amountOf(p)) continue
+        if (filled.some((x) => same(x, p))) continue
+        filled.push({
+          ...emptyItem(p.group, p.category, p.member),
+          planned: isBudget ? amountOf(p) : 0,
+          actual: isBudget ? 0 : amountOf(p),
+        })
+      }
+      return filled
+    })
+    setShowErrors(false)
+    setStep((s) => s + 1)
+  }
+
   // 대상 달 변경: 해당 월 데이터로 입력 초안을 다시 만든다 (첫 화면에서만 노출)
   const changeYm = (delta: number) => {
     const ny = shiftYm(ym, delta)
@@ -772,7 +809,7 @@ export default function Checkup() {
           {def.sameAsLast &&
             (hasPrevLedger ? (
               <button
-                onClick={proceed}
+                onClick={fillFromLast}
                 className="h-11 w-full rounded-btn bg-white text-[14px] font-semibold text-sub active:bg-line"
               >
                 지난달과 같아요
