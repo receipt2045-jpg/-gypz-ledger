@@ -22,6 +22,12 @@ export interface ColumnMeta {
   board: string
   category: ShareCategory
   writer: '머니그랩' | '결영이네'
+  /**
+   * 어디서 온 글인지 — 없으면 카페에서 옮긴 글(id = 카페 글 번호).
+   * 'moabuli' = 원고를 받아 모아불리에 바로 올린 글(2026-12-02~, id는 100001부터). 카페 원문 링크가 없다.
+   * 올리는 법: scripts/columns/README.md
+   */
+  source?: 'moabuli'
   minutes: number
   /** 카페 글 첫 사진 (네이버 사진 — referrerPolicy no-referrer로만 열린다) */
   cover?: string

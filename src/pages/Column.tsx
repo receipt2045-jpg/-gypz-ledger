@@ -49,17 +49,24 @@ export default function Column() {
       toc={sections.map((s, i) => ({ no: i + 1, title: s.title }))}
       sources={
         <>
-          <p>
-            원문: 결영이네 카페 「{meta.board}」 게시판 · {shareFullDay(meta.date)} ·{' '}
-            <a
-              href={cafeArticleUrl(meta.id)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline underline-offset-2"
-            >
-              카페에서 보기
-            </a>
-          </p>
+          {meta.source === 'moabuli' ? (
+            // 2026-12-02부터 원고를 받아 모아불리에 바로 올린 글 — 카페 원문이 없다
+            <p>
+              결영이네 칼럼 「{meta.board}」 · {shareFullDay(meta.date)}
+            </p>
+          ) : (
+            <p>
+              원문: 결영이네 카페 「{meta.board}」 게시판 · {shareFullDay(meta.date)} ·{' '}
+              <a
+                href={cafeArticleUrl(meta.id)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2"
+              >
+                카페에서 보기
+              </a>
+            </p>
+          )}
           <p className="mt-1">
             글을 쓴 날 기준의 숫자예요. 특정 종목·상품을 사고팔라는 권유가 아니에요.
           </p>
@@ -76,14 +83,16 @@ export default function Column() {
           <p className="text-[15px] text-sub">
             글을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.
           </p>
-          <a
-            href={cafeArticleUrl(meta.id)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-3 inline-block text-[14px] font-bold text-brand"
-          >
-            카페에서 보기
-          </a>
+          {meta.source !== 'moabuli' && (
+            <a
+              href={cafeArticleUrl(meta.id)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-block text-[14px] font-bold text-brand"
+            >
+              카페에서 보기
+            </a>
+          )}
         </div>
       )}
       {body && (

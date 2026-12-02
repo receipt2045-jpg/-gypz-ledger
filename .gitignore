@@ -28,3 +28,6 @@ review/
 .vitest-report.json
 
 supabase/.temp/
+
+# 칼럼 도구가 받아 둔 카페 글·그림 임시 파일
+scripts/columns/.cache
