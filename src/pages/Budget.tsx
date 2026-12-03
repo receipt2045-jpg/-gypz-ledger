@@ -3,7 +3,12 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { Check, ChevronLeft, ChevronRight, Copy, X } from 'lucide-react'
 import AmountInput from '../components/AmountInput'
 import PcShell from '../components/PcShell'
-import { LOAN_CATEGORY, addLoanItems, loanLedgerAmounts } from '../lib/loan'
+import {
+  LOAN_CATEGORY,
+  addLoanItems,
+  loanAmountsRespectingDeletes,
+  loanLedgerAmounts,
+} from '../lib/loan'
 import { useLedgerStore } from '../lib/store'
 import * as db from '../lib/db'
 import { activeYm, emptyItem, resolveLedger, resolveSnapshot } from '../lib/carryover'
@@ -79,7 +84,11 @@ export default function Budget() {
     const ledger = resolveLedger(ledgers, ofYm)
     const items = addLoanItems(
       ledger.items.map((it) => ({ ...it })),
-      loanLedgerAmounts(resolveSnapshot(snapshots, ofYm).items, profile.member2Name),
+      loanAmountsRespectingDeletes(
+        loanLedgerAmounts(resolveSnapshot(snapshots, ofYm).items, profile.member2Name),
+        ledgers,
+        ofYm,
+      ),
       (m, amount) => ({ ...emptyItem('fixed', LOAN_CATEGORY, m), planned: amount, actual: amount }),
     )
     // 잠깐 있던 '받아요'(2026-11-24, 되돌림)로 음수가 저장됐으면 0으로 읽는다

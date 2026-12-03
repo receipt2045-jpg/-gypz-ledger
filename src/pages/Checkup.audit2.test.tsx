@@ -19,21 +19,29 @@ const row = (
 ): BudgetItem => ({ id, group, category, member, planned, actual })
 
 describe('정산 점검 2 (2026-12-03)', () => {
-  it('지운 대출 상환 칸은 저장된 달에 다시 넣지 않는다 — 이 달에 새로 켠 대출은 넣는다', () => {
+  it('지운 대출 상환 칸은 그 달은 물론 다음 달에도 다시 넣지 않는다 — 처음 켠 대출은 넣는다', () => {
     const amounts = new Map<1 | 2, number>([
       [1, 500_000],
       [2, 300_000],
     ])
-    const loan = (m: 1 | 2) => row(`l${m}`, 'fixed', LOAN_CATEGORY, 1, 1, m)
+    const loan = (m: 1 | 2) => row('l' + m, 'fixed', LOAN_CATEGORY, 1, 1, m)
+    const pay = row('x', 'income', '주수입', 1, 1)
     const ledgers = [
-      { ym: '2026-07', items: [loan(1), row('x', 'income', '주수입', 1, 1)] },
-      { ym: TEST_YM, items: [row('x', 'income', '주수입', 1, 1)] },
+      { ym: '2026-07', items: [loan(1), pay] },
+      { ym: TEST_YM, items: [pay] }, // 8월에 남편 대출 칸을 지우고 저장
     ]
-    const out = loanAmountsRespectingDeletes(amounts, ledgers, TEST_YM)
-    expect(out.has(1)).toBe(false) // 지난달엔 있었는데 이 달에 지움
-    expect(out.get(2)).toBe(300_000) // 지난달에도 없었음 — 새로 켠 대출
-    // 아직 저장 안 된 달은 그대로
-    expect(loanAmountsRespectingDeletes(amounts, ledgers, '2026-09')).toBe(amounts)
+    const aug = loanAmountsRespectingDeletes(amounts, ledgers, TEST_YM)
+    expect(aug.has(1)).toBe(false)
+    expect(aug.get(2)).toBe(300_000) // 아내 대출은 한 번도 칸이 없었다 — 새로 켠 것
+    // 9월·10월(아직 저장 전)에도 되살아나지 않는다
+    expect(loanAmountsRespectingDeletes(amounts, ledgers, '2026-09').has(1)).toBe(false)
+    const withSep = [...ledgers, { ym: '2026-09', items: [pay] }]
+    expect(loanAmountsRespectingDeletes(amounts, withSep, '2026-10').has(1)).toBe(false)
+    // 항목 추가로 다시 넣고 저장하면 그 뒤로는 다시 이어진다
+    const readded = [...withSep, { ym: '2026-10', items: [pay, loan(1)] }]
+    expect(loanAmountsRespectingDeletes(amounts, readded, '2026-11').get(1)).toBe(500_000)
+    // 지우기 전(7월)은 그대로
+    expect(loanAmountsRespectingDeletes(amounts, ledgers, '2026-07').get(1)).toBe(500_000)
   })
 
   it('한 사람만 정산을 끝내면 남는 돈 예상치에 배우자 몫을 계획값으로 넣는다', async () => {

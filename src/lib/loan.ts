@@ -257,25 +257,28 @@ const hasLoanRow = (items: BudgetItem[], m: 1 | 2) =>
 
 /**
  * 사용자가 지운 '대출 상환' 칸은 다시 넣지 않는다 (2026-12-03 정산 점검).
- * 이 달 가계부가 저장돼 있는데 그 사람 몫 대출 칸이 없고, 그 전 저장된 달에는 있었다면
- * (이 달은 지난달을 이어 받아 만들어지므로) 사용자가 지운 것이다 — 그 사람은 빼고 넣는다.
- * 지난달에도 없었다면 '가계부에도 넣기'를 이 달에 새로 켠 것이라 그대로 넣는다.
+ *
+ * 저장된 달 가운데 그 사람 몫 대출 칸이 있던 달이 있고, 그 뒤에 저장된 달(이 달까지)에서 칸이 빠졌다면
+ * 사용자가 지운 것이다 — 이 달은 물론 그 뒤 새 달에도 다시 넣지 않는다.
+ * (이미 '대출'이라는 칸을 따로 쓰는 집은 자동 칸을 지워도 매번 되살아나 대출이 두 번 잡혔다)
+ * 한 번도 칸이 없었다면 '가계부에도 넣기'를 새로 켠 것이라 그대로 넣는다.
+ * 지운 뒤 다시 넣고 싶으면 항목 추가에서 '대출 상환'을 고르면 되고, 그 뒤로는 다시 이어진다.
  */
 export function loanAmountsRespectingDeletes(
   amounts: Map<1 | 2, number>,
   ledgers: { ym: string; items: BudgetItem[] }[],
   ym: string,
 ): Map<1 | 2, number> {
-  const saved = ledgers.find((l) => l.ym === ym)
-  if (!saved) return amounts
-  const prev = ledgers
-    .filter((l) => l.ym < ym && l.items.length > 0)
+  const saved = ledgers
+    .filter((l) => l.ym <= ym && l.items.length > 0)
     .sort((a, b) => (a.ym < b.ym ? -1 : 1))
-    .at(-1)
-  if (!prev) return amounts
   const out = new Map(amounts)
   for (const m of amounts.keys()) {
-    if (!hasLoanRow(saved.items, m) && hasLoanRow(prev.items, m)) out.delete(m)
+    let lastWith = -1
+    saved.forEach((l, i) => {
+      if (hasLoanRow(l.items, m)) lastWith = i
+    })
+    if (lastWith >= 0 && lastWith < saved.length - 1) out.delete(m)
   }
   return out
 }
