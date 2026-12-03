@@ -252,6 +252,34 @@ export function loanLedgerAmounts(assets: AssetItem[], member2Name: string): Map
   return out
 }
 
+const hasLoanRow = (items: BudgetItem[], m: 1 | 2) =>
+  items.some((it) => it.group === 'fixed' && it.category === LOAN_CATEGORY && it.member === m)
+
+/**
+ * 사용자가 지운 '대출 상환' 칸은 다시 넣지 않는다 (2026-12-03 정산 점검).
+ * 이 달 가계부가 저장돼 있는데 그 사람 몫 대출 칸이 없고, 그 전 저장된 달에는 있었다면
+ * (이 달은 지난달을 이어 받아 만들어지므로) 사용자가 지운 것이다 — 그 사람은 빼고 넣는다.
+ * 지난달에도 없었다면 '가계부에도 넣기'를 이 달에 새로 켠 것이라 그대로 넣는다.
+ */
+export function loanAmountsRespectingDeletes(
+  amounts: Map<1 | 2, number>,
+  ledgers: { ym: string; items: BudgetItem[] }[],
+  ym: string,
+): Map<1 | 2, number> {
+  const saved = ledgers.find((l) => l.ym === ym)
+  if (!saved) return amounts
+  const prev = ledgers
+    .filter((l) => l.ym < ym && l.items.length > 0)
+    .sort((a, b) => (a.ym < b.ym ? -1 : 1))
+    .at(-1)
+  if (!prev) return amounts
+  const out = new Map(amounts)
+  for (const m of amounts.keys()) {
+    if (!hasLoanRow(saved.items, m) && hasLoanRow(prev.items, m)) out.delete(m)
+  }
+  return out
+}
+
 /** 그 사람 몫 '대출 상환' 고정지출이 아직 없으면 이번 달 갚는 돈으로 하나 넣는다 (있으면 그대로 — 사용자가 고친 값 존중) */
 export function addLoanItems(
   items: BudgetItem[],

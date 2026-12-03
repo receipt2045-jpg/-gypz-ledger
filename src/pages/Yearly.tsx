@@ -30,11 +30,11 @@ export default function Yearly() {
   }, [ledgers, year])
 
   // 정산 전인 달의 변동지출은 아직 실제값이 없어 빈칸이었다 — 가계부 탭처럼 소비 기록 합계로 채운다 (2026-11-19 점검)
-  const logOf = (ym: string, category: string) => {
+  const logOf = (ym: string, category: string, member: 1 | 2) => {
     let sum = 0
     for (const [key, v] of confessSums(confessions, ym)) {
-      const [, g, ...rest] = key.split(':')
-      if (g === 'variable' && rest.join(':') === category) sum += v
+      const [m, g, ...rest] = key.split(':')
+      if (m === String(member) && g === 'variable' && rest.join(':') === category) sum += v
     }
     return sum
   }
@@ -44,10 +44,14 @@ export default function Yearly() {
   const actualOf = (ym: string, group: CategoryGroup, category: string) => {
     const l = ledgerByYm.get(ym)
     if (!l) return 0
-    const actual = l.items
-      .filter((it) => it.group === group && it.category === category)
-      .reduce((a, it) => a + it.actual, 0)
-    return fromLog(ym, group) && !actual ? logOf(ym, category) : actual
+    const rows = l.items.filter((it) => it.group === group && it.category === category)
+    if (!fromLog(ym, group)) return rows.reduce((a, it) => a + it.actual, 0)
+    // 사람마다 따로 — 한 사람만 실제값을 넣었을 때 배우자 소비 기록이 통째로 빠졌다 (2026-12-03 정산 점검)
+    return ([1, 2] as const).reduce((sum, m) => {
+      const actual = rows.filter((it) => it.member === m).reduce((a, it) => a + it.actual, 0)
+      const settled = l.settledMembers?.includes(m)
+      return sum + (settled || actual ? actual : logOf(ym, category, m))
+    }, 0)
   }
 
   const groupTotalOf = (ym: string, group: CategoryGroup) => {

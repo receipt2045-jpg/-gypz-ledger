@@ -1,5 +1,10 @@
 ﻿import { useEffect, useMemo, useRef, useState } from 'react'
-import { LOAN_CATEGORY, addLoanItems, loanLedgerAmounts } from '../lib/loan'
+import {
+  LOAN_CATEGORY,
+  addLoanItems,
+  loanAmountsRespectingDeletes,
+  loanLedgerAmounts,
+} from '../lib/loan'
 import PcShell from '../components/PcShell'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -167,7 +172,11 @@ export default function Checkup() {
   const withLoans = (base: BudgetItem[], ofYm: string) =>
     addLoanItems(
       base,
-      loanLedgerAmounts(resolveSnapshot(snapshots, ofYm).items, profile.member2Name),
+      loanAmountsRespectingDeletes(
+        loanLedgerAmounts(resolveSnapshot(snapshots, ofYm).items, profile.member2Name),
+        ledgers,
+        ofYm,
+      ),
       (m, amount) => ({ ...emptyItem('fixed', LOAN_CATEGORY, m), planned: amount, actual: amount }),
     )
   const [items, setItems] = useState<BudgetItem[]>(() =>
@@ -305,6 +314,23 @@ export default function Checkup() {
     setAssets(resolveSnapshot(snapshots, ny).items.map((it) => ({ ...it })))
   }
 
+  // 소비 기록을 아직 못 읽어 와서 0으로 시작한 변동지출 칸 (id → 합계 키).
+  // 기록이 늦게 도착하면 사용자가 손대지 않은 칸만 채운다 (2026-12-03 정산 점검)
+  const awaitingHint = useRef(new Map<string, string>())
+  useEffect(() => {
+    if (!confessHints || awaitingHint.current.size === 0) return
+    const waiting = new Map(awaitingHint.current)
+    const fill = [...waiting].filter(([, key]) => (confessHints.get(key) ?? 0) > 0)
+    if (!fill.length) return
+    for (const [id] of fill) awaitingHint.current.delete(id)
+    const ids = new Map(fill)
+    setItems((prev) =>
+      prev.map((it) =>
+        ids.has(it.id) && !it.actual ? { ...it, actual: confessHints.get(ids.get(it.id)!)! } : it,
+      ),
+    )
+  }, [confessHints])
+
   const selectMember = (m: 1 | 2, both = false) => {
     setMember(m)
     setBothMode(both)
@@ -313,6 +339,7 @@ export default function Checkup() {
     // 이번 달 소비 기록 합계로 채우고, 기록이 없으면 비워 둔다(예산은 칸 안 흐린 글씨로).
     if (!isBudget) {
       // 소비 기록 합계는 같은 칸의 첫 줄에만 — 식비가 두 줄이면 두 줄 다 합계를 받아 두 배가 됐다 (2026-12-03 점검)
+      awaitingHint.current.clear()
       setItems((prev) => {
         const applied = new Set<string>()
         return prev.map((it) => {
@@ -321,7 +348,9 @@ export default function Checkup() {
             const key = `${it.member}:variable:${it.category}`
             if (applied.has(key)) return { ...it, actual: 0 }
             applied.add(key)
-            return { ...it, actual: confessHints?.get(key) ?? 0 }
+            const hint = confessHints?.get(key) ?? 0
+            if (!hint) awaitingHint.current.set(it.id, key)
+            return { ...it, actual: hint }
           }
           return { ...it, actual: it.planned }
         })
@@ -331,8 +360,10 @@ export default function Checkup() {
   }
 
   // 금액 입력: 모드에 따라 planned 또는 actual 필드에 씀
-  const setAmount = (id: string, v: number) =>
+  const setAmount = (id: string, v: number) => {
+    awaitingHint.current.delete(id) // 직접 넣은 값(0원 포함)은 늦게 온 기록으로 덮지 않는다
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, [field]: v } : it)))
+  }
   const setNote = (id: string, note: string) =>
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, note: note || undefined } : it)))
   /** 보이는 목록(이 스텝·이 사람) 안에서 한 칸 위/아래로 — 저장할 때 이 순서 그대로 (2026-10-07 제보) */
@@ -683,7 +714,15 @@ export default function Checkup() {
 
     // 방금 두 사람 몫을 다 넣었으면 저장 반영을 기다리지 않고 바로 완료로 본다
     const bothDone = bothMode || (settledMembers.includes(1) && settledMembers.includes(2))
-    const s = summarize({ ym, items, closed: true })
+    // 한 사람만 끝냈으면 배우자 칸은 아직 실제값이 없다 — 0으로 두면 남는 돈이 부풀었다.
+    // '정산 전 예상치'라고 적은 대로 배우자 몫은 계획값으로 채워 계산한다 (2026-12-03 정산 점검)
+    const s = summarize({
+      ym,
+      items: bothDone
+        ? items
+        : items.map((it) => (it.member === member ? it : { ...it, actual: it.actual || it.planned })),
+      closed: true,
+    })
     const newNetWorth = netWorthOf({ ym, items: assets })
     const nwDelta = newNetWorth - prevNetWorth
     return (
@@ -1096,7 +1135,9 @@ function MoneyStep({
 }) {
   const [adding, setAdding] = useState(false)
   const [g, setG] = useState<CategoryGroup>(groups[0])
-  const [cat, setCat] = useState(categories[groups[0]][0])
+  // 카테고리가 하나도 없는 그룹이면 '기타'로 — undefined면 추가 버튼이 아무것도 안 했다 (2026-12-03)
+  const firstCat = (gr: CategoryGroup) => categories[gr][0] ?? '기타'
+  const [cat, setCat] = useState(() => firstCat(groups[0]))
   const [newCatName, setNewCatName] = useState('')
   const [nameError, setNameError] = useState<string | null>(null)
   const [memoOpen, setMemoOpen] = useState<string | null>(null)
@@ -1218,7 +1259,7 @@ function MoneyStep({
                 onChange={(e) => {
                   const ng = e.target.value as CategoryGroup
                   setG(ng)
-                  setCat(categories[ng][0])
+                  setCat(firstCat(ng))
                 }}
                 className="min-w-0 flex-1 rounded-btn border border-line bg-white px-3 py-2.5 text-[14px] text-ink outline-none focus:border-brand"
               >
@@ -1283,7 +1324,7 @@ function MoneyStep({
         <button
           onClick={() => {
             setG(groups[0])
-            setCat(categories[groups[0]][0])
+            setCat(firstCat(groups[0]))
             setAdding(true)
           }}
           className="flex h-12 w-full items-center justify-center gap-1.5 rounded-card border border-dashed border-line bg-transparent text-[14px] font-semibold text-sub active:bg-white"
