@@ -32,7 +32,6 @@ import { useMonthConfessions } from '../lib/useMonthConfessions'
 import {
   activeYm,
   emptyItem,
-  mergeAssets,
   mergeMemberItems,
   netWorthOf,
   resolveLedger,
@@ -59,6 +58,9 @@ interface StepDef {
   groups: CategoryGroup[]
   sameAsLast: boolean // "지난달과 같아요" 노출 여부
 }
+
+/** 예산 합계용 — 실제값을 지우고 계획값만 (summarize는 실제값이 있으면 그걸 쓴다) */
+const plannedOnly = (items: BudgetItem[]) => items.map((it) => ({ ...it, actual: 0 }))
 
 /** 정산(실제값)의 변동지출은 0원이어도 된다 — 그 달에 안 쓴 것 */
 const zeroOk = (it: BudgetItem, field: 'planned' | 'actual') =>
@@ -250,27 +252,41 @@ export default function Checkup() {
     const groups = stepDef?.groups
     if (!prev || !groups || !member) return
     const mine = (m: 1 | 2) => bothMode || m === member
-    const amountOf = (p: BudgetItem) => (isBudget ? p.planned : p.actual || p.planned)
+    // 대출 상환 칸은 이번 달 상환표 금액이 맞다 — 지난달 값으로 바꾸지 않는다
+    const inStep = (it: BudgetItem) =>
+      groups.includes(it.group) && mine(it.member) && it.category !== LOAN_CATEGORY
+    // 예산은 지난달 계획(없으면 실제), 정산은 지난달 실제(없으면 계획) — 지난달 정산 중에 새로 넣은
+    // 칸(계획 0·실제 X)이 예산에서 0으로 지워지지 않게 (2026-12-03 점검)
+    const amountOf = (p: BudgetItem) =>
+      isBudget ? p.planned || p.actual : p.actual || p.planned
     const same = (a: BudgetItem, b: BudgetItem) =>
       a.member === b.member && a.group === b.group && a.category === b.category
-    setItems((cur) => {
-      const filled = cur.map((it) => {
-        if (!groups.includes(it.group) || !mine(it.member)) return it
-        const p = prev.items.find((x) => same(x, it))
-        if (!p) return it
-        return isBudget ? { ...it, planned: amountOf(p) } : { ...it, actual: amountOf(p) }
-      })
-      for (const p of prev.items) {
-        if (!groups.includes(p.group) || !mine(p.member) || !amountOf(p)) continue
-        if (filled.some((x) => same(x, p))) continue
-        filled.push({
-          ...emptyItem(p.group, p.category, p.member),
-          planned: isBudget ? amountOf(p) : 0,
-          actual: isBudget ? 0 : amountOf(p),
-        })
-      }
-      return filled
+    // 같은 이름 칸이 두 줄이면(부수입 20만 + 5만) 지난달 칸도 차례로 하나씩 짝짓는다
+    const used = new Set<string>()
+    const filled = items.map((it) => {
+      if (!inStep(it)) return it
+      const p = prev.items.find((x) => !used.has(x.id) && same(x, it))
+      if (!p) return it
+      used.add(p.id)
+      return isBudget ? { ...it, planned: amountOf(p) } : { ...it, actual: amountOf(p) }
     })
+    for (const p of prev.items) {
+      if (used.has(p.id) || !inStep(p) || !amountOf(p)) continue
+      filled.push({
+        ...emptyItem(p.group, p.category, p.member),
+        ...(p.shared ? { shared: true } : {}),
+        planned: isBudget ? amountOf(p) : 0,
+        actual: isBudget ? 0 : amountOf(p),
+      })
+    }
+    setItems(filled)
+    // 지난달엔 없던 칸이 비어 있으면 넘어가지 않고 표시한다 — 0원이 그대로 저장되던 것 (2026-12-03 점검)
+    const f = isBudget ? 'planned' : 'actual'
+    const empty = filled.some((it) => inStep(it) && !zeroOk(it, f) && !(it[f] > 0))
+    if (empty) {
+      setShowErrors(true)
+      return
+    }
     setShowErrors(false)
     setStep((s) => s + 1)
   }
@@ -296,17 +312,20 @@ export default function Checkup() {
     // 변동지출은 예산을 채워 두면 그대로 끝냈을 때 예산이 '실제 쓴 돈'으로 남았다 (2026-11-19 점검) —
     // 이번 달 소비 기록 합계로 채우고, 기록이 없으면 비워 둔다(예산은 칸 안 흐린 글씨로).
     if (!isBudget) {
-      setItems((prev) =>
-        prev.map((it) => {
+      // 소비 기록 합계는 같은 칸의 첫 줄에만 — 식비가 두 줄이면 두 줄 다 합계를 받아 두 배가 됐다 (2026-12-03 점검)
+      setItems((prev) => {
+        const applied = new Set<string>()
+        return prev.map((it) => {
           if (!(both || it.member === m) || it.actual) return it
-          if (it.group === 'variable')
-            return {
-              ...it,
-              actual: confessHints?.get(`${it.member}:variable:${it.category}`) ?? 0,
-            }
+          if (it.group === 'variable') {
+            const key = `${it.member}:variable:${it.category}`
+            if (applied.has(key)) return { ...it, actual: 0 }
+            applied.add(key)
+            return { ...it, actual: confessHints?.get(key) ?? 0 }
+          }
           return { ...it, actual: it.planned }
-        }),
-      )
+        })
+      })
     }
     setStep(1)
   }
@@ -422,6 +441,7 @@ export default function Checkup() {
         items: both ? nextItems : mergeMemberItems(base.items, nextItems, m),
         closed: base.closed,
         settledMembers: base.settledMembers ?? [],
+        contributions: base.contributions,
       })
     })
   }
@@ -444,6 +464,9 @@ export default function Checkup() {
   const commit = async () => {
     if (!member || committing) return
     setCommitting(true)
+    // 지우기·순서 바꾸기 저장(saveNow)이 아직 가는 중이면 끝난 뒤에 — 늦게 끝난 그 저장이
+    // 정산 완료 표시를 예전 값으로 덮을 수 있었다 (2026-12-03 점검)
+    await saveChain.current
 
     // 배우자가 그사이 다른 기기에서 정산했으면 그 저장분을 통째로 덮어쓰게 된다.
     // 배우자 항목은 서버 것을, 내 항목만 내 편집본을 쓰는 병합으로 방지.
@@ -451,25 +474,43 @@ export default function Checkup() {
     const mergedItems = bothMode ? items : mergeMemberItems(base.items, items, member)
 
     if (isBudget) {
-      // 예산 세우기: 계획값만 저장, 정산 상태(closed·settledMembers)는 건드리지 않음
+      // 예산 세우기: 계획값만 저장, 정산 상태(closed·settledMembers)는 건드리지 않음.
+      // 아직 정산 안 한 사람 칸의 실제값은 비워 둔다 — 지난달에서 이어 온 실제값이 남아 있으면
+      // 나중에 정산할 때 새 예산 대신 지난달 금액으로 시작했다 (2026-12-03 점검)
+      const settled = base.settledMembers ?? []
+      const mine = (m: 1 | 2) => bothMode || m === member
       saveLedger({
         ym,
-        items: mergedItems,
+        items: mergedItems.map((it) =>
+          mine(it.member) && !settled.includes(it.member) ? { ...it, actual: 0 } : it,
+        ),
         closed: base.closed,
-        settledMembers: base.settledMembers ?? [],
+        settledMembers: settled,
+        contributions: base.contributions,
       })
     } else {
       const merged = (
         bothMode ? [1, 2] : Array.from(new Set([...(base.settledMembers ?? []), member]))
       ) as (1 | 2)[]
       const closed = merged.includes(1) && merged.includes(2)
-      saveLedger({ ym, items: mergedItems, closed, settledMembers: merged })
+      // 공동통장 넣는 돈도 같이 — 새 달을 처음 정산하면 지난달에서 이어 온 값이 저장되지 않아
+      // 그달부터 공동통장이 0이 됐다 (2026-12-03 점검)
+      saveLedger({
+        ym,
+        items: mergedItems,
+        closed,
+        settledMembers: merged,
+        contributions: base.contributions,
+      })
       // 자산은 자산 탭에서 관리하지만, 이 달의 순자산 스냅샷은 이어지도록 저장.
       // 이 화면은 자산을 편집하지 않으므로 baseline = 내 목록. 그사이 배우자가
       // 자산 탭에서 추가한 게 있으면 덮어쓰지 않고 살려둔다.
       const hid = useLedgerStore.getState().householdId
       const server = hid ? await db.fetchSnapshot(hid, ym).catch(() => null) : null
-      saveSnapshot({ ym, items: mergeAssets(server?.items ?? assets, assets, assets) })
+      // 이 달 자산이 이미 저장돼 있으면 그대로 둔다 — 화면을 연 뒤 배우자가 자산 탭에서 고친 값을
+      // 처음 읽은 옛 값으로 되돌렸다 (2026-12-03 점검). 없을 때만 지난달에서 이어 저장.
+      const local = useLedgerStore.getState().snapshots.find((s) => s.ym === ym)
+      if (!server?.items.length && !local?.items.length) saveSnapshot({ ym, items: assets })
     }
     setItems(mergedItems) // 완료 화면 합계도 병합 결과 기준으로
     setCommitting(false)
@@ -600,7 +641,8 @@ export default function Checkup() {
   if (step === DONE_STEP) {
     // 예산 세우기 완료 화면 (간단 버전)
     if (isBudget) {
-      const planned = summarize({ ym, items, closed: false })
+      // 예산은 계획값만 — 지난달에서 이어 온 실제값이 있으면 고친 계획이 합계에 안 들어갔다 (2026-12-03 점검)
+      const planned = summarize({ ym, items: plannedOnly(items), closed: false })
       return (
         <Frame>
           <div className="flex flex-1 flex-col items-center justify-center px-6 text-center animate-fade-up">
@@ -708,7 +750,11 @@ export default function Checkup() {
 
   // 잉여현금(예산 모드는 예상) — 지금 입력 중인 사람 기준, 입력하는 대로 실시간 반영
   const myItems = bothMode ? items : items.filter((it) => it.member === member)
-  const liveSurplus = summarize({ ym, items: myItems, closed: !isBudget }).surplus
+  const liveSurplus = summarize({
+    ym,
+    items: isBudget ? plannedOnly(myItems) : myItems,
+    closed: !isBudget,
+  }).surplus
 
   // 빈값·0원 항목이 있으면 다음 단계로 못 넘어감 (삭제하거나 금액 입력)
   // 단, 정산의 변동지출은 0원도 답이다 — 그 달에 안 쓴 것 (2026-11-19)

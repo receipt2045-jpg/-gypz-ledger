@@ -18,7 +18,8 @@ describe('12월 식단 달력 (2026-11-30)', () => {
     for (const name of ['주별 식단', '달력']) {
       const view = within(screen.getByRole('group', { name }))
       expect(view.getAllByRole('button', { name: /요일/ })).toHaveLength(28)
-      expect(view.getAllByRole('button', { name: /장보는 날/ })).toHaveLength(8)
+      // 날짜 칸만 센다 — 오늘이 장보는 날이면 펼친 상세의 '장보는 날 · N회차' 버튼도 걸렸다 (2026-12-03)
+      expect(view.getAllByRole('button', { name: /요일.*장보는 날/ })).toHaveLength(8)
     }
     expect(
       data.days
