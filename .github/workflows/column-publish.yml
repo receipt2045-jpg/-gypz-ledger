@@ -1,0 +1,86 @@
+# 칼럼 자동 올리기 (2026-12-04)
+# 클라우드 Claude(☁ 결영이네 - 자동화)는 main에 바로 푸시할 수 없고 claude/... 브랜치에만 올린다.
+# 그 브랜치가 칼럼 파일만 바꿨으면 여기서 미리보기 그림을 만들고, 칼럼 테스트를 돌린 뒤 main에 합친다.
+# → main에 올라가면 Cloudflare Pages가 1~2분 안에 moabuli.com에 반영한다.
+name: column-publish
+
+on:
+  push:
+    branches: ['claude/**', 'column/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: column-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 칼럼 파일만 바뀌었는지 확인
+        id: scope
+        run: |
+          git fetch -q origin main
+          base=$(git merge-base origin/main HEAD)
+          changed=$(git diff --name-only "$base" HEAD)
+          echo "바뀐 파일:"; echo "$changed"
+          if [ -z "$changed" ]; then
+            echo "새로 바뀐 게 없어요."
+            echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          bad=$(echo "$changed" | grep -vE '^(public/columns/|public/og/column/|src/lib/columns\.json$)' || true)
+          if [ -n "$bad" ]; then
+            echo "::warning::칼럼 파일이 아닌 게 섞여 있어 자동으로 올리지 않았어요: $(echo $bad)"
+            echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - name: 최신 main 위로 옮기기
+        if: steps.scope.outputs.ok == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rebase origin/main
+
+      - uses: actions/setup-node@v4
+        if: steps.scope.outputs.ok == 'true'
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: 패키지 설치
+        if: steps.scope.outputs.ok == 'true'
+        run: npm ci --no-audit --no-fund
+
+      - name: 링크 미리보기 그림 만들기 (없는 칼럼만)
+        if: steps.scope.outputs.ok == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/pt"
+          (cd "$RUNNER_TEMP/pt" && npm pack -q pretendard@1.3.9 && tar xzf pretendard-1.3.9.tgz)
+          export OG_FONT_DIR="$RUNNER_TEMP/pt/package/dist/public/static"
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          ids=$(node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('src/lib/columns.json','utf8'));console.log(c.filter(x=>!fs.existsSync('public/og/column/'+x.id+'.png')).map(x=>x.id).join(','))")
+          if [ -n "$ids" ]; then
+            echo "그림 만들 칼럼: $ids"
+            node scripts/columns/og-cards.cjs "$ids"
+          else
+            echo "그림은 다 있어요."
+          fi
+
+      - name: 칼럼 테스트
+        if: steps.scope.outputs.ok == 'true'
+        run: npx vitest run src/lib/columns.test.ts
+
+      - name: main에 올리기
+        if: steps.scope.outputs.ok == 'true'
+        run: |
+          git add public/og/column
+          git diff --cached --quiet || git commit -q -m "칼럼 링크 미리보기 그림 (자동)"
+          git push origin HEAD:main
+          echo "### 올렸어요 — 1~2분 뒤 moabuli.com/column 에서 확인" >> "$GITHUB_STEP_SUMMARY"

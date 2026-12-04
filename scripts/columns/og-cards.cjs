@@ -2,6 +2,7 @@
 const fs = require('fs')
 const path = require('path')
 const { execFileSync } = require('child_process')
+const { pathToFileURL } = require('url')
 
 const S = __dirname
 const REPO = path.resolve(__dirname, '../..')
@@ -42,7 +43,10 @@ function splitTitle(t) {
 let TONE = {}
 const tone = (id) => TONE[id]
 
-const FONT = 'file:///C:/Users/recei/AppData/Local/Microsoft/Windows/Fonts'
+// 결영 PC는 설치된 Pretendard, GitHub(칼럼 자동 올리기)는 OG_FONT_DIR로 받아 둔 글꼴
+const FONT = pathToFileURL(
+  process.env.OG_FONT_DIR || 'C:/Users/recei/AppData/Local/Microsoft/Windows/Fonts',
+).href
 function html(c) {
   if (!ARTS[artFor(c)]) throw new Error('art ' + artFor(c))
   const [main, sub] = splitTitle(c.title)
@@ -74,7 +78,7 @@ body{width:1200px;height:630px;overflow:hidden;font-family:P,'Malgun Gothic',san
 </body></html>`
 }
 
-const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const cols = JSON.parse(fs.readFileSync(path.join(REPO, 'src/lib/columns.json'), 'utf8'))
 cols.forEach((c, i) => (TONE[c.id] = i % 2 ? 'navy' : 'pink'))
 const only = process.argv[2] ? process.argv[2].split(',').map(Number) : null
@@ -84,8 +88,9 @@ for (const c of cols) {
   fs.writeFileSync(f, html(c))
   execFileSync(CHROME, [
     '--headless=new', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files',
+    ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
     '--force-device-scale-factor=1', '--window-size=1200,630', `--user-data-dir=${path.join(S, '.cache/chrome-tmp')}`,
-    `--screenshot=${path.join(OUT, `${c.id}.png`)}`, 'file:///' + f.replace(/\\/g, '/'),
+    `--screenshot=${path.join(OUT, `${c.id}.png`)}`, pathToFileURL(f).href,
   ], { stdio: 'ignore' })
   process.stdout.write(c.id + ' ')
 }
