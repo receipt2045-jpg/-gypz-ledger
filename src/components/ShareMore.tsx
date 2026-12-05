@@ -33,7 +33,7 @@ export default function ShareMore({ wide = false }: { wide?: boolean }) {
           onClick={() => openShare(navigate, '/share')}
           className={`mt-5 flex w-full items-center justify-center gap-0.5 rounded-btn bg-white py-3.5 ${wide ? 'lg:mx-auto lg:max-w-[360px]' : ''} text-[14px] font-bold text-ink shadow-card active:bg-line`}
         >
-          결영이네 자료 나눔 전체 보기
+          모아불리 MONEY NOTE 전체 보기
           <ChevronRight size={16} />
         </button>
       </section>

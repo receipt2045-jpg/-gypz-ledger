@@ -32,16 +32,16 @@ const OG_PAGES: OgPage[] = [
   {
     // 자료 나눔 목록 — 톡방 공지에 거는 링크 (2026-12-01, 전엔 앱 기본 카드로 떴다)
     dir: 'share',
-    title: '결영이네 자료 나눔',
+    title: '모아불리 MONEY NOTE',
     description:
       '카페 칼럼, 매일 오늘의 경제, 우리집 숫자로 계산하는 계산기까지 한곳에 모았어요.',
-    image: 'https://moabuli.com/og-share.png?v=2',
+    image: 'https://moabuli.com/og-share.png?v=3',
   },
   {
     dir: 'column',
     title: '결영이네 칼럼',
     description: '부동산·주식·돈 공부 칼럼을 한곳에 모았어요.',
-    image: 'https://moabuli.com/og-share.png?v=2',
+    image: 'https://moabuli.com/og-share.png?v=3',
   },
   {
     dir: 'gold',

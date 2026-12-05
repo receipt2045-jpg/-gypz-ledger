@@ -28,7 +28,7 @@ export default function ShareList({ count = 3 }: { count?: number } = {}) {
   return (
     <section aria-label="자료 나눔" className="space-y-2">
       <SectionHead
-        title="결영이네 자료 나눔"
+        title="모아불리 MONEY NOTE"
         more="전체 보기"
         onMore={() => openShare(navigate, toAll)}
       />

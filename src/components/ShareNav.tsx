@@ -31,7 +31,8 @@ export default function ShareNav({
     { label: '오늘의 경제', to: '/news' },
     ...SHARE_FORMATS.map((f) => ({ label: f, to: `/share?t=${encodeURIComponent(f)}` })),
   ]
-  const name = '결영이네 자료 나눔'
+  // 2026-12-06 결영: '결영이네 자료 나눔' → '모아불리 MONEY NOTE' (결영이네라는 말은 빼고)
+  const name = '모아불리 MONEY NOTE'
 
   return (
     <div className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">

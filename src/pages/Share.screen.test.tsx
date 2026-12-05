@@ -34,7 +34,7 @@ function open(path: string) {
 describe('자료 나눔 목록 · 다른 자료 (2026-10-24)', () => {
   it('메뉴에서 종류를 고르고, 분류 칩으로 거른다', async () => {
     const { user } = open('/share')
-    expect(screen.getByText('결영이네 자료 나눔')).toBeInTheDocument()
+    expect(screen.getByText('모아불리 MONEY NOTE')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '계산기' }))
     expect(screen.getByRole('heading', { name: /^계산기 \d+개$/ })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^육아\s*\d+$/ }))
