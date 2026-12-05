@@ -3,7 +3,7 @@
 // 이 목록 하나로 공개 목록(/share), 돈 공부 탭, 각 자료 맨 끝 '다른 자료'가 같이 바뀐다.
 
 // 2026-11-21 자료가 늘어 '짠테크'를 나눴다 — 쿠팡 돌려받기·AI 설문처럼 아끼고 버는 자료
-// 2026-11-26 집밥 플래너(/recipes)로 '집밥'을 더했다
+// 2026-11-26 집밥 플래너(/recipes)로 '집밥'을 더했다 — 2026-12-06 플래너는 식단 달력(/meals)으로 합쳐 목록에서 뺐다
 export type ShareCategory = '내집마련' | '육아' | '짠테크' | '재테크' | '집밥'
 
 export interface ShareItem {
@@ -77,17 +77,6 @@ export const SHARES: ShareItem[] = [
     minutes: 3,
     emoji: '🧺',
     tint: 'bg-emerald-50',
-  },
-  {
-    slug: 'recipes',
-    path: '/recipes',
-    title: '3살 아기 집, 일주일 10만원 집밥 식단',
-    sub: '우리집 식비 기준만 정하면 메인·서브·국 한 상과 3일 장보기 목록을 짜 드려요 — 아기 식판·제철 달력까지',
-    category: '집밥',
-    date: '2026-11-26',
-    minutes: 3,
-    emoji: '🍚',
-    tint: 'bg-orange-50',
   },
   {
     slug: 'toothpaste',

@@ -1,14 +1,30 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
-import { ShoppingCart } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Minus, Plus, ShoppingCart, X } from 'lucide-react'
 import ShareArticle, { ShareHero, ShareSection } from '../components/ShareArticle'
 import data from '../lib/mealCalendar-2026-12.json'
+import { EXCLUDE_CHIPS, portionsOf, type MealSettings } from '../lib/mealPlan'
+import { BASE_PORTIONS, excludedIn, scalePrice, scaleQty } from '../lib/mealScale'
+import { useMealSettings } from './recipes/useMealSettings'
 
 /**
  * 12월 식단 달력 (2026-11-30) — moabuli.com/meals, 로그인 없이 열리는 공개 페이지.
  * 원고: 노션 받은함 「12월 식단 달력 모아불리 구현 요청」(피클, meal-calendar-2026-12.json).
  * 메뉴·재료·값은 원고 그대로, 아이 별명만 '아기'로 바꿨다. 쿠팡 링크는 품목 검색 결과로 가는 파트너스 딥링크(11-30).
  * 장보기 체크는 그 폰에만 남는다(localStorage).
+ *
+ * 2026-12-06 결영: 「이번 주 집밥」(/recipes 플래너)을 없애고 여기로 합쳤다 — 우리집 기준(어른·아이·한 번 장볼 때·
+ * 못 먹는 재료)을 넣으면 재료 양·장보기 값이 우리집 인분대로 바뀌고, 못 먹는 재료가 든 품목·끼니를 알려 준다.
+ * 기준은 레시피 화면과 같이 쓴다(이 폰 + 로그인한 집이면 households.meal_plan).
  */
+
+/** 이 화면에서 쓰는 우리집 기준 — 원고 대비 배수와 못 먹는 재료 */
+interface House {
+  f: number
+  portions: number
+  exclude: string[]
+  kids: number
+}
 
 type Day = (typeof data.days)[number]
 type Meal = Day['meals'][number]
@@ -46,6 +62,17 @@ function kstToday() {
 export default function MealCalendar() {
   const { meta, days, shopping } = data
   const today = kstToday()
+  const navigate = useNavigate()
+  const { settings, setSettings, shared, ledger } = useMealSettings()
+  const portions = portionsOf(settings)
+  const house: House = {
+    f: portions / BASE_PORTIONS,
+    portions,
+    exclude: settings.exclude,
+    kids: settings.kids,
+  }
+  const [params] = useSearchParams()
+  const [editing, setEditing] = useState(() => params.has('setup'))
   const [tab, setTab] = useState<'cal' | 'shop'>('cal')
   const [sel, setSel] = useState(() => (days.some((d) => d.date === today) ? today : days[0].date))
   const [shopId, setShopId] = useState(
@@ -79,7 +106,7 @@ export default function MealCalendar() {
             <>
               {meta.subtitle}
               <span className="mt-2 block text-[14px] text-cap">
-                {meta.serving_basis} · 장보기 월·목 8회차
+                원고 {meta.serving_basis} · 장보기 월·목 8회차
               </span>
             </>
           }
@@ -99,6 +126,26 @@ export default function MealCalendar() {
         </>
       }
     >
+      {editing ? (
+        <HouseEditor
+          initial={settings}
+          note={
+            ledger.linked
+              ? shared
+                ? '우리집 가계부에 저장돼 배우자 폰에서도 같아요'
+                : '지금은 이 폰에 저장돼요'
+              : '이 폰에 저장돼요'
+          }
+          onSave={(s) => {
+            setSettings(s)
+            setEditing(false)
+          }}
+          onCancel={() => setEditing(false)}
+        />
+      ) : (
+        <HouseBar s={settings} portions={portions} onEdit={() => setEditing(true)} />
+      )}
+
       <div className="sticky top-0 z-10 -mx-1 mb-1 flex gap-1 rounded-2xl bg-white/95 p-1 backdrop-blur">
         {(
           [
@@ -124,16 +171,29 @@ export default function MealCalendar() {
         <ShareSection no={1} title="달력">
           {/* 폰: 7칸 달력은 메뉴가 잘려서 주마다 한 줄씩 (2026-12-02 결영: "가독성 높여줘") */}
           <div className="lg:hidden" role="group" aria-label="주별 식단">
-            <WeekList days={days} sel={sel} today={today} onPick={pick} onShop={openShop} />
+            <WeekList
+              days={days}
+              sel={sel}
+              today={today}
+              onPick={pick}
+              onShop={openShop}
+              house={house}
+            />
           </div>
           <div className="hidden lg:block" role="group" aria-label="달력">
             <Calendar days={days} sel={sel} today={today} onPick={pick} />
-            <DayDetail day={day} onShop={openShop} />
+            <DayDetail day={day} onShop={openShop} house={house} />
           </div>
         </ShareSection>
       ) : (
         <ShareSection no={1} title="장보기 리스트">
-          <ShopList shopping={shopping} id={shopId} onPick={setShopId} />
+          <ShopList
+            shopping={shopping}
+            id={shopId}
+            onPick={setShopId}
+            house={house}
+            tripBudget={settings.tripBudget}
+          />
         </ShareSection>
       )}
 
@@ -171,6 +231,8 @@ export default function MealCalendar() {
           <span className="mt-1 block">
             4주 장보기 {won(meta.grand_total.shopping_won)} + 제철 과일{' '}
             {won(meta.grand_total.fruit_won)}
+            {house.f !== 1 &&
+              ` (우리집 ${house.portions}인분이면 약 ${won(scalePrice(meta.grand_total.shopping_won, house.f))} + ${won(scalePrice(meta.grand_total.fruit_won, house.f))})`}
           </span>
         </Box>
         <Box title="단백질">
@@ -179,6 +241,26 @@ export default function MealCalendar() {
         <Box title="🎄 성탄절">
           <Rich text={meta.christmas_note.replace(/^🎄\s*/, '')} />
         </Box>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {(
+            [
+              ['레시피 121가지', '/recipes/all'],
+              ['제철 달력', '/recipes/season'],
+            ] as const
+          ).map(([label, to]) => (
+            <button
+              key={to}
+              type="button"
+              onClick={() => {
+                navigate(to)
+                window.scrollTo(0, 0)
+              }}
+              className="rounded-2xl border border-line py-3 text-[15px] font-bold text-ink"
+            >
+              {label} →
+            </button>
+          ))}
+        </div>
       </ShareSection>
     </ShareArticle>
   )
@@ -190,6 +272,216 @@ function Box({ title, children }: { title: string; children: ReactNode }) {
       <p className="text-[15px] font-extrabold text-ink">{title}</p>
       <div className="mt-1 text-[14px] leading-relaxed text-sub">{children}</div>
     </div>
+  )
+}
+
+const manWon = (n: number) => `${Math.round(n / 1000) / 10}만원`
+
+/** 우리집 기준 한 줄 — 누르면 바꾸기 */
+function HouseBar({
+  s,
+  portions,
+  onEdit,
+}: {
+  s: MealSettings
+  portions: number
+  onEdit: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onEdit}
+      aria-label="우리집 기준 바꾸기"
+      className="mb-3 flex w-full items-center gap-3 rounded-2xl border border-line px-4 py-3 text-left"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13px] font-bold" style={{ color: GOLD }}>
+          우리집 기준
+        </span>
+        <span className="mt-0.5 block text-[15px] font-bold text-ink">
+          {portions}인분 · 어른 {s.adults}
+          {s.kids ? ` · 아이 ${s.kids}` : ''} · 한 번 장볼 때 {manWon(s.tripBudget)}
+        </span>
+        {s.exclude.length > 0 && (
+          <span className="mt-0.5 block text-[12.5px] text-cap">
+            못 먹는 것 {s.exclude.join(', ')}
+          </span>
+        )}
+      </span>
+      <span
+        className="shrink-0 rounded-xl px-3 py-2 text-[13px] font-bold text-white"
+        style={{ background: NAVY }}
+      >
+        바꾸기
+      </span>
+    </button>
+  )
+}
+
+function HouseEditor({
+  initial,
+  note,
+  onSave,
+  onCancel,
+}: {
+  initial: MealSettings
+  note: string
+  onSave: (s: MealSettings) => void
+  onCancel: () => void
+}) {
+  const [s, set] = useState(initial)
+  const [typed, setTyped] = useState('')
+  const patch = (x: Partial<MealSettings>) => set({ ...s, ...x })
+  const toggle = (w: string) =>
+    patch({ exclude: s.exclude.includes(w) ? s.exclude.filter((x) => x !== w) : [...s.exclude, w] })
+  const addTyped = () => {
+    const w = typed.trim()
+    if (w && !s.exclude.includes(w)) patch({ exclude: [...s.exclude, w] })
+    setTyped('')
+  }
+  return (
+    <div
+      className="mb-3 rounded-2xl px-4 py-4"
+      style={{ background: IVORY }}
+      role="group"
+      aria-label="우리집 기준"
+    >
+      <p className="text-[17px] font-extrabold text-ink">우리집 기준</p>
+      <p className="mt-0.5 text-[13px] text-sub">
+        메뉴는 그대로, 재료 양과 장보기 값이 우리집 인분대로 바뀌어요.
+      </p>
+      <StepRow label="어른">
+        <Stepper
+          value={s.adults}
+          min={1}
+          max={6}
+          onChange={(v) => patch({ adults: v })}
+          what="어른"
+        />
+      </StepRow>
+      <StepRow label="아이" hint="아이 1명은 반 인분">
+        <Stepper value={s.kids} min={0} max={4} onChange={(v) => patch({ kids: v })} what="아이" />
+      </StepRow>
+      <StepRow label="한 번 장볼 때">
+        <Stepper
+          value={s.tripBudget}
+          min={10_000}
+          max={300_000}
+          step={5_000}
+          onChange={(v) => patch({ tripBudget: v })}
+          what="장보기 예산"
+        />
+      </StepRow>
+      <div className="border-t border-black/10 pt-3">
+        <p className="text-[15px] font-bold text-ink">못 먹는 재료</p>
+        <p className="text-[12px] text-cap">장보기에서 빼고, 들어간 끼니에 표시해요</p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {[...new Set([...EXCLUDE_CHIPS, ...s.exclude])].map((w) => {
+            const on = s.exclude.includes(w)
+            return (
+              <button
+                key={w}
+                type="button"
+                onClick={() => toggle(w)}
+                aria-pressed={on}
+                className={`flex items-center gap-1 rounded-full border px-3 py-1.5 text-[14px] font-bold ${
+                  on ? 'border-danger bg-red-50 text-danger' : 'border-line bg-white text-sub'
+                }`}
+              >
+                {on && <X size={13} />}
+                {w}
+              </button>
+            )
+          })}
+        </div>
+        <div className="mt-2 flex gap-2">
+          <input
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && addTyped()}
+            placeholder="직접 쓰기 (예: 가지)"
+            aria-label="못 먹는 재료 직접 쓰기"
+            className="h-10 min-w-0 flex-1 rounded-xl border border-line bg-white px-3 text-[14px]"
+          />
+          <button
+            type="button"
+            onClick={addTyped}
+            className="rounded-xl border border-line bg-white px-4 text-[14px] font-bold text-sub"
+          >
+            빼기
+          </button>
+        </div>
+      </div>
+      <div className="mt-4 flex gap-2">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rounded-xl bg-white px-4 py-3 text-[15px] font-bold text-sub"
+        >
+          닫기
+        </button>
+        <button
+          type="button"
+          onClick={() => onSave(s)}
+          className="flex-1 rounded-xl py-3 text-[15px] font-bold text-white"
+          style={{ background: NAVY }}
+        >
+          이 기준으로 보기
+        </button>
+      </div>
+      <p className="mt-2 text-center text-[12px] text-cap">{note}</p>
+    </div>
+  )
+}
+
+function StepRow({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-t border-black/10 py-3 first-of-type:border-t-0">
+      <span>
+        <span className="block text-[15px] font-bold text-ink">{label}</span>
+        {hint && <span className="block text-[12px] text-cap">{hint}</span>}
+      </span>
+      {children}
+    </div>
+  )
+}
+
+function Stepper({
+  value,
+  min,
+  max,
+  step = 1,
+  onChange,
+  what,
+}: {
+  value: number
+  min: number
+  max: number
+  step?: number
+  onChange: (v: number) => void
+  what: string
+}) {
+  const text = step >= 1000 ? manWon(value) : `${value}명`
+  return (
+    <span className="flex shrink-0 items-center gap-2">
+      <button
+        type="button"
+        onClick={() => onChange(Math.max(min, value - step))}
+        aria-label={`${what} 줄이기`}
+        className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink"
+      >
+        <Minus size={16} />
+      </button>
+      <span className="min-w-[58px] text-center text-[16px] font-extrabold text-ink">{text}</span>
+      <button
+        type="button"
+        onClick={() => onChange(Math.min(max, value + step))}
+        aria-label={`${what} 늘리기`}
+        className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink"
+      >
+        <Plus size={16} />
+      </button>
+    </span>
   )
 }
 
@@ -289,6 +581,15 @@ function dishes(d: Day): { main: string; rest: string } {
   return { main, rest: others.join(' · ') }
 }
 
+/** 그 끼니(또는 그날)에 든 못 먹는 재료 */
+const mealOut = (m: Meal, exclude: string[]) =>
+  exclude.length
+    ? excludedIn([m.title, ...(m.ingredients ?? []).map((g) => g.items)].join(' '), exclude)
+    : []
+const dayOut = (d: Day, exclude: string[]) => [
+  ...new Set(d.meals.flatMap((m) => mealOut(m, exclude))),
+]
+
 /**
  * 폰 달력 — 주마다 날짜 한 줄: 날짜·요일 / 메인 반찬(크게) + 국·반찬 / 장보기.
  * 누른 날은 바로 아래에 그날 식단·레시피가 펼쳐진다.
@@ -299,12 +600,14 @@ function WeekList({
   today,
   onPick,
   onShop,
+  house,
 }: {
   days: Day[]
   sel: string
   today: string
   onPick: (d: Day) => void
   onShop: (id: string) => void
+  house: House
 }) {
   // 일요일부터 한 주
   const weeks: Day[][] = []
@@ -323,6 +626,7 @@ function WeekList({
             {w.map((d, j) => {
               const on = d.date === sel
               const { main, rest } = dishes(d)
+              const out = dayOut(d, house.exclude)
               return (
                 <div key={d.date} className={j ? 'border-t border-line' : ''}>
                   <button
@@ -366,6 +670,15 @@ function WeekList({
                           {rest}
                         </span>
                       )}
+                      {out.length > 0 && (
+                        <span
+                          className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11.5px] font-bold ${
+                            on ? 'bg-white text-danger' : 'bg-red-50 text-danger'
+                          }`}
+                        >
+                          {out.join('·')} 들어가요
+                        </span>
+                      )}
                     </span>
                     {d.is_shopping_day && (
                       <span
@@ -382,7 +695,7 @@ function WeekList({
                   </button>
                   {on && (
                     <div className="px-3 pb-4">
-                      <DayDetail day={d} onShop={onShop} />
+                      <DayDetail day={d} onShop={onShop} house={house} />
                     </div>
                   )}
                 </div>
@@ -395,7 +708,15 @@ function WeekList({
   )
 }
 
-function DayDetail({ day, onShop }: { day: Day; onShop: (id: string) => void }) {
+function DayDetail({
+  day,
+  onShop,
+  house,
+}: {
+  day: Day
+  onShop: (id: string) => void
+  house: House
+}) {
   return (
     <div className="mt-5">
       <p className="text-[19px] font-extrabold text-ink">
@@ -415,14 +736,15 @@ function DayDetail({ day, onShop }: { day: Day; onShop: (id: string) => void }) 
       )}
       <div className="mt-3 space-y-3">
         {day.meals.map((m) => (
-          <MealCard key={m.slot} m={m} />
+          <MealCard key={m.slot} m={m} house={house} />
         ))}
       </div>
     </div>
   )
 }
 
-function MealCard({ m }: { m: Meal }) {
+function MealCard({ m, house }: { m: Meal; house: House }) {
+  const out = mealOut(m, house.exclude)
   if (m.is_dining_out)
     return (
       <article className="rounded-2xl bg-bg px-4 py-4">
@@ -442,18 +764,31 @@ function MealCard({ m }: { m: Meal }) {
       </p>
       <p className="mt-1 text-[18px] font-extrabold leading-snug text-ink">{m.title}</p>
       {m.protein_note && <p className="mt-0.5 text-[12px] text-cap">{m.protein_note}</p>}
+      {out.length > 0 && (
+        <p className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-[13.5px] font-bold text-danger">
+          {out.join('·')} 들어간 메뉴예요 — 빼거나 다른 재료로 바꿔 주세요
+        </p>
+      )}
 
       {m.ingredients?.length ? (
         <div className="mt-3 space-y-1.5">
-          <p className="text-[14px] font-extrabold text-ink">재료 (2.5인분)</p>
-          {m.ingredients.map((g) => (
+          <p className="text-[14px] font-extrabold text-ink">
+            재료 ({house.f === 1 ? '2.5인분' : `우리집 ${house.portions}인분`})
+          </p>
+          {m.ingredients.map((g, i) => (
             <p
-              key={g.name}
+              key={`${i}-${g.name}`}
               className="rounded-xl bg-bg px-3 py-2 text-[14px] leading-relaxed text-sub"
             >
-              <b className="text-ink">{g.name}</b> · {g.items}
+              <b className="text-ink">{g.name}</b> · {scaleQty(g.items, house.f)}
             </p>
           ))}
+          {house.f !== 1 && (
+            <p className="text-[12px] text-cap">
+              원고(2.5인분)의 약 {Math.round(house.f * 10) / 10}배예요. 만드는 순서의 물 양도 그만큼
+              늘리거나 줄여요.
+            </p>
+          )}
         </div>
       ) : null}
 
@@ -475,7 +810,7 @@ function MealCard({ m }: { m: Meal }) {
         </div>
       ) : null}
 
-      {m.baby_tip && (
+      {m.baby_tip && house.kids > 0 && (
         <p className="mt-3 rounded-xl bg-[#F2F7FF] px-3 py-2.5 text-[14px] leading-relaxed text-ink">
           👶 <Rich text={m.baby_tip} />
         </p>
@@ -506,14 +841,32 @@ function ShopList({
   shopping,
   id,
   onPick,
+  house,
+  tripBudget,
 }: {
   shopping: Shop[]
   id: string
   onPick: (id: string) => void
+  house: House
+  tripBudget: number
 }) {
   const s = shopping.find((x) => x.id === id) ?? shopping[0]
   const [checked, setChecked] = useChecked('meals:2026-12:shop')
   const toggle = (k: string) => setChecked({ ...checked, [k]: !checked[k] })
+  // 우리집 인분대로 양·값을 바꾸고, 못 먹는 재료는 빼고 합친다
+  const mine = (list: Shop['items']): Line[] =>
+    list.map((it) => ({
+      ...it,
+      qty: scaleQty(it.qty, house.f),
+      price: scalePrice(it.price, house.f),
+      out: excludedIn(it.name, house.exclude).length > 0,
+    }))
+  const items = mine(s.items)
+  const fruits = mine(s.fruits)
+  const sum = (l: Line[]) => l.reduce((a, x) => a + (x.out ? 0 : x.price), 0)
+  const total = sum(items)
+  const fruitTotal = sum(fruits)
+  const left = tripBudget - total
   return (
     <div>
       <div className="grid grid-cols-4 gap-1.5">
@@ -538,7 +891,15 @@ function ShopList({
           {s.id}회차 · {md(s.date)} {s.weekday}요일
         </p>
         <p className="mt-0.5 text-[14px] text-sub">
-          {s.covers} · 장보기 {won(s.total)} + 과일 {won(s.fruitTotal)}
+          {s.covers}
+          {house.f !== 1 && ` · 우리집 ${house.portions}인분`} · 장보기 {won(total)} + 과일{' '}
+          {won(fruitTotal)}
+        </p>
+        <p
+          className={`mt-1.5 text-[14px] font-bold ${left >= 0 ? 'text-[#1C2A47]' : 'text-danger'}`}
+        >
+          한 번 장볼 때 {won(tripBudget)} →{' '}
+          {left >= 0 ? `${won(left)} 남아요` : `${won(-left)} 넘어요`}
         </p>
       </div>
 
@@ -548,16 +909,16 @@ function ShopList({
 
       <Items
         title="장보기"
-        list={s.items}
-        total={s.total}
+        list={items}
+        total={total}
         sid={s.id}
         checked={checked}
         toggle={toggle}
       />
       <Items
         title="제철 과일"
-        list={s.fruits}
-        total={s.fruitTotal}
+        list={fruits}
+        total={fruitTotal}
         sid={`${s.id}f`}
         checked={checked}
         toggle={toggle}
@@ -575,6 +936,9 @@ function ShopList({
   )
 }
 
+/** 장보기 한 줄 — 우리집 양·값, 못 먹는 재료면 out */
+type Line = Shop['items'][number] & { out: boolean }
+
 function Items({
   title,
   list,
@@ -584,7 +948,7 @@ function Items({
   toggle,
 }: {
   title: string
-  list: Shop['items']
+  list: Line[]
   total: number
   sid: string
   checked: Record<string, boolean>
@@ -600,6 +964,18 @@ function Items({
         {list.map((it) => {
           const k = `${sid}:${it.name}`
           const on = !!checked[k]
+          if (it.out)
+            return (
+              <li key={it.name} className="flex items-center gap-2.5 px-3 py-2.5">
+                <span className="rounded-md bg-red-50 px-1.5 py-0.5 text-[12px] font-bold text-danger">
+                  빼요
+                </span>
+                <span className="min-w-0 flex-1 text-cap line-through">
+                  <span className="block text-[15px] font-bold">{it.name}</span>
+                  <span className="block text-[12px]">못 먹는 재료라 합계에서 뺐어요</span>
+                </span>
+              </li>
+            )
           return (
             <li key={it.name} className="flex items-center gap-2.5 px-3 py-2.5">
               <button

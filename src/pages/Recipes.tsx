@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Check, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react'
 import OneTeamCard from '../components/OneTeamCard'
 import SiteFooter from '../components/SiteFooter'
@@ -21,8 +21,6 @@ import {
 } from '../lib/recipes'
 import { fetchRecipePrices, pricesDate, type IngredientPrice } from '../lib/recipePrices'
 import { reelById } from '../lib/reels'
-import { Week, Shop } from './recipes/Week'
-import { Setup } from './recipes/Setup'
 import { Season } from './recipes/Season'
 import { Reel } from './recipes/Reel'
 import { usePlanner } from './recipes/usePlanner'
@@ -98,6 +96,9 @@ const isStrings = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x ==
  * /recipes = 이번 주 집밥(우리집 기준으로 짠 일주일 한 상), /recipes/setup = 우리집 식비 기준,
  * /recipes/shop?t=0 = 장보기 한 번 목록, /recipes/season = 제철 달력, /recipes/reel-1123 = 릴스 편,
  * /recipes/all = 레시피 전체(재료로 고르기), /recipes/cart = 담은 레시피 장보기.
+ *
+ * 2026-12-06 결영: 「이번 주 집밥」 플래너는 없애고 12월 식단 달력(/meals)으로 합쳤다.
+ * /recipes·/recipes/shop → /meals, /recipes/setup → /meals?setup=1 (우리집 기준 열기).
  */
 export default function Recipes() {
   const { slug } = useParams()
@@ -124,12 +125,10 @@ export default function Recipes() {
   return (
     <div className="flex min-h-screen justify-center bg-white break-keep">
       <div className="w-full max-w-app">
-        {!page ? (
-          <Week p={planner} />
+        {!page || page === 'shop' ? (
+          <Navigate to="/meals" replace />
         ) : page === 'setup' ? (
-          <Setup p={planner} />
-        ) : page === 'shop' ? (
-          <Shop p={planner} />
+          <Navigate to="/meals?setup=1" replace />
         ) : page === 'season' ? (
           <Season month={planner.month} />
         ) : reel ? (
@@ -189,7 +188,7 @@ function People({ people, household }: { people: number; household: string }) {
   return (
     <button
       onClick={() => {
-        navigate('/recipes/setup')
+        navigate('/meals?setup=1')
         window.scrollTo(0, 0)
       }}
       className="shrink-0 rounded-full bg-bg px-3 py-1.5 text-right text-[13px] font-bold text-ink"

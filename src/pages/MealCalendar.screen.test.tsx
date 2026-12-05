@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import MealCalendar from './MealCalendar'
+import Recipes from './Recipes'
 import data from '../lib/mealCalendar-2026-12.json'
 
 const open = () =>
@@ -50,5 +51,49 @@ describe('12월 식단 달력 (2026-11-30)', () => {
 
   it('아이 별명은 공개 페이지에 없다', () => {
     expect(JSON.stringify(data)).not.toMatch(/찰떡/)
+  })
+})
+
+describe('우리집 기준으로 바꾸기 (2026-12-06 결영: 이번 주 집밥을 식단 달력으로 합침)', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('어른을 늘리면 장보기 양·값이 우리집 인분대로 바뀌고 예산과 견준다', () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: '우리집 기준 바꾸기' }))
+    fireEvent.click(screen.getByRole('button', { name: '어른 늘리기' }))
+    fireEvent.click(screen.getByRole('button', { name: '이 기준으로 보기' }))
+    expect(screen.getByText(/3.5인분 · 어른 3 · 아이 1/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '🛒 장보기 리스트' }))
+    fireEvent.click(screen.getByRole('button', { name: /^1-1/ }))
+    // 2.5 → 3.5인분 = 1.4배: 앞다리살 350g 8,300원 → 490g 11,600원
+    expect(screen.getByText('490g · 11,600원')).toBeInTheDocument()
+    expect(screen.getByText(/한 번 장볼 때 50,000원 → .*넘어요/)).toBeInTheDocument()
+  })
+
+  it('못 먹는 재료는 장보기에서 빼고, 들어간 끼니에 표시한다 — 달걀은 계란도', () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: '우리집 기준 바꾸기' }))
+    fireEvent.click(screen.getByRole('button', { name: '두부' }))
+    fireEvent.click(screen.getByRole('button', { name: '달걀' }))
+    fireEvent.click(screen.getByRole('button', { name: '이 기준으로 보기' }))
+    const list = screen.getByRole('group', { name: '주별 식단' })
+    expect(within(list).getAllByText(/달걀 들어가요|두부·달걀 들어가요|달걀·두부 들어가요/).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('button', { name: '🛒 장보기 리스트' }))
+    fireEvent.click(screen.getByRole('button', { name: /^1-1/ }))
+    expect(screen.getAllByText('빼요').length).toBeGreaterThan(0)
+    // 1-1 장보기 49,800원에서 두부 1,700원을 뺀 값
+    expect(screen.getByText(/장보기 48,100원/)).toBeInTheDocument()
+  })
+
+  it('예전 「이번 주 집밥」 주소는 식단 달력으로 간다', () => {
+    render(
+      <MemoryRouter initialEntries={['/recipes']}>
+        <Routes>
+          <Route path="/recipes" element={<Recipes />} />
+          <Route path="/meals" element={<MealCalendar />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('button', { name: '우리집 기준 바꾸기' })).toBeInTheDocument()
   })
 })

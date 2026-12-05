@@ -108,12 +108,12 @@ export function Reel({ ep, p }: { ep: ReelEpisode; p: Planner }) {
 
         <button
           onClick={() => {
-            navigate('/recipes')
+            navigate('/meals')
             window.scrollTo(0, 0)
           }}
           className="mt-8 w-full rounded-btn bg-ink py-4 text-[15px] font-bold text-white"
         >
-          우리집 이번 주 집밥 짜 보기
+          12월 식단 달력 보기
         </button>
       </div>
     </>

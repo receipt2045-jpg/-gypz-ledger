@@ -1,23 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  DEFAULT_SETTINGS,
   makeWeekPlan,
   mondayKey,
   packsWithEstimate,
   planStillValid,
   settingsKey,
   swapDay,
-  type MealSettings,
   type WeekPlan,
 } from '../../lib/mealPlan'
 import { fetchRecipePrices, packsOf, type IngredientPrice } from '../../lib/recipePrices'
-import {
-  fetchHouseSettings,
-  loadLocalSettings,
-  pushHouseSettings,
-  saveLocalSettings,
-  useMealLedger,
-} from '../../lib/mealLedger'
+import { useMealSettings } from './useMealSettings'
 
 /** 이번 주 식단 — 이 폰에 기억 (장 보러 가서 다시 열어도 그대로) */
 const PLAN_KEY = 'moabuli.recipes.week'
@@ -47,38 +39,7 @@ function savePlan(p: SavedPlan) {
 }
 
 export function usePlanner() {
-  const ledger = useMealLedger()
-  const [settings, setSettingsState] = useState<MealSettings>(() => loadLocalSettings() ?? DEFAULT_SETTINGS)
-  /** 기준을 한 번이라도 정했나 — 처음 온 사람은 기준 화면 안내를 크게 */
-  const [hasSettings, setHasSettings] = useState(() => loadLocalSettings() !== null)
-  /** 집(남편 폰)과 같이 쓰나 — households.meal_plan 칸이 있을 때 */
-  const [shared, setShared] = useState(false)
-
-  // 로그인한 집이면 집에 저장된 기준을 먼저
-  const hid = ledger.link?.householdId
-  useEffect(() => {
-    if (!hid) return
-    let live = true
-    fetchHouseSettings(hid)
-      .then((s) => {
-        if (!live || !s) return
-        setSettingsState(s)
-        saveLocalSettings(s)
-        setHasSettings(true)
-        setShared(true)
-      })
-      .catch(() => {})
-    return () => {
-      live = false
-    }
-  }, [hid])
-
-  const setSettings = (s: MealSettings) => {
-    setSettingsState(s)
-    saveLocalSettings(s)
-    setHasSettings(true)
-    if (hid) void pushHouseSettings(hid, s).then(setShared)
-  }
+  const { ledger, settings, setSettings, hasSettings, shared } = useMealSettings()
 
   // 재료값 — 표(쿠팡)에 있으면 그 값, 없으면 예상값
   const [rows, setRows] = useState<IngredientPrice[]>([])

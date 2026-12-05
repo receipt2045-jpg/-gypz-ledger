@@ -81,7 +81,7 @@ export function Back({ to, label }: { to: string; label: string }) {
 export function Tabs({ at }: { at: 'week' | 'all' | 'season' }) {
   const navigate = useNavigate()
   const tabs = [
-    ['week', '이번 주 집밥', '/recipes'],
+    ['week', '식단 달력', '/meals'],
     ['all', '레시피', '/recipes/all'],
     ['season', '제철 달력', '/recipes/season'],
   ] as const
