@@ -609,6 +609,16 @@ function WeekList({
   onShop: (id: string) => void
   house: House
 }) {
+  // 누른 날 줄을 화면 맨 위로 (2026-12-06 결영: "그날 거를 누르면 화면을 올려야 되는 불편함")
+  // — 위에 펼쳐 둔 날이 접히면 누른 줄이 화면 위로 밀려 레시피 끝부분만 보였다.
+  const [jump, setJump] = useState<{ date: string } | null>(null)
+  useEffect(() => {
+    if (!jump) return
+    document
+      .getElementById(`day-${jump.date}`)
+      ?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+  }, [jump])
+
   // 일요일부터 한 주
   const weeks: Day[][] = []
   for (const d of days) {
@@ -628,10 +638,18 @@ function WeekList({
               const { main, rest } = dishes(d)
               const out = dayOut(d, house.exclude)
               return (
-                <div key={d.date} className={j ? 'border-t border-line' : ''}>
+                <div
+                  key={d.date}
+                  id={`day-${d.date}`}
+                  // 위에 붙어 있는 자료 나눔 머리(89px)에 가리지 않게
+                  className={`scroll-mt-[100px] ${j ? 'border-t border-line' : ''}`}
+                >
                   <button
                     type="button"
-                    onClick={() => onPick(d)}
+                    onClick={() => {
+                      onPick(d)
+                      setJump({ date: d.date })
+                    }}
                     aria-pressed={on}
                     aria-label={`${md(d.date)} ${d.weekday}요일 ${main}${d.is_shopping_day ? ' 장보는 날' : ''}`}
                     className="flex w-full items-center gap-3 px-3.5 py-3 text-left"

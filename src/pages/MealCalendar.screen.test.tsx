@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import MealCalendar from './MealCalendar'
@@ -36,6 +36,19 @@ describe('12월 식단 달력 (2026-11-30)', () => {
     expect(within(list).getByText('무조개국 · 삼치구이 · 브로콜리무침')).toBeInTheDocument()
     expect(within(list).getByText('만드는 순서')).toBeInTheDocument()
     expect(within(list).getByText('무조개국 · 브로콜리무침')).toBeInTheDocument()
+  })
+
+  it('날짜를 누르면 그 줄을 화면 맨 위로 올린다 — 위에 펼친 날이 접혀도 다시 올릴 필요 없게 (2026-12-06)', () => {
+    const seen: string[] = []
+    const spy = vi.fn(function (this: Element) {
+      seen.push(this.id)
+    })
+    Element.prototype.scrollIntoView = spy
+    open()
+    const list = screen.getByRole('group', { name: '주별 식단' })
+    fireEvent.click(within(list).getByRole('button', { name: /^12\/9 수요일/ }))
+    expect(seen).toEqual(['day-2026-12-09'])
+    expect(spy).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' })
   })
 
   it('장보기 리스트: 품목마다 쿠팡 파트너스 링크와 대가성 문구', () => {
