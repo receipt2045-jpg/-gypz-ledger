@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Minus, Plus, ShoppingCart, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, ChevronUp, Minus, Plus, ShoppingCart, X } from 'lucide-react'
 import ShareArticle, { ShareHero, ShareSection } from '../components/ShareArticle'
 import data from '../lib/mealCalendar-2026-12.json'
 import { EXCLUDE_CHIPS, portionsOf, type MealSettings } from '../lib/mealPlan'
@@ -80,9 +80,16 @@ export default function MealCalendar() {
   )
   const day = days.find((d) => d.date === sel) ?? days[0]
 
+  // 장보기 띠·버튼을 누르면 그 회차 리스트로 가고 탭 자리까지 올린다 (2026-12-07 B안)
+  const [shopJump, setShopJump] = useState(0)
+  useEffect(() => {
+    if (shopJump)
+      document.getElementById('meal-tabs')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+  }, [shopJump])
   const openShop = (id: string) => {
     setShopId(id)
     setTab('shop')
+    setShopJump((n) => n + 1)
   }
   const pick = (d: Day) => {
     setSel(d.date)
@@ -146,6 +153,7 @@ export default function MealCalendar() {
         <HouseBar s={settings} portions={portions} onEdit={() => setEditing(true)} />
       )}
 
+      <div id="meal-tabs" className="scroll-mt-[100px]" />
       <div className="sticky top-0 z-10 -mx-1 mb-1 flex gap-1 rounded-2xl bg-white/95 p-1 backdrop-blur">
         {(
           [
@@ -173,6 +181,7 @@ export default function MealCalendar() {
           <div className="lg:hidden" role="group" aria-label="주별 식단">
             <WeekList
               days={days}
+              shopping={shopping}
               sel={sel}
               today={today}
               onPick={pick}
@@ -189,6 +198,7 @@ export default function MealCalendar() {
         <ShareSection no={1} title="장보기 리스트">
           <ShopList
             shopping={shopping}
+            meals={tripMeals(days, shopId)}
             id={shopId}
             onPick={setShopId}
             house={house}
@@ -590,12 +600,49 @@ const dayOut = (d: Day, exclude: string[]) => [
   ...new Set(d.meals.flatMap((m) => mealOut(m, exclude))),
 ]
 
+/** 우리집 인분대로 양·값을 바꾸고, 못 먹는 재료는 out */
+const lines = (list: Shop['items'], house: House): Line[] =>
+  list.map((it) => ({
+    ...it,
+    qty: scaleQty(it.qty, house.f),
+    price: scalePrice(it.price, house.f),
+    out: excludedIn(it.name, house.exclude).length > 0,
+  }))
+const sumOf = (l: Line[]) => l.reduce((a, x) => a + (x.out ? 0 : x.price), 0)
+
+/** 날짜마다 그날을 덮는 장보기 회차 — 그날 이전 가장 가까운 장보는 날 (없으면 '') */
+function tripIds(days: Day[]): Map<string, string> {
+  const m = new Map<string, string>()
+  let cur = ''
+  for (const d of days) {
+    if (d.is_shopping_day && d.shopping_id) cur = d.shopping_id
+    m.set(d.date, cur)
+  }
+  return m
+}
+
+/** 그 장보기로 만드는 끼니 — "월 돼지간장불고기", "토 점심 김밥" (외식은 뺀다) */
+function tripMeals(days: Day[], id: string): string[] {
+  const of = tripIds(days)
+  return days
+    .filter((d) => of.get(d.date) === id)
+    .flatMap((d) =>
+      d.meals
+        .filter((m) => !m.is_dining_out)
+        .map(
+          (m) =>
+            `${d.weekday}${m.slot === '저녁' ? '' : ` ${m.slot}`} ${m.title.split(' · ')[1] ?? m.title}`,
+        ),
+    )
+}
+
 /**
  * 폰 달력 — 주마다 날짜 한 줄: 날짜·요일 / 메인 반찬(크게) + 국·반찬 / 장보기.
  * 누른 날은 바로 아래에 그날 식단·레시피가 펼쳐진다.
  */
 function WeekList({
   days,
+  shopping,
   sel,
   today,
   onPick,
@@ -603,6 +650,7 @@ function WeekList({
   house,
 }: {
   days: Day[]
+  shopping: Shop[]
   sel: string
   today: string
   onPick: (d: Day) => void
@@ -619,109 +667,162 @@ function WeekList({
       ?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
   }, [jump])
 
-  // 일요일부터 한 주
-  const weeks: Day[][] = []
+  // 2026-12-07 결영 B안: 장보는 날마다 남색 띠, 그 아래에 그 장보기로 만드는 끼니를 한 카드로 묶는다.
+  // 주차는 장보기 회차(1-1·1-2 → 1주차)로 — 목요일 장보기가 일요일까지 덮어서 일요일부터 끊으면 갈라진다.
+  const of = tripIds(days)
+  const groups: { shop?: Shop; days: Day[] }[] = []
   for (const d of days) {
-    if (!weeks.length || d.weekday === '일') weeks.push([])
-    weeks[weeks.length - 1].push(d)
+    const id = of.get(d.date) ?? ''
+    const last = groups[groups.length - 1]
+    if (last && (last.shop?.id ?? '') === id) last.days.push(d)
+    else groups.push({ shop: shopping.find((s) => s.id === id), days: [d] })
+  }
+  const weeks: { no: string; groups: typeof groups }[] = []
+  for (const g of groups) {
+    const no = g.shop ? g.shop.id.split('-')[0] : '0'
+    const last = weeks[weeks.length - 1]
+    if (last && last.no === no) last.groups.push(g)
+    else weeks.push({ no, groups: [g] })
   }
   return (
     <div className="space-y-5">
-      {weeks.map((w, i) => (
-        <div key={w[0].date}>
-          <p className="mb-1.5 px-0.5 text-[13px] font-bold" style={{ color: GOLD }}>
-            {i + 1}주차 · {md(w[0].date)} ~ {md(w[w.length - 1].date)}
-          </p>
-          <div className="overflow-hidden rounded-2xl border border-line">
-            {w.map((d, j) => {
-              const on = d.date === sel
-              const { main, rest } = dishes(d)
-              const out = dayOut(d, house.exclude)
-              return (
-                <div
-                  key={d.date}
-                  id={`day-${d.date}`}
-                  // 위에 붙어 있는 자료 나눔 머리(89px)에 가리지 않게
-                  className={`scroll-mt-[100px] ${j ? 'border-t border-line' : ''}`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onPick(d)
-                      setJump({ date: d.date })
-                    }}
-                    aria-pressed={on}
-                    aria-label={`${md(d.date)} ${d.weekday}요일 ${main}${d.is_shopping_day ? ' 장보는 날' : ''}`}
-                    className="flex w-full items-center gap-3 px-3.5 py-3 text-left"
-                    style={
-                      on
-                        ? { background: NAVY }
-                        : d.is_shopping_day
-                          ? { background: IVORY }
-                          : undefined
-                    }
-                  >
-                    <span className="w-9 shrink-0 text-center">
-                      <span
-                        className={`block text-[19px] font-extrabold leading-none ${
-                          on ? 'text-white' : d.weekday === '일' ? 'text-[#E5484D]' : 'text-ink'
-                        }`}
-                      >
-                        {Number(d.date.slice(8, 10))}
-                      </span>
-                      <span
-                        className={`mt-1 block text-[11.5px] ${on ? 'text-white/70' : 'text-cap'}`}
-                      >
-                        {d.date === today ? '오늘' : d.weekday}
-                      </span>
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span
-                        className={`block text-[16px] font-bold leading-snug ${on ? 'text-white' : 'text-ink'}`}
-                      >
-                        {main}
-                      </span>
-                      {rest && (
-                        <span
-                          className={`mt-0.5 block text-[12.5px] leading-snug ${on ? 'text-white/70' : 'text-cap'}`}
-                        >
-                          {rest}
-                        </span>
-                      )}
-                      {out.length > 0 && (
-                        <span
-                          className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11.5px] font-bold ${
-                            on ? 'bg-white text-danger' : 'bg-red-50 text-danger'
-                          }`}
-                        >
-                          {out.join('·')} 들어가요
-                        </span>
-                      )}
-                    </span>
-                    {d.is_shopping_day && (
-                      <span
-                        className="shrink-0 rounded-full px-2 py-0.5 text-[11.5px] font-bold"
-                        style={
-                          on
-                            ? { background: IVORY, color: NAVY }
-                            : { background: GOLD, color: '#fff' }
-                        }
-                      >
-                        장보기
-                      </span>
-                    )}
-                  </button>
-                  {on && (
-                    <div className="px-3 pb-4">
-                      <DayDetail day={d} onShop={onShop} house={house} />
-                    </div>
+      {weeks.map((w) => {
+        const all = w.groups.flatMap((g) => g.days)
+        return (
+          <div key={all[0].date}>
+            <p className="mb-1.5 px-0.5 text-[13px] font-bold" style={{ color: GOLD }}>
+              {w.no === '0' ? '' : `${w.no}주차 · `}
+              {md(all[0].date)} ~ {md(all[all.length - 1].date)}
+            </p>
+            <div className="space-y-2">
+              {w.groups.map((g) => (
+                <div key={g.days[0].date}>
+                  {g.shop && (
+                    <ShopBand
+                      s={g.shop}
+                      total={sumOf(lines(g.shop.items, house))}
+                      onShop={onShop}
+                    />
                   )}
+                  <div
+                    className={`overflow-hidden rounded-2xl border border-line ${g.shop ? 'mt-1.5' : ''}`}
+                  >
+                    {g.days.map((d, j) => (
+                      <DayRow
+                        key={d.date}
+                        d={d}
+                        first={j === 0}
+                        on={d.date === sel}
+                        today={today}
+                        house={house}
+                        onPick={() => {
+                          onPick(d)
+                          setJump({ date: d.date })
+                        }}
+                        onShop={onShop}
+                      />
+                    ))}
+                  </div>
                 </div>
-              )
-            })}
+              ))}
+            </div>
           </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** 장보는 날 남색 띠 — 누르면 그 회차 장보기 리스트로 */
+function ShopBand({ s, total, onShop }: { s: Shop; total: number; onShop: (id: string) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onShop(s.id)}
+      aria-label={`${md(s.date)} ${s.weekday} 장보기 리스트 보기 · ${s.covers} · ${won(total)}`}
+      className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left text-white"
+      style={{ background: NAVY }}
+    >
+      <ShoppingCart size={20} className="shrink-0" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-bold">
+          {md(s.date)} {s.weekday} 장보기
+        </span>
+        <span className="mt-0.5 block text-[12.5px] text-white/70">
+          {s.covers} · {won(total)}
+        </span>
+      </span>
+      <span className="flex shrink-0 items-center text-[13px] font-bold">
+        리스트 <ChevronRight size={16} />
+      </span>
+    </button>
+  )
+}
+
+/** 폰 목록 날짜 한 줄 — ⌄ 누르면 그날 메뉴가 바로 아래 펼쳐진다 */
+function DayRow({
+  d,
+  first,
+  on,
+  today,
+  house,
+  onPick,
+  onShop,
+}: {
+  d: Day
+  first: boolean
+  on: boolean
+  today: string
+  house: House
+  onPick: () => void
+  onShop: (id: string) => void
+}) {
+  const { main, rest } = dishes(d)
+  const out = dayOut(d, house.exclude)
+  const Chevron = on ? ChevronUp : ChevronDown
+  return (
+    <div
+      id={`day-${d.date}`}
+      // 위에 붙어 있는 자료 나눔 머리(89px)에 가리지 않게
+      className={`scroll-mt-[100px] ${first ? '' : 'border-t border-line'}`}
+    >
+      <button
+        type="button"
+        onClick={onPick}
+        aria-pressed={on}
+        aria-expanded={on}
+        aria-label={`${md(d.date)} ${d.weekday}요일 ${main}${d.is_shopping_day ? ' 장보는 날' : ''}`}
+        className="flex w-full items-center gap-3 px-3.5 py-3 text-left"
+        style={on ? { background: IVORY } : undefined}
+      >
+        <span className="w-9 shrink-0 text-center">
+          <span
+            className={`block text-[19px] font-extrabold leading-none ${
+              d.weekday === '일' ? 'text-[#E5484D]' : 'text-ink'
+            }`}
+          >
+            {Number(d.date.slice(8, 10))}
+          </span>
+          <span className="mt-1 block text-[11.5px] text-cap">
+            {d.date === today ? '오늘' : d.weekday}
+          </span>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[16px] font-bold leading-snug text-ink">{main}</span>
+          {rest && <span className="mt-0.5 block text-[12.5px] leading-snug text-cap">{rest}</span>}
+          {out.length > 0 && (
+            <span className="mt-1 inline-block rounded-full bg-red-50 px-2 py-0.5 text-[11.5px] font-bold text-danger">
+              {out.join('·')} 들어가요
+            </span>
+          )}
+        </span>
+        <Chevron size={20} className="shrink-0 text-cap" aria-hidden />
+      </button>
+      {on && (
+        <div className="px-3 pb-4">
+          <DayDetail day={d} onShop={onShop} house={house} />
         </div>
-      ))}
+      )}
     </div>
   )
 }
@@ -857,12 +958,15 @@ function useChecked(key: string) {
 
 function ShopList({
   shopping,
+  meals,
   id,
   onPick,
   house,
   tripBudget,
 }: {
   shopping: Shop[]
+  /** 이 장보기로 만드는 끼니 */
+  meals: string[]
   id: string
   onPick: (id: string) => void
   house: House
@@ -872,18 +976,10 @@ function ShopList({
   const [checked, setChecked] = useChecked('meals:2026-12:shop')
   const toggle = (k: string) => setChecked({ ...checked, [k]: !checked[k] })
   // 우리집 인분대로 양·값을 바꾸고, 못 먹는 재료는 빼고 합친다
-  const mine = (list: Shop['items']): Line[] =>
-    list.map((it) => ({
-      ...it,
-      qty: scaleQty(it.qty, house.f),
-      price: scalePrice(it.price, house.f),
-      out: excludedIn(it.name, house.exclude).length > 0,
-    }))
-  const items = mine(s.items)
-  const fruits = mine(s.fruits)
-  const sum = (l: Line[]) => l.reduce((a, x) => a + (x.out ? 0 : x.price), 0)
-  const total = sum(items)
-  const fruitTotal = sum(fruits)
+  const items = lines(s.items, house)
+  const fruits = lines(s.fruits, house)
+  const total = sumOf(items)
+  const fruitTotal = sumOf(fruits)
   const left = tripBudget - total
   return (
     <div>
@@ -905,10 +1001,17 @@ function ShopList({
       </div>
 
       <div className="mt-4 rounded-2xl bg-[#F3EEE6] px-4 py-3.5">
-        <p className="text-[18px] font-extrabold text-ink">
-          {s.id}회차 · {md(s.date)} {s.weekday}요일
+        <p className="text-[13px] font-bold" style={{ color: GOLD }}>
+          {s.id}회차 · {md(s.date)} {s.weekday}요일 장보기
         </p>
-        <p className="mt-0.5 text-[14px] text-sub">
+        {/* 다안(2026-12-07): 이 장보기로 무엇을 만드는지 맨 위에 */}
+        <p className="mt-1 text-[16px] font-extrabold leading-snug" style={{ color: NAVY }}>
+          {meals.join(' · ')}
+        </p>
+        <p className="mt-0.5 text-[12.5px] font-bold" style={{ color: GOLD }}>
+          이 장보기로 만드는 {meals.length}끼
+        </p>
+        <p className="mt-2 text-[14px] text-sub">
           {s.covers}
           {house.f !== 1 && ` · 우리집 ${house.portions}인분`} · 장보기 {won(total)} + 과일{' '}
           {won(fruitTotal)}
@@ -948,7 +1051,7 @@ function ShopList({
         </p>
       )}
       <p className="mt-2 text-[12px] text-cap">
-        값은 동네 마트 예상가예요. 「쿠팡에서 보기」는 그 품목의 쿠팡 검색 결과로 가요.
+        값은 동네 마트 예상가예요. 「쿠팡」을 누르면 그 품목의 쿠팡 검색 결과로 가요.
       </p>
     </div>
   )
@@ -1017,9 +1120,10 @@ function Items({
                 href={it.link}
                 target="_blank"
                 rel="noopener noreferrer sponsored"
-                className="shrink-0 rounded-lg bg-brand px-2.5 py-2 text-[12px] font-bold text-white active:bg-brand-dark"
+                aria-label="쿠팡에서 보기"
+                className="shrink-0 rounded-lg border border-line px-2.5 py-1.5 text-[12px] font-bold text-sub active:bg-bg"
               >
-                쿠팡에서 보기
+                쿠팡
               </a>
             </li>
           )

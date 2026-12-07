@@ -51,6 +51,35 @@ describe('12월 식단 달력 (2026-11-30)', () => {
     expect(spy).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' })
   })
 
+  it('폰 목록: 장보는 날마다 남색 띠, 누르면 그 회차 장보기 리스트가 바로 열린다 (2026-12-07 B안)', () => {
+    const seen: string[] = []
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+      seen.push(this.id)
+    })
+    open()
+    const list = within(screen.getByRole('group', { name: '주별 식단' }))
+    expect(list.getAllByRole('button', { name: /장보기 리스트 보기/ })).toHaveLength(8)
+    // 목요일 장보기가 일요일까지 덮는다 — 12/6(일)은 1주차 묶음에
+    expect(list.getByText('1주차 · 11/30 ~ 12/6')).toBeInTheDocument()
+    fireEvent.click(
+      list.getByRole('button', { name: /^12\/3 목 장보기 리스트 보기 · 목·금·토·일 5끼/ }),
+    )
+    expect(screen.getByRole('button', { name: /^1-2/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(seen).toContain('meal-tabs')
+  })
+
+  it('장보기 리스트 맨 위에 이 장보기로 만드는 끼니 (2026-12-07 다안)', () => {
+    open()
+    fireEvent.click(screen.getByRole('button', { name: '🛒 장보기 리스트' }))
+    fireEvent.click(screen.getByRole('button', { name: /^1-2/ }))
+    expect(screen.getByText('이 장보기로 만드는 5끼')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^1-1/ }))
+    expect(screen.getByText('이 장보기로 만드는 3끼')).toBeInTheDocument()
+    expect(screen.getByText(/^월 .+ · 화 .+ · 수 .+$/)).toBeInTheDocument()
+    // 쿠팡 버튼은 작은 글자로, 읽어 주는 이름은 그대로
+    expect(screen.getAllByRole('link', { name: '쿠팡에서 보기' })[0]).toHaveTextContent(/^쿠팡$/)
+  })
+
   it('장보기 리스트: 품목마다 쿠팡 파트너스 링크와 대가성 문구', () => {
     open()
     fireEvent.click(screen.getByRole('button', { name: '🛒 장보기 리스트' }))
@@ -90,7 +119,9 @@ describe('우리집 기준으로 바꾸기 (2026-12-06 결영: 이번 주 집밥
     fireEvent.click(screen.getByRole('button', { name: '달걀' }))
     fireEvent.click(screen.getByRole('button', { name: '이 기준으로 보기' }))
     const list = screen.getByRole('group', { name: '주별 식단' })
-    expect(within(list).getAllByText(/달걀 들어가요|두부·달걀 들어가요|달걀·두부 들어가요/).length).toBeGreaterThan(0)
+    expect(
+      within(list).getAllByText(/달걀 들어가요|두부·달걀 들어가요|달걀·두부 들어가요/).length,
+    ).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: '🛒 장보기 리스트' }))
     fireEvent.click(screen.getByRole('button', { name: /^1-1/ }))
     expect(screen.getAllByText('빼요').length).toBeGreaterThan(0)
