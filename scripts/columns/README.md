@@ -1,7 +1,7 @@
 # 결영이네 칼럼 올리기 (moabuli.com/column/<번호>)
 
 칼럼 목록은 `src/lib/columns.json`, 본문은 `public/columns/<번호>.json`, 카톡 미리보기 그림은
-`public/og/column/<번호>.png`. 화면은 `src/pages/Column.tsx`, 본문 모양(블록)은 `src/lib/columns.ts`의 `ColumnBlock`.
+`public/og/column/<번호>.jpg`, 자료 나눔 목록 표지는 `public/thumbs/column-<번호>.jpg`(2026-12-08~ 사진 + 부크크 명조 제목). 화면은 `src/pages/Column.tsx`, 본문 모양(블록)은 `src/lib/columns.ts`의 `ColumnBlock`.
 
 ## A. 원고를 받아 모아불리에 바로 올리기 (2026-12-02~, 결영: "원고를 주면 너가 대신 올려줘")
 
@@ -20,7 +20,9 @@
    - 인사말·"렛츠고"·해시태그는 뺀다. 원고 문장은 고치지 않는다(맞춤법만, 고치면 결영에게 알린다).
 4. `columns.json`에 한 줄 더하기: `{ id, title, sub(첫 문단 90자), date, board, category, writer, minutes, coverText, source: "moabuli" }`
    - category: 부동산 → 내집마련, 주식·부자 마인드 → 재테크, 절약·부수입 → 짠테크
-5. 미리보기 그림: `node scripts/columns/og-cards.cjs <번호>` (크롬·Pretendard 글꼴이 있는 결영 PC에서)
+5. 썸네일·미리보기 그림: `node scripts/columns/og-cards.cjs <번호>` (크롬과 부크크 명조 글꼴이 있는 결영 PC에서)
+   - 글씨는 coverText 2줄. 핑크로 칠할 단어 하나를 `scripts/columns/thumb-photos.json`의 `keys`에 `"<번호>": "단어"`로 적는다(표지 글씨에 그대로 있는 말)
+   - 사진은 제목 주제로 알아서 고른다. 바꾸려면 같은 파일 `columns`에 `"<번호>": "photo-…"`(Unsplash 무료 사진 주소)
 6. `npx vitest run src/lib/columns.test.ts` → 커밋·푸시 → moabuli.com/column/<번호> 열리는지·카톡 카드 확인 → 결영에게 링크.
 
 ## B. 카페에 올라온 글 옮기기

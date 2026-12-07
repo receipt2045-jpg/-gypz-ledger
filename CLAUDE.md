@@ -11,14 +11,15 @@ Vite + React + TypeScript. `main`에 푸시하면 Cloudflare Pages가 1~2분 안
 2. 원고에서 제목·게시판(부동산·주식·부자 마인드·절약·부수입)·쓴 사람·썸네일 큰 글씨 2줄을 확인한다.
    빠진 게 있으면 물어보고, 썸네일 글씨는 제목에서 뽑아 보여 주고 확인받는다.
 3. 원고 문장은 고치지 않는다(인사말·"렛츠고"·해시태그만 뺀다, 맞춤법을 고쳤으면 알려 준다).
-4. 칼럼 파일만 바꾼다: `public/columns/`, `public/og/column/`, `src/lib/columns.json`. 다른 파일은 건드리지 않는다.
+4. 칼럼 파일만 바꾼다: `public/columns/`, `public/og/column/`, `public/thumbs/`, `src/lib/columns.json`,
+   `scripts/columns/thumb-photos.json`(썸네일 핑크 단어 `keys` 한 줄). 다른 파일은 건드리지 않는다.
 5. 확인: `npx vitest run src/lib/columns.test.ts` 가 통과해야 한다.
 6. 그 파일들만 커밋해서 푸시한다 → 2분 뒤 `https://moabuli.com/column/<번호>` 를 열어 보고 링크를 알려 준다.
    커밋 메시지 예: `칼럼: 세제 개편안 단독 처리, 앞으로 집값 떨어질까? (머니그랩)`
 
 ### 클라우드(☁ 결영이네 - 자동화)에서 올릴 때 (2026-12-04~)
 
-클라우드에는 크롬이 없어 미리보기 그림(`og-cards.cjs`)을 못 만들고, main에 바로 푸시할 수도 없다. 그래서:
+클라우드에는 크롬이 없어 썸네일·미리보기 그림(`og-cards.cjs`)을 못 만들고, main에 바로 푸시할 수도 없다. 그래서:
 
 - 5번 확인은 `COLUMN_OG_LATER=1 npx vitest run src/lib/columns.test.ts` 로 한다(그림 검사만 건너뜀). 그림은 만들지 않는다.
 - 6번은 지금 작업 중인 `claude/...` 브랜치에 푸시한다(main에 푸시하려고 애쓰지 않는다).

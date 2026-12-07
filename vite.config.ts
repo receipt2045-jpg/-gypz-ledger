@@ -136,8 +136,8 @@ for (const c of existsSync(COLUMN_INDEX)
     // 어피티처럼 제목은 글 제목만 — 사이트 이름(결영이네)은 og:site_name 으로 (2026-12-01)
     title: ogText(c.title),
     description: ogText(c.sub),
-    // 칼럼마다 제목·게시판·주제 그림이 들어간 카드 (public/og/column/<id>.png, 2026-12-01 결영: "매 칼럼마다 달랐으면")
-    image: `https://moabuli.com/og/column/${c.id}.png?v=1`,
+    // 칼럼마다 사진 + 부크크 명조 제목 (public/og/column/<id>.jpg, 2026-12-08 결영: 유튜브 썸네일처럼)
+    image: `https://moabuli.com/og/column/${c.id}.jpg?v=2`,
     published: c.date,
   })
 }

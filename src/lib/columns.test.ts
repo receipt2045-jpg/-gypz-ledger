@@ -58,10 +58,15 @@ describe('카페 칼럼 옮기기 (2026-12-01)', () => {
 
 describe('칼럼마다 다른 그림 (2026-12-01 결영: "매 칼럼마다 내용이 달랐으면")', () => {
   // 클라우드(크롬 없음)에서 올릴 땐 COLUMN_OG_LATER=1로 건너뛰고, GitHub(column-publish)이 그림을 만든 뒤 다시 확인한다
-  it.skipIf(process.env.COLUMN_OG_LATER === '1')('링크 미리보기 그림이 칼럼마다 있다', () => {
-    for (const c of COLUMNS)
-      expect(existsSync(join(process.cwd(), 'public/og/column', `${c.id}.png`))).toBe(true)
-  })
+  it.skipIf(process.env.COLUMN_OG_LATER === '1')(
+    '링크 미리보기·목록 썸네일 그림이 칼럼마다 있다 (2026-12-08 사진 썸네일)',
+    () => {
+      for (const c of COLUMNS) {
+        expect(existsSync(join(process.cwd(), 'public/og/column', `${c.id}.jpg`))).toBe(true)
+        expect(existsSync(join(process.cwd(), 'public/thumbs', `column-${c.id}.jpg`))).toBe(true)
+      }
+    },
+  )
   it('표지 없는 칼럼은 제목 주제로 그림이 갈린다', async () => {
     const { columnEmoji } = await import('./columns')
     expect(
