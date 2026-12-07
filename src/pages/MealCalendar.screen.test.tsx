@@ -51,6 +51,20 @@ describe('12월 식단 달력 (2026-11-30)', () => {
     expect(spy).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' })
   })
 
+  it('레시피: 재료 체크, 요리 모드는 한 단계씩 큰 글씨로 (2026-12-07 A+B안)', () => {
+    open()
+    const list = within(screen.getByRole('group', { name: '주별 식단' }))
+    fireEvent.click(list.getAllByRole('button', { name: /요일/ })[2])
+    const first = list.getAllByRole('button', { name: /^요리 시작/ })[0]
+    fireEvent.click(first)
+    const dlg = within(screen.getByRole('dialog'))
+    expect(dlg.getByText(/^1 \/ \d+$/)).toBeInTheDocument()
+    fireEvent.click(dlg.getByRole('button', { name: '다음 단계' }))
+    expect(dlg.getByText(/^2 \/ \d+$/)).toBeInTheDocument()
+    fireEvent.click(dlg.getByRole('button', { name: '요리 모드 닫기' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('폰 목록: 장보는 날마다 남색 띠, 누르면 그 회차 장보기 리스트가 바로 열린다 (2026-12-07 B안)', () => {
     const seen: string[] = []
     Element.prototype.scrollIntoView = vi.fn(function (this: Element) {

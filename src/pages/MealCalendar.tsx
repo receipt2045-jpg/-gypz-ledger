@@ -174,7 +174,7 @@ export default function MealCalendar() {
       {tab === 'cal' ? (
         <ShareSection no={1} title="달력">
           {/* 폰: 7칸 달력은 메뉴가 잘려서 주마다 한 줄씩 (2026-12-02 결영: "가독성 높여줘") */}
-          <div className="lg:hidden" role="group" aria-label="주별 식단">
+          <div className="-mx-2.5 lg:hidden" role="group" aria-label="주별 식단">
             <WeekList
               days={days}
               shopping={shopping}
@@ -840,7 +840,7 @@ function DayRow({
         <Chevron size={20} className="shrink-0 text-cap" aria-hidden />
       </button>
       {on && (
-        <div className="px-3 pb-4">
+        <div className="px-3.5 pb-2">
           <DayDetail day={d} onShop={onShop} house={house} />
         </div>
       )}
@@ -874,7 +874,7 @@ function DayDetail({
           <span className="shrink-0">리스트 →</span>
         </button>
       )}
-      <div className="mt-3 space-y-3">
+      <div className="mt-2 divide-y divide-line">
         {day.meals.map((m) => (
           <MealCard key={m.slot} m={m} house={house} />
         ))}
@@ -883,48 +883,75 @@ function DayDetail({
   )
 }
 
+/**
+ * 끼니 한 개 (2026-12-07 결영 A안: "폰으로 보기에 레시피 가독성이 넘 떨어져") —
+ * 상자를 걷어 글자를 화면 끝까지 쓰고, 순서는 번호+세로 선, 시간은 작게, 본문은 진하게.
+ * 재료는 체크하며 꺼내고, 「요리 시작」(B안)을 누르면 한 단계씩 큰 글씨로 본다.
+ */
 function MealCard({ m, house }: { m: Meal; house: House }) {
   const out = mealOut(m, house.exclude)
+  const [got, setGot] = useState<Record<number, boolean>>({})
+  const [cooking, setCooking] = useState(false)
   if (m.is_dining_out)
     return (
-      <article className="rounded-2xl bg-bg px-4 py-4">
+      <article className="py-4">
         <p className="text-[13px] font-bold text-cap">{m.slot}</p>
         <p className="mt-0.5 text-[17px] font-extrabold text-ink">🍽️ 외식하는 날</p>
-        <p className="mt-1 text-[14px] text-sub">
+        <p className="mt-1 text-[15px] text-sub">
           일요일 저녁은 쉬어 가요. 예산 안에 외식 1끼가 들어 있어요.
         </p>
       </article>
     )
   return (
-    <article className="rounded-2xl border border-line px-4 py-4">
-      <p className="flex items-center gap-2 text-[13px] font-bold text-cap">
+    <article className="py-4">
+      <p className="flex flex-wrap items-center gap-x-1 text-[13px] font-bold text-cap">
         <span>{m.slot}</span>
-        {m.category && <span className="rounded-full bg-bg px-2 py-0.5">{m.category}</span>}
-        {m.protein_g ? <span className="text-brand">단백질 {m.protein_g}g</span> : null}
+        {m.category && <span>· {m.category}</span>}
+        {m.protein_g ? <span className="text-brand">· 단백질 {m.protein_g}g</span> : null}
       </p>
-      <p className="mt-1 text-[18px] font-extrabold leading-snug text-ink">{m.title}</p>
-      {m.protein_note && <p className="mt-0.5 text-[12px] text-cap">{m.protein_note}</p>}
+      <h3 className="mt-0.5 text-[19px] font-extrabold leading-snug text-ink">{m.title}</h3>
+      {m.protein_note && <p className="mt-0.5 text-[12.5px] text-cap">{m.protein_note}</p>}
       {out.length > 0 && (
-        <p className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-[13.5px] font-bold text-danger">
+        <p className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-[14px] font-bold text-danger">
           {out.join('·')} 들어간 메뉴예요 — 빼거나 다른 재료로 바꿔 주세요
         </p>
       )}
 
       {m.ingredients?.length ? (
-        <div className="mt-3 space-y-1.5">
-          <p className="text-[14px] font-extrabold text-ink">
-            재료 ({house.f === 1 ? '2.5인분' : `우리집 ${house.portions}인분`})
+        <div className="mt-4">
+          <p className="text-[16px] font-extrabold text-ink">
+            재료{' '}
+            <span className="text-[12.5px] font-normal text-cap">
+              {house.f === 1 ? '2.5인분' : `우리집 ${house.portions}인분`}
+            </span>
           </p>
-          {m.ingredients.map((g, i) => (
-            <p
-              key={`${i}-${g.name}`}
-              className="rounded-xl bg-bg px-3 py-2 text-[14px] leading-relaxed text-sub"
-            >
-              <b className="text-ink">{g.name}</b> · {scaleQty(g.items, house.f)}
-            </p>
-          ))}
+          <ul className="mt-1">
+            {m.ingredients.map((g, i) => (
+              <li key={`${i}-${g.name}`}>
+                <button
+                  type="button"
+                  onClick={() => setGot({ ...got, [i]: !got[i] })}
+                  aria-pressed={!!got[i]}
+                  className="flex w-full gap-2.5 py-1.5 text-left"
+                >
+                  <span
+                    className={`mt-[3px] flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border-2 text-[12px] font-black ${
+                      got[i] ? 'border-brand bg-brand text-white' : 'border-cap text-transparent'
+                    }`}
+                  >
+                    ✓
+                  </span>
+                  <span
+                    className={`text-[15.5px] leading-relaxed ${got[i] ? 'text-cap line-through' : 'text-ink'}`}
+                  >
+                    <b className="font-bold">{g.name}</b> {scaleQty(g.items, house.f)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
           {house.f !== 1 && (
-            <p className="text-[12px] text-cap">
+            <p className="mt-1 text-[12.5px] text-cap">
               원고(2.5인분)의 약 {Math.round(house.f * 10) / 10}배예요. 만드는 순서의 물 양도 그만큼
               늘리거나 줄여요.
             </p>
@@ -933,29 +960,164 @@ function MealCard({ m, house }: { m: Meal; house: House }) {
       ) : null}
 
       {m.steps?.length ? (
-        <div className="mt-3">
-          <p className="text-[14px] font-extrabold text-ink">만드는 순서</p>
-          <ol className="mt-1.5 space-y-2">
-            {m.steps.map((s) => (
-              <li key={s.order} className="flex gap-2.5 text-[14px] leading-relaxed text-sub">
-                <span className="w-[42px] shrink-0 rounded-lg bg-[#1C2A47] py-0.5 text-center text-[12px] font-bold text-white">
-                  {s.time}
+        <div className="mt-4">
+          <p className="text-[16px] font-extrabold text-ink">만드는 순서</p>
+          <ol className="mt-2">
+            {m.steps.map((s, i) => (
+              <li key={s.order} className="flex gap-3">
+                <span className="flex flex-col items-center">
+                  <span
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-white"
+                    style={{ background: NAVY }}
+                  >
+                    {i + 1}
+                  </span>
+                  {i < m.steps!.length - 1 && <span className="my-1 w-0.5 flex-1 bg-line" />}
                 </span>
-                <span>
-                  <Rich text={s.text} />
+                <span className="min-w-0 flex-1 pb-4">
+                  <span className="block text-[12.5px] font-bold" style={{ color: GOLD }}>
+                    {s.time}
+                  </span>
+                  <span className="block text-[15.5px] leading-relaxed text-ink">
+                    <Rich text={s.text} />
+                  </span>
                 </span>
               </li>
             ))}
           </ol>
+          <button
+            type="button"
+            onClick={() => setCooking(true)}
+            className="w-full rounded-xl py-3.5 text-[16px] font-bold text-white"
+            style={{ background: NAVY }}
+          >
+            요리 시작 · 한 단계씩 크게 보기
+          </button>
         </div>
       ) : null}
 
       {m.baby_tip && house.kids > 0 && (
-        <p className="mt-3 rounded-xl bg-[#F2F7FF] px-3 py-2.5 text-[14px] leading-relaxed text-ink">
+        <p className="mt-3 rounded-xl bg-[#F2F7FF] px-3 py-2.5 text-[15px] leading-relaxed text-ink">
           👶 <Rich text={m.baby_tip} />
         </p>
       )}
+      {cooking && m.steps?.length ? (
+        <CookMode title={m.title} steps={m.steps} onClose={() => setCooking(false)} />
+      ) : null}
     </article>
+  )
+}
+
+/** 첫 문장과 나머지 — "**" 굵게 표시 안에서는 자르지 않는다 */
+function firstSentence(text: string): [string, string] {
+  let bold = false
+  for (let i = 0; i < text.length - 1; i++) {
+    if (text.startsWith('**', i)) {
+      bold = !bold
+      i++
+      continue
+    }
+    if (!bold && text[i] === '.' && text[i + 1] === ' ')
+      return [text.slice(0, i + 1), text.slice(i + 2)]
+  }
+  return [text, '']
+}
+
+/**
+ * 요리 모드 (2026-12-07 결영 B안) — 한 화면에 한 단계, 큰 글씨, 큰 버튼.
+ * 요리하는 동안 화면이 꺼지지 않게 잡아 둔다(되는 폰만).
+ */
+function CookMode({
+  title,
+  steps,
+  onClose,
+}: {
+  title: string
+  steps: NonNullable<Meal['steps']>
+  onClose: () => void
+}) {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    let lock: { release: () => Promise<void> } | undefined
+    const wl = (
+      navigator as Navigator & {
+        wakeLock?: { request: (t: 'screen') => Promise<{ release: () => Promise<void> }> }
+      }
+    ).wakeLock
+    wl?.request('screen')
+      .then((l) => (lock = l))
+      .catch(() => {})
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prev
+      lock?.release().catch(() => {})
+    }
+  }, [])
+  const s = steps[i]
+  const [head, rest] = firstSentence(s.text)
+  const last = i === steps.length - 1
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${title} 요리 모드`}
+      className="fixed inset-0 z-50 flex flex-col bg-white px-5 pb-6 pt-5"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <p className="min-w-0 truncate text-[14px] font-bold text-cap">{title}</p>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="요리 모드 닫기"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-bg text-ink"
+        >
+          <X size={20} />
+        </button>
+      </div>
+      <div className="mt-2 flex items-center gap-3">
+        <div className="h-1.5 flex-1 rounded-full bg-bg">
+          <div
+            className="h-1.5 rounded-full"
+            style={{ width: `${((i + 1) / steps.length) * 100}%`, background: NAVY }}
+          />
+        </div>
+        <span className="text-[13px] font-bold text-cap">
+          {i + 1} / {steps.length}
+        </span>
+      </div>
+      <div className="mt-8 min-h-0 flex-1 overflow-y-auto">
+        <p className="text-[15px] font-bold" style={{ color: GOLD }}>
+          {s.time}째
+        </p>
+        <p className="mt-2 text-[24px] font-extrabold leading-snug text-ink">
+          <Rich text={head} />
+        </p>
+        {rest && (
+          <p className="mt-3 text-[19px] leading-relaxed text-[#333D4B]">
+            <Rich text={rest} />
+          </p>
+        )}
+      </div>
+      <div className="mt-4 flex gap-2">
+        <button
+          type="button"
+          onClick={() => setI(i - 1)}
+          disabled={i === 0}
+          className="flex-1 rounded-2xl border border-line py-4 text-[17px] font-bold text-ink disabled:opacity-40"
+        >
+          이전
+        </button>
+        <button
+          type="button"
+          onClick={() => (last ? onClose() : setI(i + 1))}
+          className="flex-[2] rounded-2xl py-4 text-[17px] font-bold text-white"
+          style={{ background: NAVY }}
+        >
+          {last ? '다 했어요' : '다음 단계'}
+        </button>
+      </div>
+    </div>
   )
 }
 
