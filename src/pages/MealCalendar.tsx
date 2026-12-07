@@ -79,6 +79,8 @@ export default function MealCalendar() {
     () => days.find((d) => d.date === sel)?.shopping_id ?? shopping[0].id,
   )
   const day = days.find((d) => d.date === sel) ?? days[0]
+  // 오늘 날짜 따라 지난 회차는 맨 아래로 (2026-12-07 결영: "최신 정보 위로, 앞으로도 날짜 따라서 옮겨")
+  const shopOrder = byToday(shopping, tripEnds(days), today)
 
   // 장보기 띠·버튼을 누르면 그 회차 리스트로 가고 탭 자리까지 올린다 (2026-12-07 B안)
   const [shopJump, setShopJump] = useState(0)
@@ -109,14 +111,8 @@ export default function MealCalendar() {
         <ShareHero
           kicker="결영이네 · 집밥 식단 달력"
           title={<>🗓️ {meta.title}</>}
-          lead={
-            <>
-              {meta.subtitle}
-              <span className="mt-2 block text-[14px] text-cap">
-                원고 {meta.serving_basis} · 장보기 월·목 8회차
-              </span>
-            </>
-          }
+          lead={meta.subtitle}
+          viewsOnly
         />
       }
       sources={
@@ -197,7 +193,7 @@ export default function MealCalendar() {
       ) : (
         <ShareSection no={1} title="장보기 리스트">
           <ShopList
-            shopping={shopping}
+            shopping={shopOrder}
             meals={tripMeals(days, shopId)}
             id={shopId}
             onPick={setShopId}
@@ -621,6 +617,23 @@ function tripIds(days: Day[]): Map<string, string> {
   return m
 }
 
+/** 회차마다 마지막 날 */
+function tripEnds(days: Day[]): Map<string, string> {
+  const end = new Map<string, string>()
+  for (const [date, id] of tripIds(days)) if (id) end.set(id, date)
+  return end
+}
+
+/** 오늘 날짜 따라 — 다 지난 것(마지막 날 < 오늘)은 맨 아래로, 나머지는 순서 그대로 */
+function byToday<T extends { id: string }>(
+  list: T[],
+  end: Map<string, string>,
+  today: string,
+): T[] {
+  const past = (x: T) => (end.get(x.id) ?? '9999') < today
+  return [...list.filter((x) => !past(x)), ...list.filter(past)]
+}
+
 /** 그 장보기로 만드는 끼니 — "월 돼지간장불고기", "토 점심 김밥" (외식은 뺀다) */
 function tripMeals(days: Day[], id: string): string[] {
   const of = tripIds(days)
@@ -677,22 +690,30 @@ function WeekList({
     if (last && (last.shop?.id ?? '') === id) last.days.push(d)
     else groups.push({ shop: shopping.find((s) => s.id === id), days: [d] })
   }
-  const weeks: { no: string; groups: typeof groups }[] = []
+  const all: { no: string; groups: typeof groups }[] = []
   for (const g of groups) {
     const no = g.shop ? g.shop.id.split('-')[0] : '0'
-    const last = weeks[weeks.length - 1]
+    const last = all[all.length - 1]
     if (last && last.no === no) last.groups.push(g)
-    else weeks.push({ no, groups: [g] })
+    else all.push({ no, groups: [g] })
   }
+  // 이번 주가 맨 위, 다 지난 주는 맨 아래로 — 날짜가 바뀌면 저절로 옮겨진다 (2026-12-07 결영)
+  const lastDay = (w: (typeof all)[number]) => {
+    const ds = w.groups[w.groups.length - 1].days
+    return ds[ds.length - 1].date
+  }
+  const isPast = (w: (typeof all)[number]) => lastDay(w) < today
+  const weeks = [...all.filter((w) => !isPast(w)), ...all.filter(isPast)]
   return (
     <div className="space-y-5">
       {weeks.map((w) => {
-        const all = w.groups.flatMap((g) => g.days)
+        const ds = w.groups.flatMap((g) => g.days)
         return (
-          <div key={all[0].date}>
+          <div key={ds[0].date}>
             <p className="mb-1.5 px-0.5 text-[13px] font-bold" style={{ color: GOLD }}>
               {w.no === '0' ? '' : `${w.no}주차 · `}
-              {md(all[0].date)} ~ {md(all[all.length - 1].date)}
+              {md(ds[0].date)} ~ {md(ds[ds.length - 1].date)}
+              {isPast(w) && <span className="ml-1.5 font-normal text-cap">지난 식단</span>}
             </p>
             <div className="space-y-2">
               {w.groups.map((g) => (

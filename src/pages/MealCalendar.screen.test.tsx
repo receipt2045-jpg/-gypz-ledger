@@ -60,12 +60,38 @@ describe('12월 식단 달력 (2026-11-30)', () => {
     const list = within(screen.getByRole('group', { name: '주별 식단' }))
     expect(list.getAllByRole('button', { name: /장보기 리스트 보기/ })).toHaveLength(8)
     // 목요일 장보기가 일요일까지 덮는다 — 12/6(일)은 1주차 묶음에
-    expect(list.getByText('1주차 · 11/30 ~ 12/6')).toBeInTheDocument()
+    expect(list.getByText(/^1주차 · 11\/30 ~ 12\/6/)).toBeInTheDocument()
     fireEvent.click(
       list.getByRole('button', { name: /^12\/3 목 장보기 리스트 보기 · 목·금·토·일 5끼/ }),
     )
     expect(screen.getByRole('button', { name: /^1-2/ })).toHaveAttribute('aria-pressed', 'true')
     expect(seen).toContain('meal-tabs')
+  })
+
+  it('오늘 날짜 따라 이번 주가 맨 위, 지난 주·지난 회차는 맨 아래로 (2026-12-07 결영)', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-07T03:00:00Z')) // 한국 12/7(월) 낮 12시
+    try {
+      open()
+      const heads = within(screen.getByRole('group', { name: '주별 식단' }))
+        .getAllByText(/^\d주차 · /)
+        .map((el) => el.textContent)
+      expect(heads).toEqual([
+        '2주차 · 12/7 ~ 12/13',
+        '3주차 · 12/14 ~ 12/20',
+        '4주차 · 12/21 ~ 12/27',
+        '1주차 · 11/30 ~ 12/6지난 식단',
+      ])
+      fireEvent.click(screen.getByRole('button', { name: '🛒 장보기 리스트' }))
+      const chips = screen
+        .getAllByRole('button', { name: /^\d-\d/ })
+        .map((b) => b.textContent?.slice(0, 3))
+      expect(chips).toEqual(['2-1', '2-2', '3-1', '3-2', '4-1', '4-2', '1-1', '1-2'])
+      // 오늘(12/7 월) 장보기 회차가 열려 있다
+      expect(screen.getByRole('button', { name: /^2-1/ })).toHaveAttribute('aria-pressed', 'true')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('장보기 리스트 맨 위에 이 장보기로 만드는 끼니 (2026-12-07 다안)', () => {

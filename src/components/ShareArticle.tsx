@@ -85,10 +85,13 @@ export function ShareHero({
   kicker,
   title,
   lead,
+  viewsOnly = false,
 }: {
   kicker: string
   title: ReactNode
   lead: ReactNode
+  /** 연재명·날짜·읽는 시간은 빼고 본 사람만 (2026-12-07 식단 달력: 결영 "이 부분은 지워줘, 몇 명이 봤어요는 냅두고") */
+  viewsOnly?: boolean
 }) {
   const item = shareOfPath(useLocation().pathname)
   const views = useShareViews()
@@ -106,8 +109,9 @@ export function ShareHero({
       </p>
       <div className="mt-4 flex items-center justify-between gap-3 border-b border-line pb-4">
         <p className="min-w-0 text-[13px] leading-relaxed text-cap lg:text-[14px]">
-          {item && <span className="font-bold text-brand">{kicker}</span>}
-          {item && (
+          {item && viewsOnly && seen && `${seen}이 봤어요`}
+          {item && !viewsOnly && <span className="font-bold text-brand">{kicker}</span>}
+          {item && !viewsOnly && (
             <>
               {' · '}
               {shareFullDay(item.date)} · {item.minutes}분{seen && ` · ${seen}이 봤어요`}
