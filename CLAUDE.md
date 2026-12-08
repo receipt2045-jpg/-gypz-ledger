@@ -10,9 +10,10 @@ Vite + React + TypeScript. `main`에 푸시하면 Cloudflare Pages가 1~2분 안
 1. 시작 전에 꼭 최신본을 받는다: `git pull --rebase --autostash` (두 PC에서 같이 쓴다)
 2. 원고에서 제목·게시판(부동산·주식·부자 마인드·절약·부수입)·쓴 사람·썸네일 큰 글씨 2줄을 확인한다.
    빠진 게 있으면 물어보고, 썸네일 글씨는 제목에서 뽑아 보여 주고 확인받는다.
+   목록 썸네일에 들어갈 짧은 한 줄(제목을 되풀이하지 않는 10자 안팎)과 파란 단어도 지어서 같이 확인받는다.
 3. 원고 문장은 고치지 않는다(인사말·"렛츠고"·해시태그만 뺀다, 맞춤법을 고쳤으면 알려 준다).
 4. 칼럼 파일만 바꾼다: `public/columns/`, `public/og/column/`, `public/thumbs/`, `src/lib/columns.json`,
-   `scripts/columns/thumb-photos.json`(썸네일 핑크 단어 `keys` 한 줄). 다른 파일은 건드리지 않는다.
+   `scripts/columns/thumb-photos.json`(썸네일 한 줄 `tags`: `["짧은 한 줄", "파란 단어"]`). 다른 파일은 건드리지 않는다.
 5. 확인: `npx vitest run src/lib/columns.test.ts` 가 통과해야 한다.
 6. 그 파일들만 커밋해서 푸시한다 → 2분 뒤 `https://moabuli.com/column/<번호>` 를 열어 보고 링크를 알려 준다.
    커밋 메시지 예: `칼럼: 세제 개편안 단독 처리, 앞으로 집값 떨어질까? (머니그랩)`

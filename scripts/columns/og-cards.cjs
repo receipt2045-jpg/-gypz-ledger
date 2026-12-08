@@ -1,5 +1,5 @@
-// 썸네일 (2026-12-08 결영: 유튜브 썸네일처럼 "뒤쪽에 사진 + 부크크체 제목은 중간 가운데")
-// 사진 위에 부크크 명조 굵게 — 흰 글씨 · 얇은 검은 테두리 · 바깥에 하얀 빛 번짐.
+// 썸네일 (2026-12-08 결영 확정: 선명한 사진 + 페이퍼로지 ExtraBold 흰 글씨 한 줄 + 가는 검정 외곽선 + 단어 하나 파란색)
+// 처음엔 흐린 사진 + 부크크 명조였는데, 사이트(흰 바탕·고딕·파란색)와 너무 안 어울려서 바꿨다.
 //
 // 만드는 그림
 //   칼럼  public/og/column/<번호>.jpg   — 카톡 링크 미리보기 1200x630
@@ -10,8 +10,8 @@
 //   node scripts/columns/og-cards.cjs              칼럼 전부 + 자료 전부
 //   node scripts/columns/og-cards.cjs 1646,100001  그 칼럼만
 //   node scripts/columns/og-cards.cjs shares       자료만
-// 글꼴: BOOKK_FONT(부크크 명조 Bold ttf 경로), 없으면 scripts/columns/.cache/fonts/BookkMyungjo_Bold.ttf
-//   (부크크 무료 글꼴 https://bookk.co.kr/bookkfont — GitHub column-publish가 받아 둔다)
+// 글씨: thumb-photos.json의 tags(칼럼) · shares(자료). 글꼴은 저장소에 있는 scripts/columns/fonts/Paperlogy-8ExtraBold.woff2
+//   (페이퍼로지 — OFL 무료 글꼴, 저장소에 같이 넣어 써도 된다)
 // 사진: thumb-photos.json — 처음 한 번 Unsplash에서 받아 .cache/photos에 둔다
 const fs = require('fs')
 const path = require('path')
@@ -22,12 +22,13 @@ const S = __dirname
 const REPO = path.resolve(__dirname, '../..')
 const OG = path.join(REPO, 'public/og/column')
 const THUMBS = path.join(REPO, 'public/thumbs')
-const TMP = path.join(S, '.cache/thumb')
+// 임시 파일·크롬 프로필은 저장소 밖에 — 저장소 안에 두면 개발 서버(vite)가 지켜보다 멈춘다
+const TMP = path.join(require('os').tmpdir(), 'moabuli-og-cards')
 const PHOTO_DIR = path.join(S, '.cache/photos')
 for (const d of [OG, THUMBS, TMP, PHOTO_DIR]) fs.mkdirSync(d, { recursive: true })
 
-const FONT = process.env.BOOKK_FONT || path.join(S, '.cache/fonts/BookkMyungjo_Bold.ttf')
-if (!fs.existsSync(FONT)) throw new Error(`부크크 명조 글꼴이 없어요: ${FONT}`)
+const FONT = path.join(S, 'fonts/Paperlogy-8ExtraBold.woff2')
+if (!fs.existsSync(FONT)) throw new Error(`글꼴이 없어요: ${FONT}`)
 const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const CONF = JSON.parse(fs.readFileSync(path.join(S, 'thumb-photos.json'), 'utf8'))
 
@@ -61,14 +62,12 @@ function columnPhotos(cols) {
   return out
 }
 
-/** 표지 큰 글씨가 없으면 제목 앞부분을 두 줄로 */
-function linesOf(c) {
-  if (CONF.lines?.[c.id]) return CONF.lines[c.id]
-  if (c.coverText && c.coverText.length) return c.coverText
-  const main = c.title.replace(/\s*[(（｜|].*$/, '').trim()
-  const words = main.split(/\s+/)
-  const half = Math.ceil(words.length / 2)
-  return words.length > 1 ? [words.slice(0, half).join(' '), words.slice(half).join(' ')] : [main]
+/** 썸네일 글씨 [줄들, 파란 단어] — tags에 없으면 표지 큰 글씨 첫 줄(파란 단어 없이) */
+function tagOf(c) {
+  const t = CONF.tags?.[c.id]
+  if (t) return [[t[0]], t[1]]
+  const first = (c.coverText && c.coverText[0]) || c.title.replace(/\s*[(（｜|].*$/, '').trim()
+  return [[first], null]
 }
 
 async function photoFile(id) {
@@ -88,9 +87,7 @@ const SIZES = {
   card: { w: 600, h: 400, scale: 1.5 },
 }
 
-// 2026-12-08 결영: "빛번짐 없애고, 중요한 키워드 하나는 핑크색으로" — key가 처음 나오는 곳 하나만 핑크
-// 2026-12-08 결영: "핑크가 너무 강렬하니 채도 낮춰, 외곽선 줄이고"
-const PINK = '#EFA0BA'
+const BLUE = '#3d8bff' // 사이트 파란색(#3182F6)보다 살짝 밝게 — 검정 외곽선 위에서 잘 보이게
 function marked(lines, key) {
   const at = key ? lines.findIndex((l) => l.includes(key)) : -1
   return lines.map((l, i) => {
@@ -100,46 +97,35 @@ function marked(lines, key) {
   })
 }
 
-// 2026-12-08 결영 두 번째: "사진·글씨 크기와 위치·분위기가 별로" → 레퍼런스처럼
-// 사진을 따뜻하고 밝게, 둘째 줄이 폭을 꽉 채우게 크게, 첫 줄은 조금 작게
-// 세 번째: "뒷 배경 좀 흐리게, 글자는 가운데 중간정렬" · 네 번째: "외곽선을 좀 키워봐" → "너무 굵어" → "더 얇게" · "자간도 좀 줄여봐"
+// 2026-12-08 결영: A안(선명한 사진·작은 글씨) → "조금 더 두껍게" → 글꼴 9개 중 페이퍼로지 → "분홍 말고 파란색"
+//   → "풍선 효과 빼봐" → "외곽선 줄여서" → 확정
 function html(lines, key, photo, { w, h }) {
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><style>
-@font-face{font-family:BM;src:url("${pathToFileURL(FONT).href}")}
+@font-face{font-family:PL;src:url("${pathToFileURL(FONT).href}")}
 html,body{margin:0}
-body{width:${w}px;height:${h}px;overflow:hidden;position:relative}
-.p{position:absolute;inset:-${Math.round(w * 0.03)}px;background:url("${pathToFileURL(photo).href}") center 30%/cover;
- filter:blur(${(w * 0.006).toFixed(1)}px) brightness(1.05) saturate(1.08) sepia(.14) contrast(.97)}
-.v{position:absolute;inset:0;background:rgba(40,25,15,.16)}
+body{width:${w}px;height:${h}px;overflow:hidden;position:relative;background:#222}
+.p{position:absolute;inset:0;background:url("${pathToFileURL(photo).href}") center 40%/cover;
+ filter:grayscale(.3) sepia(.22) saturate(.85) brightness(.82) contrast(1.04)}
+.v{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(20,14,10,.28),rgba(20,14,10,.12) 70%)}
 .t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
- text-align:center;font-family:BM,serif;color:#fff;line-height:1.08;letter-spacing:-0.07em}
+ text-align:center;font-family:PL,sans-serif;color:#fff;line-height:1.12;letter-spacing:-0.05em}
 .l{white-space:nowrap;paint-order:stroke fill}
-em{font-style:normal;color:${PINK}}
+em{font-style:normal;color:${BLUE}}
 </style></head><body><div class="p"></div><div class="v"></div>
-<div class="t" id="t">${marked(lines, key).map((l) => `<span class="l">${l}</span>`).join('')}</div>
+<div class="t">${marked(lines, key).map((l) => `<span class="l">${l}</span>`).join('')}</div>
 <script>
-document.fonts.load('80px BM').then(() => {
+document.fonts.load('80px PL').then(() => {
   const L = [...document.querySelectorAll('.l')]
-  const W = ${w} * 0.94
-  // 마지막 줄이 주인공 — 크게, 위 줄은 그보다 작게
-  const max = L.map((_, i) => (i === L.length - 1 ? ${h} * 0.26 : ${h} * 0.17))
-  L.forEach((l, i) => {
-    let fs = max[i]
-    const set = () => {
-      l.style.fontSize = fs + 'px'
-      l.style.webkitTextStroke = Math.max(3, fs * 0.085) + 'px #1c1c1c'
-      l.style.filter = 'drop-shadow(0 ' + (fs * 0.04) + 'px ' + (fs * 0.07) + 'px rgba(0,0,0,.4))'
-    }
-    set()
-    while (l.offsetWidth > W && fs > 14) { fs -= 1; set() }
-  })
-  // 위 줄이 마지막 줄보다 커지지 않게
-  const last = parseFloat(L[L.length - 1].style.fontSize)
-  L.slice(0, -1).forEach((l) => {
-    const fs = Math.min(parseFloat(l.style.fontSize), last * 0.8)
+  const W = ${w} * 0.86
+  let fs = ${h} * (L.length > 1 ? 0.16 : 0.19)
+  const set = () => L.forEach((l) => {
     l.style.fontSize = fs + 'px'
-    l.style.webkitTextStroke = Math.max(3, fs * 0.085) + 'px #1c1c1c'
+    l.style.webkitTextStroke = (fs * 0.07) + 'px #111'
+    l.style.filter = 'drop-shadow(0 ' + (fs * 0.07) + 'px ' + (fs * 0.06) + 'px rgba(0,0,0,.45))'
   })
+  set()
+  // 줄들이 같은 크기 — 가장 긴 줄이 폭에 맞을 때까지 줄인다
+  while (Math.max(...L.map((l) => l.offsetWidth)) > W && fs > 14) { fs -= 1; set() }
 })
 </script></body></html>`
 }
@@ -152,7 +138,7 @@ function shoot(file, lines, key, photo, kind) {
     '--headless=new', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files',
     ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
     '--virtual-time-budget=4000', `--force-device-scale-factor=${size.scale}`,
-    `--window-size=${size.w},${size.h}`, `--user-data-dir=${path.join(S, '.cache/chrome-tmp')}`,
+    `--window-size=${size.w},${size.h}`, `--user-data-dir=${path.join(TMP, 'chrome')}`,
     `--screenshot=${file}`, pathToFileURL(f).href,
   ], { stdio: 'ignore' })
   if (!fs.existsSync(file)) throw new Error(`그림을 못 만들었어요: ${file}`)
@@ -167,8 +153,7 @@ async function main() {
     for (const c of cols) {
       if (only && !only.includes(c.id)) continue
       const p = await photoFile(photos[c.id])
-      const lines = linesOf(c)
-      const key = CONF.keys[c.id]
+      const [lines, key] = tagOf(c)
       shoot(path.join(OG, `${c.id}.jpg`), lines, key, p, 'og')
       shoot(path.join(THUMBS, `column-${c.id}.jpg`), lines, key, p, 'card')
       process.stdout.write(c.id + ' ')

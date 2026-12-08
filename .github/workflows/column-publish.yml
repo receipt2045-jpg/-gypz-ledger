@@ -61,11 +61,7 @@ jobs:
       - name: 썸네일·링크 미리보기 그림 만들기 (없는 칼럼만)
         if: steps.scope.outputs.ok == 'true'
         run: |
-          # 2026-12-08~ 사진 + 부크크 명조 제목 썸네일 — 글꼴은 부크크 공식 파일에서 받는다
-          mkdir -p "$RUNNER_TEMP/bk"
-          curl -fsSL -o "$RUNNER_TEMP/bk/bookk.zip" https://file.bookk.co.kr/resources/primaryFiles/fontFile/primaryFile/1740730065948-9526.zip
-          (cd "$RUNNER_TEMP/bk" && unzip -qjo bookk.zip '*BookkMyungjo_Bold.ttf')
-          export BOOKK_FONT="$RUNNER_TEMP/bk/BookkMyungjo_Bold.ttf"
+          # 2026-12-08~ 사진 + 페이퍼로지 한 줄 썸네일 — 글꼴은 저장소(scripts/columns/fonts)에 있다
           export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
           ids=$(node -e "const fs=require('fs');const c=JSON.parse(fs.readFileSync('src/lib/columns.json','utf8'));console.log(c.filter(x=>!fs.existsSync('public/og/column/'+x.id+'.jpg')||!fs.existsSync('public/thumbs/column-'+x.id+'.jpg')).map(x=>x.id).join(','))")
           if [ -n "$ids" ]; then
