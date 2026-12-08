@@ -23,6 +23,7 @@ import {
 } from '../lib/shares'
 import { shareItem, useShareViews, viewsLabel } from '../lib/shareViews'
 import { fetchPosts, POST_KIND_LABEL, postSummary, type Post } from '../lib/posts'
+import { newsOgImage } from '../lib/newsOg'
 import { COLLAB_EMAIL, COLLAB_URL, ONETEAM_URL, adOfDay } from '../lib/shareOffers'
 
 type Views = Record<string, number>
@@ -157,15 +158,12 @@ function HomeView({
                 onClick={() => openShare(navigate, `/news/${p.id}`)}
                 className="flex w-full gap-3 border-b border-line py-3 text-left last:border-b-0 hover:opacity-80 lg:block lg:border-0 lg:py-0"
               >
-                <ShareCover
-                  item={{
-                    slug: p.id,
-                    emoji: p.kind === 'market' ? '📈' : '📰',
-                    category: '재테크',
-                    tint: p.kind === 'market' ? 'bg-blue-50' : 'bg-amber-50',
-                  }}
-                  className="aspect-[4/3] w-[76px] shrink-0 rounded-xl lg:w-full"
-                  art="w-[58%] lg:w-[40%]"
+                {/* 2026-12-08 결영: 표지는 카톡방 미리보기 그림 그대로 (functions/news-og) */}
+                <img
+                  src={newsOgImage(p.id, { title: p.title, body: p.body, post_date: p.postDate })}
+                  alt=""
+                  loading="lazy"
+                  className="aspect-[40/21] w-[112px] shrink-0 rounded-xl bg-white object-cover ring-1 ring-line lg:w-full"
                 />
                 <span className="min-w-0 lg:mt-3 lg:block">
                   <span className="block text-[12.5px] text-cap">
