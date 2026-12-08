@@ -10,7 +10,8 @@ export interface SpeechRecognitionLike {
   interimResults: boolean
   onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
   onend: (() => void) | null
-  onerror: (() => void) | null
+  /** error: 웹 음성 인식과 같은 이름 — 'not-allowed'(마이크 막힘)·'network'·'no-speech' 등 */
+  onerror: ((ev?: { error?: string }) => void) | null
   start: () => void
   stop: () => void
 }
@@ -38,7 +39,10 @@ export class NativeSpeech implements SpeechRecognitionLike {
   private async run() {
     try {
       const perm = await SpeechRecognition.requestPermissions()
-      if (perm.speechRecognition !== 'granted') throw new Error('마이크 권한이 없어요')
+      if (perm.speechRecognition !== 'granted') {
+        this.onerror?.({ error: 'not-allowed' })
+        return
+      }
       const { matches } = await SpeechRecognition.start({
         language: this.lang,
         maxResults: 1,
@@ -51,7 +55,7 @@ export class NativeSpeech implements SpeechRecognitionLike {
       const msg = e instanceof Error ? e.message : String(e)
       if (!QUIET_ENDINGS.test(msg)) {
         console.warn('음성 인식 실패', e)
-        this.onerror?.()
+        this.onerror?.({ error: 'failed' })
       }
     } finally {
       this.onend?.()

@@ -12,6 +12,7 @@ import {
   loadStockList,
   money,
   parseStockLine,
+  splitStockLines,
   positionOf,
   searchStocks,
   stockTag,
@@ -196,7 +197,12 @@ export default function Stocks() {
                 })
               } else if (!has) {
                 // 잔고 화면: 처음 넣는 종목만 '원래 갖고 있던 것'으로. 이미 일지가 있으면 지금가만 바꾼다
-                await api.addEntry({ stockId: s.id, kind: 'holding', qty: it.qty, price: it.price })
+                await api.addEntry({
+                  stockId: s.id,
+                  kind: 'holding',
+                  qty: it.qty,
+                  price: it.price,
+                })
               }
             }
             setMode('none')
@@ -454,7 +460,10 @@ function QuickAdd({
   const [text, setText] = useState('')
   const [owner, setOwner] = useState<StockOwner>(me)
   const [busy, setBusy] = useState(false)
-  const parsed = parseStockLine(text)
+  // 종목을 여럿 적으면 첫 종목만 넣고 나머지는 알려 준다 (예전엔 말없이 사라졌다, 2026-12-08)
+  const lines = splitStockLines(text)
+  const rest = lines.slice(1)
+  const parsed = parseStockLine(lines[0] ?? '')
   const matches = searchStocks(list, parsed.query)
   const custom: StockMatch | null =
     parsed.query.length >= 2 && !matches.some((m) => m.name === parsed.query)
@@ -470,7 +479,11 @@ function QuickAdd({
   const pick = async (m: StockMatch) => {
     setBusy(true)
     try {
-      await onPick(m, owner, { side: parsed.side, qty: parsed.qty, price: parsed.price })
+      await onPick(m, owner, {
+        side: parsed.side,
+        qty: parsed.qty,
+        price: parsed.price,
+      })
     } finally {
       setBusy(false)
     }
@@ -485,6 +498,15 @@ function QuickAdd({
         placeholder="하이닉스 10주 · 애플 3주 180달러"
         className="w-full rounded-btn border border-brand bg-white px-3.5 py-3 text-[15px] text-ink outline-none placeholder:text-cap"
       />
+      {rest.length > 0 && (
+        <p
+          role="status"
+          className="rounded-btn bg-amber-50 px-3 py-2 text-[12.5px] leading-snug text-amber-800"
+        >
+          한 번에 한 종목씩 넣어요. 지금은 <b>{lines[0]}</b>만 넣고, <b>{rest.join(', ')}</b>은
+          저장한 뒤 다시 적어 주세요
+        </p>
+      )}
       {(parsed.qty != null || parsed.price != null) && (
         <p className="px-1 text-[12.5px] text-sub">
           {parsed.side === 'sell' ? '팔았어요' : '샀어요'}

@@ -16,6 +16,14 @@ import { installPush } from './lib/pushNative'
 const fixed = hashFromPath(window.location.pathname, window.location.search, window.location.hash)
 if (fixed) window.history.replaceState(null, '', fixed)
 
+// 아이폰만 maximum-scale=1 — 입력칸을 누를 때 저절로 확대되는 것만 막는다(두 손가락 확대는 아이폰이 그대로 허용).
+// 다른 폰·PC는 확대를 막지 않는다 (사용성 점검 3순위, 2026-12-08)
+if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+  document
+    .querySelector('meta[name="viewport"]')
+    ?.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0')
+}
+
 // 앱(하이브리드)일 때만 뒤로가기·바깥 링크·앱 링크를 처리한다
 installNativeShell()
 // 앱일 때만: 알림 채널·토큰·알림 누르면 그 화면으로 (2026-11-04)

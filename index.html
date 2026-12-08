@@ -2,7 +2,9 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <!-- 화면 확대를 막지 않는다 (사용성 점검 3순위, 2026-12-08). 아이폰만 maximum-scale=1 —
+         입력칸을 누를 때 저절로 확대되는 것만 막고, 두 손가락 확대는 아이폰이 그대로 허용한다 (src/main.tsx) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#F2F4F6" />
     <!-- 카톡에서 열면 바로 크롬·사파리로 (2026-11-27) — 다른 파일을 기다리지 않게 맨 위에서 -->
     <script src="/kakao-out.js"></script>

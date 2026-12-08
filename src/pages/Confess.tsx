@@ -92,6 +92,15 @@ const ICONS: Record<string, typeof Coins> = {
 const QUICK_CHIPS = [1_000, 5_000, 10_000, 50_000]
 
 // ── 인앱 음성인식 지원 판별 ──────────────────────
+/** 음성 인식 오류 → 안내 한 줄. 말이 없었거나 직접 멈춘 건 조용히 (빈 문자열) */
+function micErrorText(error?: string): string {
+  if (error === 'no-speech' || error === 'aborted') return ''
+  if (error === 'not-allowed' || error === 'service-not-allowed' || error === 'audio-capture')
+    return '마이크가 막혀 있어요. 폰 설정(웹은 주소창 왼쪽 자물쇠)에서 마이크를 허용한 뒤 다시 눌러 주세요'
+  if (error === 'network') return '인터넷이 끊겨 음성을 못 알아들었어요. 연결을 확인해 주세요'
+  return '음성을 알아듣지 못했어요. 다시 누르거나 글자로 적어 주세요'
+}
+
 // iOS 홈화면 PWA에선 Web Speech API가 동작하지 않으므로 마이크 버튼을 숨긴다.
 // (그 경우에도 키보드의 딕테이션 키로 같은 경험 가능)
 function speechRecognitionCtor(): (new () => SpeechRecognitionLike) | null {
@@ -167,11 +176,16 @@ export default function Confess() {
   const fileRef = useRef<HTMLInputElement>(null)
   const savingRef = useRef(false)
   const [listening, setListening] = useState(false)
+  // 마이크가 막혔거나 음성 인식이 안 될 때 안내 — 예전엔 버튼이 조용히 꺼지기만 했다 (사용성 점검 3순위, 2026-12-08)
+  const [micError, setMicError] = useState('')
   const recRef = useRef<SpeechRecognitionLike | null>(null)
   const SR = useMemo(speechRecognitionCtor, [])
 
   // 버튼 흐름 (기존)
-  const [sel, setSel] = useState<{ kind: CategoryGroup; category: string } | null>(null)
+  const [sel, setSel] = useState<{
+    kind: CategoryGroup
+    category: string
+  } | null>(null)
   const [amount, setAmount] = useState(0)
   const [note, setNote] = useState('')
 
@@ -316,7 +330,11 @@ export default function Confess() {
     )
 
   const groups: { title: string; kind: CategoryGroup; cats: string[] }[] = [
-    { title: '변동지출', kind: 'variable', cats: sortByFreq(categories.variable) },
+    {
+      title: '변동지출',
+      kind: 'variable',
+      cats: sortByFreq(categories.variable),
+    },
     { title: '고정지출', kind: 'fixed', cats: sortByFreq(categories.fixed) },
     { title: '저축', kind: 'saving', cats: categories.saving },
     { title: '투자', kind: 'investment', cats: categories.investment },
@@ -418,7 +436,11 @@ export default function Confess() {
       b.amount > a.amount ? b : a,
     )
     const reaction = pickReaction(
-      { category: headline.category, kind: headline.kind, amount: headline.amount },
+      {
+        category: headline.category,
+        kind: headline.kind,
+        amount: headline.amount,
+      },
       all,
     )
     // 연속 일수는 '쓴 사람' 기준 — 남편 몫을 적었으면 남편 연속이 이어진다
@@ -433,7 +455,11 @@ export default function Confess() {
     setResult({
       reaction,
       streak,
-      saved: entries.map(({ category, amount, note }) => ({ category, amount, note })),
+      saved: entries.map(({ category, amount, note }) => ({
+        category,
+        amount,
+        note,
+      })),
       reco,
     })
   }
@@ -453,7 +479,12 @@ export default function Confess() {
     setParseMsg(null)
     setSkipped(r.skipped)
     setDrafts(
-      r.entries.map((e, i) => ({ ...e, key: i, origCategory: e.category, origNote: e.note })),
+      r.entries.map((e, i) => ({
+        ...e,
+        key: i,
+        origCategory: e.category,
+        origNote: e.note,
+      })),
     )
   }
 
@@ -549,7 +580,11 @@ export default function Confess() {
       if (text) setDraft((d) => (d.trim() ? `${d.trim()}, ${text}` : text))
     }
     rec.onend = () => setListening(false)
-    rec.onerror = () => setListening(false)
+    rec.onerror = (ev) => {
+      setListening(false)
+      setMicError(micErrorText(ev?.error))
+    }
+    setMicError('')
     setListening(true)
     rec.start()
   }
@@ -644,7 +679,10 @@ export default function Confess() {
           {/* 불리 실행 액션 */}
           {result.reaction.action && (
             <button
-              onClick={() => navigate('/monthly')}
+              // '한도·예산 정해두기'는 예산 세우는 화면으로 — 가계부 탭으로만 가서 정할 곳을 못 찾았다 (사용성 점검 3순위, 2026-12-08)
+              onClick={() =>
+                navigate(/(한도|예산)/.test(result.reaction.action ?? '') ? '/budget' : '/monthly')
+              }
               className="mt-4 flex w-full items-center justify-between gap-2 rounded-card bg-amber-50 px-4 py-3 text-left active:bg-amber-100"
             >
               <span className="text-[14px] font-bold text-amber-700">{result.reaction.action}</span>
@@ -696,7 +734,11 @@ export default function Confess() {
   // ── 줄글: 확인 화면 ────────────────────────
   if (drafts) {
     const expense: { kind: CategoryGroup; label: string; cats: string[] }[] = [
-      { kind: 'variable', label: GROUP_LABEL.variable, cats: categories.variable },
+      {
+        kind: 'variable',
+        label: GROUP_LABEL.variable,
+        cats: categories.variable,
+      },
       { kind: 'fixed', label: GROUP_LABEL.fixed, cats: categories.fixed },
       // 들어온 돈도 고칠 수 있게 (2026-10-27 아동수당·용돈)
       { kind: 'income', label: GROUP_LABEL.income, cats: categories.income },
@@ -843,7 +885,12 @@ export default function Confess() {
     const save = () => {
       if (!sel || amount <= 0) return
       finishSave([
-        { category: sel.category, kind: sel.kind, amount, note: note.trim() || undefined },
+        {
+          category: sel.category,
+          kind: sel.kind,
+          amount,
+          note: note.trim() || undefined,
+        },
       ])
     }
     return (
@@ -882,6 +929,7 @@ export default function Confess() {
               <button
                 key={d}
                 onClick={() => tapDigit(d)}
+                aria-label={d === '⌫' ? '한 글자 지우기' : d}
                 className="flex h-16 items-center justify-center rounded-card bg-card text-[22px] font-bold text-ink shadow-card active:bg-line"
               >
                 {d === '⌫' ? <Delete size={22} /> : d}
@@ -1083,6 +1131,11 @@ export default function Confess() {
         {listening && (
           <p className="text-center text-[13px] font-bold text-red-500">
             듣고 있어요… 말이 끝나면 자동으로 적어요
+          </p>
+        )}
+        {!listening && micError && (
+          <p role="alert" className="px-1 text-[13px] font-bold text-amber-600">
+            {micError}
           </p>
         )}
         {capturing && (

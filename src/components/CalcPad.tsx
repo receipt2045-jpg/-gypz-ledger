@@ -93,7 +93,7 @@ export default function CalcPad({
             <button
               key={k}
               onClick={() => press(k)}
-              aria-label={k === '⌫' ? '지우기' : k}
+              aria-label={k === '⌫' ? '한 글자 지우기' : k}
               className={`flex h-12 items-center justify-center rounded-btn text-[18px] font-semibold active:opacity-70 ${
                 OPS.has(k) ? 'bg-brand/10 text-brand' : 'bg-white text-ink'
               }`}
@@ -105,6 +105,7 @@ export default function CalcPad({
         <div className="mt-2 flex gap-2">
           <button
             onClick={() => setExpr('')}
+            aria-label="전체 지우기"
             className="h-12 w-20 rounded-btn bg-white text-[14px] font-bold text-sub active:bg-line"
           >
             지우기

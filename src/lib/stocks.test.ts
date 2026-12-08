@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   moodReturns,
   parseStockLine,
+  splitStockLines,
   positionOf,
   searchStocks,
   targetProgress,
@@ -60,7 +61,11 @@ describe('보유 계산 — 평균단가법', () => {
 })
 
 describe('지금 금액 · 목표가', () => {
-  const stock = { lastPrice: 250_000, targetPrice: 300_000, stopPrice: 220_000 }
+  const stock = {
+    lastPrice: 250_000,
+    targetPrice: 300_000,
+    stopPrice: 220_000,
+  }
   const pos = positionOf([e({ qty: 10, price: 200_000 })])
 
   it('현재가가 있으면 평가손익, 없으면 들어간 돈만', () => {
@@ -132,5 +137,28 @@ describe('종목 찾기', () => {
     expect(searchStocks(list, '아이온큐')[0].label).toBe('IONQ · 뉴욕증권거래소')
     expect(searchStocks(list, '하이닉스')[0].label).toBe('코스피 · 000660')
     expect(searchStocks(list, 'kodex200')[0].name).toBe('KODEX 200')
+  })
+})
+
+describe('splitStockLines — 한 줄에 여러 종목 (2026-12-08)', () => {
+  it('쉼표로 적은 두 종목을 나눈다', () => {
+    expect(splitStockLines('삼성전자 5주 7만원, 테슬라 2주')).toEqual([
+      '삼성전자 5주 7만원',
+      '테슬라 2주',
+    ])
+  })
+  it('숫자 속 쉼표는 끊지 않는다', () => {
+    expect(splitStockLines('하이닉스 3주 240,000원')).toEqual(['하이닉스 3주 240,000원'])
+  })
+  it('줄바꿈·그리고도 나눈다', () => {
+    expect(splitStockLines('애플 3주\n엔비 2주 그리고 삼전 1주')).toEqual([
+      '애플 3주',
+      '엔비 2주',
+      '삼전 1주',
+    ])
+  })
+  it('종목 하나면 그대로', () => {
+    expect(splitStockLines('KODEX 200 3주')).toEqual(['KODEX 200 3주'])
+    expect(splitStockLines('')).toEqual([])
   })
 })

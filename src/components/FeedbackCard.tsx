@@ -10,6 +10,8 @@ import { sendFeedback } from '../lib/db'
 export default function FeedbackCard({ screen }: { screen?: string }) {
   const [rating, setRating] = useState(0)
   const [message, setMessage] = useState('')
+  // 답장 받을 곳 (선택) — 없으면 운영자가 답할 길이 없었다 (사용성 점검 3순위, 2026-12-08)
+  const [contact, setContact] = useState('')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
   const [error, setError] = useState('')
@@ -20,7 +22,12 @@ export default function FeedbackCard({ screen }: { screen?: string }) {
     setBusy(true)
     setError('')
     try {
-      await sendFeedback({ rating: rating || null, message: text, screen })
+      const reply = contact.trim()
+      await sendFeedback({
+        rating: rating || null,
+        message: reply ? `${text}\n\n[답장 받을 곳] ${reply}` : text,
+        screen,
+      })
       setDone(true)
     } catch {
       setError('보내지 못했어요. 잠시 후 다시 시도해 주세요.')
@@ -35,12 +42,14 @@ export default function FeedbackCard({ screen }: { screen?: string }) {
         <h2 className="text-[15px] font-bold text-ink">의견 고마워요</h2>
         <p className="mt-1.5 text-[13px] leading-relaxed text-sub">
           결영이네가 직접 읽고 다음 업데이트에 반영할게요.
+          {contact.trim() ? ' 남겨 주신 곳으로 답장드릴게요.' : ''}
         </p>
         <button
           onClick={() => {
             setDone(false)
             setRating(0)
             setMessage('')
+            setContact('')
           }}
           className="mt-3 text-[13px] font-semibold text-brand"
         >
@@ -85,6 +94,16 @@ export default function FeedbackCard({ screen }: { screen?: string }) {
         maxLength={500}
         placeholder="예: 정산할 때 카테고리를 더 쉽게 고르고 싶어요"
         className="mt-3 w-full resize-none rounded-btn border border-line bg-white px-3.5 py-3 text-[14px] leading-relaxed text-ink outline-none focus:border-brand placeholder:text-cap"
+      />
+
+      <input
+        type="text"
+        value={contact}
+        onChange={(e) => setContact(e.target.value)}
+        maxLength={100}
+        aria-label="답장 받을 곳 (선택)"
+        placeholder="답장 받을 이메일이나 인스타 아이디 (선택)"
+        className="mt-2 w-full rounded-btn border border-line bg-white px-3.5 py-2.5 text-[14px] text-ink outline-none focus:border-brand placeholder:text-cap"
       />
 
       {error && <p className="mt-1.5 text-[13px] text-danger">{error}</p>}

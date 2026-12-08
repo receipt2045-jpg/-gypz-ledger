@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Pause, Play } from 'lucide-react'
 import { ONETEAM_URL } from './CalcShell'
 
 /**
@@ -94,10 +94,17 @@ export default function OneTeamCard({
     () => fixed ?? VARIANTS[Math.floor(Math.random() * VARIANTS.length)],
   )
   const [i, setI] = useState(0)
+  // 저절로 넘어가는 걸 멈출 수 있게 (사용성 점검 3순위, 2026-12-08) — 움직임 줄이기 설정이면 처음부터 멈춤
+  const [paused, setPaused] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  )
   useEffect(() => {
+    if (paused) return
     const t = setInterval(() => setI((n) => (n + 1) % ONETEAM_PAINS.length), EVERY_MS)
     return () => clearInterval(t)
-  }, [])
+  }, [paused])
   const pain = ONETEAM_PAINS[i]
 
   return (
@@ -113,14 +120,29 @@ export default function OneTeamCard({
         ”
       </span>
 
-      {/* 스토리 막대 — 지난 건 꽉, 지금 건 3초 동안 차오른다 */}
-      <div aria-hidden className="flex gap-1">
-        {ONETEAM_PAINS.map((_, n) => (
-          <span key={n} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/20">
-            {n < i && <span className="block h-full w-full bg-white/80" />}
-            {n === i && <span key={i} className="block h-full animate-story-fill bg-white" />}
-          </span>
-        ))}
+      {/* 스토리 막대 — 지난 건 꽉, 지금 건 3초 동안 차오른다. 오른쪽 버튼으로 멈춤·다시 */}
+      <div className="flex items-center gap-2">
+        <div aria-hidden className="flex flex-1 gap-1">
+          {ONETEAM_PAINS.map((_, n) => (
+            <span key={n} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/20">
+              {n < i && <span className="block h-full w-full bg-white/80" />}
+              {n === i &&
+                (paused ? (
+                  <span className="block h-full w-full bg-white" />
+                ) : (
+                  <span key={i} className="block h-full animate-story-fill bg-white" />
+                ))}
+            </span>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => setPaused((v) => !v)}
+          aria-label={paused ? '고민 문장 다시 넘기기' : '고민 문장 멈추기'}
+          className="relative z-10 -my-2 -mr-2 flex h-8 w-8 shrink-0 items-center justify-center text-white/60 active:text-white"
+        >
+          {paused ? <Play size={14} /> : <Pause size={14} />}
+        </button>
       </div>
 
       {/* 화면 읽기 프로그램엔 넷 다 한 번에 — 3초마다 읽어 주면 시끄럽다 */}

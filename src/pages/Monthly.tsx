@@ -410,7 +410,7 @@ export default function Monthly() {
         }
         right={
           <>
-            <h3 className="px-1 pt-1 text-[13px] font-bold text-sub">자세히 보기</h3>
+            <h3 className="px-1 pt-1 text-[13px] font-bold text-sub">항목마다 눌러서 펼쳐 봐요</h3>
 
             {fold(
               'budget',

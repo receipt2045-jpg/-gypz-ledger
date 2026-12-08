@@ -53,9 +53,17 @@ export default function OccasionSection({
   const [category, setCategory] = useState(OCCASION_CATEGORIES[0])
   const [title, setTitle] = useState('')
   const [amount, setAmount] = useState(0)
+  // 빈 칸이 있으면 눌러도 아무 반응이 없었다 — 무엇을 채워야 하는지 알려 준다 (사용성 점검 3순위, 2026-12-08)
+  const [missing, setMissing] = useState('')
 
   const submit = () => {
-    if (!onAdd || !title.trim() || amount <= 0 || !date) return
+    if (!onAdd) return
+    const need = [!date && '날짜', !title.trim() && '내용', amount <= 0 && '금액'].filter(Boolean)
+    if (need.length) {
+      setMissing(`${need.join('·')}을 넣어 주세요`)
+      return
+    }
+    setMissing('')
     onAdd({ date, category, title: title.trim(), amount })
     setTitle('')
     setAmount(0)
@@ -117,6 +125,11 @@ export default function OccasionSection({
             className="w-full rounded-btn border border-line bg-white px-3 py-2.5 text-[14px] text-ink outline-none focus:border-brand placeholder:text-cap"
           />
           <AmountInput value={amount} onChange={setAmount} placeholder="금액" />
+          {missing && (
+            <p role="alert" className="text-[12.5px] font-medium text-danger">
+              {missing}
+            </p>
+          )}
           <button
             onClick={submit}
             className="h-11 w-full rounded-btn bg-brand text-[15px] font-bold text-white active:bg-brand-dark"

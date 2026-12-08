@@ -136,7 +136,12 @@ export function valuationOf(stock: Pick<Stock, 'lastPrice'>, pos: Position): Val
   }
   const value = pos.qty * stock.lastPrice
   const pnl = value - pos.cost
-  return { value, pnl, rate: pos.cost > 0 ? pnl / pos.cost : null, priced: true }
+  return {
+    value,
+    pnl,
+    rate: pos.cost > 0 ? pnl / pos.cost : null,
+    priced: true,
+  }
 }
 
 /**
@@ -176,7 +181,11 @@ export function moodReturns(
     m.count += 1
     out.set(e.mood, m)
   }
-  return [...out.entries()].map(([mood, m]) => ({ mood, count: m.count, rate: m.gain / m.cost }))
+  return [...out.entries()].map(([mood, m]) => ({
+    mood,
+    count: m.count,
+    rate: m.gain / m.cost,
+  }))
 }
 
 // ── 한 줄 입력: "하이닉스 10주", "애플 3주 180달러", "삼전 5주 팔았어" ──
@@ -189,6 +198,27 @@ export interface ParsedLine {
 }
 
 const KOREAN_UNIT: Record<string, number> = { 천: 1_000, 만: 10_000 }
+
+/**
+ * 한 줄에 종목을 여럿 적었을 때 나눈다 — "삼성전자 5주, 테슬라 2주"의 테슬라가 말없이 사라졌다
+ * (사용성 점검 3순위, 2026-12-08). 쉼표·줄바꿈·'그리고'로 끊고, 'N주'가 있는 조각만 따로 센다.
+ * '240,000원' 같은 숫자 속 쉼표는 끊지 않는다. 종목이 하나면 원문 그대로 한 칸.
+ */
+export function splitStockLines(input: string): string[] {
+  const parts = input
+    .split(/\n|,(?!\d{3})|그리고/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+  const withQty = parts.filter((x) => /\d\s*주/.test(x))
+  if (withQty.length < 2) return input.trim() ? [input.trim()] : []
+  // 'N주' 없는 조각(가격만 따로 적은 것 등)은 앞 종목에 붙인다
+  const out: string[] = []
+  for (const x of parts) {
+    if (/\d\s*주/.test(x) || out.length === 0) out.push(x)
+    else out[out.length - 1] += ` ${x}`
+  }
+  return out
+}
 
 export function parseStockLine(input: string): ParsedLine {
   const side: 'buy' | 'sell' = /(팔았|매도|팔아|팔기|익절|손절)/.test(input) ? 'sell' : 'buy'
