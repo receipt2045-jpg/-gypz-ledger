@@ -57,9 +57,22 @@ export function newsOg(post: NewsOgPost): { title: string; description: string }
  * functions/news-og/[id].ts 가 그림을 내준다. 글을 고치면 끝 번호가 바뀌어 카톡이 새 그림을 받는다.
  */
 export function newsOgImage(id: string, post: NewsOgPost): string {
+  return `https://moabuli.com/news-og/${id}.png?v=${newsVersion(post)}`
+}
+
+/** 글 내용이 바뀌면 달라지는 짧은 번호 */
+export function newsVersion(post: Pick<NewsOgPost, 'title' | 'body'>): string {
   let hash = 0
   for (const ch of `${post.title}\n${post.body}`) hash = (hash * 31 + ch.codePointAt(0)!) >>> 0
-  return `https://moabuli.com/news-og/${id}.png?v=${hash.toString(36)}`
+  return hash.toString(36)
+}
+
+/**
+ * 공유할 글 주소 (2026-12-08 결영: "번호 붙여 줘").
+ * 카톡은 한 번 본 링크의 미리보기를 기억한다 — 글을 고치면 끝 번호가 바뀌어 새 미리보기를 읽는다.
+ */
+export function newsShareUrl(id: string, post: Pick<NewsOgPost, 'title' | 'body'>): string {
+  return `https://moabuli.com/news/${id}?v=${newsVersion(post)}`
 }
 
 const escAttr = (s: string) =>
