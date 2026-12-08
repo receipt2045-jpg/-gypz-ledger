@@ -94,14 +94,17 @@ Deno.serve(async (req) => {
       ? mediaType
       : 'image/jpeg'
 
-    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
-    const { count } = await db
-      .from('stock_capture_log')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-      .gte('created_at', since)
-    if ((count ?? 0) >= DAILY_LIMIT) return json({ error: 'limit' }, 429)
-    await db.from('stock_capture_log').insert({ user_id: user.id })
+    // 세기와 적기를 DB에서 한 번에 — 동시에 여러 번 보내면 한도를 넘던 것 (2026-12-08 보안 점검 16번).
+    // 확인이 안 되면 AI를 부르지 않는다(비용이 나가는 호출)
+    const { data: allowed, error: quotaErr } = await db.rpc('take_capture_quota', {
+      p_user: user.id,
+      p_limit: DAILY_LIMIT,
+    })
+    if (quotaErr) {
+      console.error('[capture] quota', quotaErr)
+      return json({ error: 'failed' }, 500)
+    }
+    if (allowed !== true) return json({ error: 'limit' }, 429)
 
     const client = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') })
     // deno-lint-ignore no-explicit-any

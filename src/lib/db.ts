@@ -1,6 +1,7 @@
 import { applyCategoryChanges, type CategoryChange } from './categoryChanges'
 import { supabase } from './supabase'
 import { forgetPushToken } from './pushNative'
+import { clearQueue } from './syncQueue'
 import type { ChildRecord, GiftReport } from './childMoney'
 import type { PeerRow } from './peerBenchmark'
 import type {
@@ -65,9 +66,28 @@ export async function joinHousehold(code: string): Promise<Membership> {
  * 둘이 쓰는 가계부면 서버가 거부한다.
  */
 export async function switchHousehold(code: string): Promise<void> {
+  // 옮기기 전 가계부 — 옮긴 뒤 그 가계부 사진을 정리하려고. 못 읽어도 옮기기는 그대로
+  let old: string | undefined
+  try {
+    const { data: mine } = await supabase
+      .from('household_members')
+      .select('household_id')
+      .maybeSingle()
+    old = (mine as { household_id?: string } | null)?.household_id
+  } catch {
+    old = undefined
+  }
   const { data, error } = await supabase.rpc('switch_household', { code })
   if (error) throw error
   if (!data?.id) throw new Error('초대 코드를 찾을 수 없어요')
+  // 지운 가계부의 못 보낸 저장이 새 가계부로 가지 않게 (보안 점검 5번, 2026-12-08)
+  clearQueue()
+  // 지운 가계부의 주식 사진도 지운다 — 사진 저장소는 표와 함께 지워지지 않는다 (보안 점검 10번)
+  if (old && old !== data.id) {
+    Promise.resolve()
+      .then(() => supabase.functions.invoke('sweep-photos', { body: { householdId: old } }))
+      .catch((e) => console.warn('[photos] 옛 가계부 사진 정리 실패', e))
+  }
 }
 
 // ── 전체 데이터 로드 ──────────────────────────
@@ -571,6 +591,8 @@ export async function sendFeedback(input: {
 
 /** 로그아웃 — 이 폰으로 그 사람 알림이 더 가지 않게 토큰부터 지운다(웹·플러그인 없는 앱은 아무것도 안 함). 모든 로그아웃은 이걸 쓴다 */
 export async function signOutEverywhere() {
+  // 못 보낸 저장은 이 계정 것 — 다음에 로그인하는 사람 가계부로 보내지 않게 버린다 (보안 점검 5번, 2026-12-08)
+  clearQueue()
   try {
     await forgetPushToken()
   } catch (err) {
@@ -584,6 +606,7 @@ export async function signOutEverywhere() {
  * 2026-11-26 보안 점검: 예전엔 RPC delete_my_account만 불러서 로그인 계정과 계정에 묶인 기록이 남았다.
  */
 export async function deleteMyAccount() {
+  clearQueue()
   const { data, error } = await supabase.functions.invoke('delete-account', { body: {} })
   if (error || !(data as { ok?: boolean } | null)?.ok) throw new Error('잠시 뒤 다시 해 주세요')
 }

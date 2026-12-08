@@ -125,6 +125,14 @@ export const sameStock = (
   a.market === b.market &&
   a.name.replace(/\s+/g, '') === b.name.replace(/\s+/g, '')
 
+/** 사진 파일 지우기 — 실패해도 기록 지우기는 끝난 것으로 둔다 */
+async function removePhotos(paths: string[]) {
+  const list = paths.filter(Boolean)
+  if (!list.length) return
+  const { error } = await supabase.storage.from('stock-photos').remove(list)
+  if (error) console.warn('[stocks] 사진 지우기 실패', error)
+}
+
 export function remoteStocks(householdId: string, memberNo: 1 | 2): StockApi {
   return {
     async load() {
@@ -171,8 +179,15 @@ export function remoteStocks(householdId: string, memberNo: 1 | 2): StockApi {
       if (error) throw error
     },
     async removeStock(id) {
+      // 기록이 표와 함께 지워져도 사진 파일은 남았다 — 먼저 경로를 모아 두고 지운 뒤 사진도 (보안 점검 10번, 2026-12-08)
+      const { data: rows } = await supabase
+        .from('stock_entries')
+        .select('photo_path')
+        .eq('stock_id', id)
+        .not('photo_path', 'is', null)
       const { error } = await supabase.from('stocks').delete().eq('id', id)
       if (error) throw error
+      await removePhotos((rows ?? []).map((r) => r.photo_path as string))
     },
     async addEntry(n) {
       const { data, error } = await supabase
@@ -199,8 +214,15 @@ export function remoteStocks(householdId: string, memberNo: 1 | 2): StockApi {
       return toEntry(data)
     },
     async removeEntry(id) {
+      // 이 기록과 거기 달린 답글의 사진까지 (답글은 표에서 함께 지워진다)
+      const { data: rows } = await supabase
+        .from('stock_entries')
+        .select('photo_path')
+        .or(`id.eq.${id},reply_to.eq.${id}`)
+        .not('photo_path', 'is', null)
       const { error } = await supabase.from('stock_entries').delete().eq('id', id)
       if (error) throw error
+      await removePhotos((rows ?? []).map((r) => r.photo_path as string))
     },
     async uploadPhoto(file) {
       const path = `${householdId}/${genId()}.jpg`

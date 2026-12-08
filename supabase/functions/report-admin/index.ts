@@ -164,7 +164,10 @@ Deno.serve(async (req) => {
       const byHousehold = new Map<string, { income: number; save: number }>();
       for (const row of allLedgers ?? []) {
         const acc = byHousehold.get(row.household_id) ?? { income: 0, save: 0 };
-        for (const it of (row.items ?? []) as { group: string; actual: number }[]) {
+        // 한 집의 이상한 모양 데이터로 전체 계산이 멈추지 않게 (2026-12-08 보안 점검 15번)
+        const items = Array.isArray(row.items) ? row.items : [];
+        for (const it of items as { group: string; actual: number }[]) {
+          if (!it || typeof it !== "object") continue;
           if (it.group === "income") acc.income += Number(it.actual) || 0;
           else if (it.group === "saving" || it.group === "investment") {
             acc.save += Number(it.actual) || 0;

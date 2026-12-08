@@ -13,7 +13,12 @@ import type { CategoryChange } from './categoryChanges'
 // 실패분을 여기 담아뒀다가 연결이 돌아오면 다시 보낸다.
 // (예전엔 고백만 큐가 있었고 정산·자산은 콘솔 로그로 끝나 조용히 사라졌다)
 
-export type PendingOp =
+/**
+ * 어느 가계부에서 실패한 저장인지 (2026-12-08 보안 점검 확인 필요 5번).
+ * 예전엔 이 표시가 없어서, 같은 기기에서 로그아웃하고 다른 계정으로 들어가면
+ * 앞 사람의 못 보낸 기록이 뒷사람 가계부로 보내졌다. 표시가 다르면 보내지 않고 버린다.
+ */
+export type PendingOp = { hid?: string } & (
   | { kind: 'ledger'; key: string; payload: MonthlyLedger }
   | { kind: 'snapshot'; key: string; payload: AssetSnapshot }
   | { kind: 'occasion'; key: string; payload: OccasionEntry }
@@ -25,6 +30,7 @@ export type PendingOp =
   | { kind: 'aliases'; key: string; payload: Record<string, string> }
   | { kind: 'confession'; key: string; payload: Confession }
   | { kind: 'confessionDelete'; key: string; payload: { id: string } }
+)
 
 export const QUEUE_KEY = 'gypz-sync-queue'
 const LEGACY_CONFESS_KEY = 'gypz-confess-queue'
@@ -95,6 +101,17 @@ export function dropQueued(key: string) {
   if (next.length !== list.length) write(next)
 }
 
+/** 로그아웃·탈퇴·초기화·가계부 옮기기 때 못 보낸 저장을 버린다 — 다음 계정·다른 가계부로 새지 않게 */
+export function clearQueue() {
+  try {
+    localStorage.removeItem(QUEUE_KEY)
+    localStorage.removeItem(LEGACY_CONFESS_KEY)
+  } catch {
+    /* 저장소가 막힌 브라우저 — 지울 것도 없다 */
+  }
+  notify()
+}
+
 export function pendingCount(): number {
   return read().length
 }
@@ -129,6 +146,14 @@ export async function flushQueue(
     const op = read()[0]
     if (!op) return 0
     const sent = JSON.stringify(op)
+    // 다른 가계부(앞 계정)에서 실패한 저장은 보내지 않고 버린다.
+    // 표시가 없는 옛 저장(이 기능 전)은 지금 가계부로 — 이제 로그아웃 때 큐를 비우니 같은 사람 것이다
+    if (op.hid && op.hid !== householdId) {
+      const now = read()
+      const i = now.findIndex((o) => JSON.stringify(o) === sent)
+      if (i !== -1) write([...now.slice(0, i), ...now.slice(i + 1)])
+      continue
+    }
     try {
       await send(op, householdId)
     } catch {

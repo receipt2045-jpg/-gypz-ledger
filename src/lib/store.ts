@@ -21,6 +21,7 @@ import { YEAREND_SAVE_KEY } from './yearEndTax'
 import { buildSeed, sampleConfessions } from '../seed'
 import * as db from './db'
 import {
+  clearQueue,
   dropQueued,
   enqueue,
   flushQueue,
@@ -64,7 +65,9 @@ async function sendOp(op: PendingOp, hid: string): Promise<void> {
 function onSaveFailed(op: PendingOp) {
   return (err: unknown) => {
     console.error('[sync] 저장 실패, 재시도 큐에 넣음:', op.kind, err)
-    enqueue(op)
+    // 어느 가계부의 저장인지 같이 적는다 — 다른 계정으로 바뀌면 보내지 않게 (보안 점검 5번, 2026-12-08)
+    const hid = useLedgerStore.getState().householdId
+    enqueue(hid ? { ...op, hid } : op)
     useLedgerStore.setState({ pendingSync: pendingCount() })
   }
 }
@@ -632,6 +635,9 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
     // 고백과 연말정산 입력도 함께 — "초기화해도 남아있어요" 신고의 원인
     set({ ledgers: [], snapshots: [], occasions: [], confessions: [] })
     localStorage.removeItem(YEAREND_SAVE_KEY)
+    // 못 보낸 저장도 버린다 — 남겨 두면 다음에 보내져 지운 기록이 되살아났다 (보안 점검 5번)
+    clearQueue()
+    set({ pendingSync: 0 })
     if (hid) db.clearHouseholdRecords(hid).catch(reportSyncError)
   },
 

@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { isNative } from './native'
 import type { User } from '@supabase/supabase-js'
 
 // ── 유입 채널 기록 ─────────────────────────────
@@ -16,7 +17,9 @@ const ALLOWED = /^[a-z0-9_-]{1,20}$/ // 링크에 붙는 값이라 형식을 좁
  */
 export function captureSource(): void {
   try {
-    const src = new URLSearchParams(window.location.search).get('src')
+    // 앱은 시작 주소에 ?src=app을 더 붙이지 않는다(보안 점검 19번, 2026-12-08) — 앱이면 'app'
+    const src =
+      new URLSearchParams(window.location.search).get('src') ?? (isNative() ? 'app' : null)
     if (!src || !ALLOWED.test(src)) return
     if (!localStorage.getItem(KEY)) localStorage.setItem(KEY, src)
   } catch {

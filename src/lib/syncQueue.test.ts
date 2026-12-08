@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   QUEUE_KEY,
+  clearQueue,
   dropQueued,
   enqueue,
   flushQueue,
@@ -186,6 +187,26 @@ describe('flushQueue — 보내는 사이 바뀐 큐를 덮어쓰지 않는다 (
       if (amt === 100) enqueue(ledger('2026-10', 999))
     })
     expect(amounts).toEqual([100, 999])
+    expect(pendingCount()).toBe(0)
+  })
+})
+
+describe('다른 가계부의 못 보낸 저장은 보내지 않는다 (보안 점검 5번, 2026-12-08)', () => {
+  it('다른 가계부 표시가 붙은 저장은 버리고, 같은 가계부 것만 보낸다', async () => {
+    localStorage.removeItem(QUEUE_KEY)
+    enqueue({ ...ledger('2026-10', 100), hid: 'h-old' })
+    enqueue({ ...ledger('2026-11', 200), hid: 'h1' })
+    const sent: string[] = []
+    const left = await flushQueue('h1', async (op) => {
+      sent.push(op.key)
+    })
+    expect(sent).toEqual(['ledger:2026-11'])
+    expect(left).toBe(0)
+  })
+
+  it('로그아웃 때 큐를 비운다', () => {
+    enqueue({ ...ledger('2026-10', 100), hid: 'h1' })
+    clearQueue()
     expect(pendingCount()).toBe(0)
   })
 })

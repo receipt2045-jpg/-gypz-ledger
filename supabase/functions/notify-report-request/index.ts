@@ -24,15 +24,31 @@ interface ReportRequestRow {
   created_at: string;
 }
 
+/** 비밀값을 시간 차 없이 비교한다(SHA-256 다이제스트를 XOR) — push-dispatch와 같은 방식 */
+async function secretMatches(given: string | null, secret: string): Promise<boolean> {
+  if (!secret || given === null) return false;
+  const enc = new TextEncoder();
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest("SHA-256", enc.encode(given)),
+    crypto.subtle.digest("SHA-256", enc.encode(secret)),
+  ]);
+  const x = new Uint8Array(a);
+  const y = new Uint8Array(b);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
 
   try {
-    // DB 트리거가 보낸 호출인지 확인 — 공유 비밀이 설정돼 있으면 반드시 맞아야 한다
-    const notifySecret = Deno.env.get("NOTIFY_SECRET");
-    if (notifySecret && req.headers.get("x-notify-secret") !== notifySecret) {
+    // DB 트리거가 보낸 호출인지 확인 — 비밀값이 없으면 아무도 못 부른다 (2026-12-08 보안 점검 7번:
+    // 예전엔 비밀값이 비어 있으면 확인을 건너뛰어 누구나 운영자 메일을 보낼 수 있었다)
+    const notifySecret = Deno.env.get("NOTIFY_SECRET") ?? "";
+    if (!(await secretMatches(req.headers.get("x-notify-secret"), notifySecret))) {
       return new Response(JSON.stringify({ error: "forbidden" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -51,8 +67,31 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json().catch(() => ({}));
-    // Database Webhook은 { type, record, old_record } 형태로 보낸다
-    const row = (body.record ?? body) as ReportRequestRow;
+    // Database Webhook은 { type, record, old_record } 형태로 보낸다.
+    // 메일 내용은 보낸 값이 아니라 DB에서 그 신청을 다시 읽어 만든다 (보안 점검 7번)
+    const id = String((body.record ?? body)?.id ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(id)) {
+      return new Response(JSON.stringify({ error: "id" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const dbRes = await fetch(
+      `${Deno.env.get("SUPABASE_URL")}/rest/v1/report_requests?id=eq.${id}&select=id,email,contact,note,created_at`,
+      {
+        headers: {
+          apikey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+          Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}`,
+        },
+      },
+    );
+    const rows = dbRes.ok ? ((await dbRes.json()) as ReportRequestRow[]) : [];
+    const row = rows[0];
+    if (!row) {
+      return new Response(JSON.stringify({ skipped: "not-found" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     const lines = [
       "맞춤 리포트 신청이 들어왔어요.",

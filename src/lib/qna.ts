@@ -105,15 +105,28 @@ type Row = {
   answered: boolean
   hidden: boolean
   created_at: string
-  user_id: string | null
 }
 
-async function myId(): Promise<string | null> {
+/**
+ * 내가 쓴 질문 id들 (2026-12-08 보안 점검 확인 필요 12번).
+ * 예전엔 질문마다 쓴 사람 계정 id(user_id)를 받아 와 '내 글'을 가렸는데, 그 칸이 로그인 안 한
+ * 방문자에게까지 보여 익명 질문의 주인을 알아낼 수 있었다. 이제 서버가 내 것만 골라 준다.
+ */
+async function myQuestionIds(): Promise<Set<string>> {
   const { data } = await supabase.auth.getSession()
-  return data.session?.user.id ?? null
+  if (!data.session) return new Set()
+  try {
+    const { data: ids, error } = await supabase.rpc('my_question_ids')
+    if (error) return new Set()
+    return new Set(
+      ((ids ?? []) as (string | { id: string })[]).map((x) => (typeof x === 'string' ? x : x.id)),
+    )
+  } catch {
+    return new Set()
+  }
 }
 
-const toQuestion = (r: Row, me: string | null): Question => ({
+const toQuestion = (r: Row, mine: Set<string>): Question => ({
   id: r.id,
   category: r.category,
   title: r.title,
@@ -122,28 +135,28 @@ const toQuestion = (r: Row, me: string | null): Question => ({
   answered: r.answered,
   hidden: r.hidden,
   createdAt: r.created_at,
-  mine: !!me && r.user_id === me,
+  mine: mine.has(r.id),
 })
 
 export async function fetchQuestions(category?: QnaCategory): Promise<Question[]> {
   let q = supabase
     .from('questions')
-    .select('id, category, title, body, nickname, answered, hidden, created_at, user_id')
+    .select('id, category, title, body, nickname, answered, hidden, created_at')
     .order('created_at', { ascending: false })
     .limit(100)
   if (category) q = q.eq('category', category)
-  const [{ data, error }, me] = await Promise.all([q, myId()])
+  const [{ data, error }, mine] = await Promise.all([q, myQuestionIds()])
   if (error) throw error
-  return (data as Row[]).map((r) => toQuestion(r, me))
+  return (data as Row[]).map((r) => toQuestion(r, mine))
 }
 
 export async function fetchQuestion(
   id: string,
 ): Promise<{ question: Question; answers: Answer[] } | null> {
-  const [q, a, me] = await Promise.all([
+  const [q, a, mine] = await Promise.all([
     supabase
       .from('questions')
-      .select('id, category, title, body, nickname, answered, hidden, created_at, user_id')
+      .select('id, category, title, body, nickname, answered, hidden, created_at')
       .eq('id', id)
       .maybeSingle(),
     supabase
@@ -151,12 +164,12 @@ export async function fetchQuestion(
       .select('id, author_name, body, created_at')
       .eq('question_id', id)
       .order('created_at'),
-    myId(),
+    myQuestionIds(),
   ])
   if (q.error) throw q.error
   if (!q.data) return null
   return {
-    question: toQuestion(q.data as Row, me),
+    question: toQuestion(q.data as Row, mine),
     answers: (
       (a.data ?? []) as { id: string; author_name: string; body: string; created_at: string }[]
     ).map((r) => ({ id: r.id, authorName: r.author_name, body: r.body, createdAt: r.created_at })),
@@ -339,6 +352,32 @@ export interface ConsultRequest {
   createdAt: string
 }
 
+/**
+ * 상담 신청의 추가 정보는 누구나(비로그인) 넣을 수 있는 칸이라 모양을 믿지 않는다 (보안 점검 13번, 2026-12-08).
+ * 이상한 값 하나로 직원 상담함 화면 전체가 멈췄다 — 글자·숫자·목록으로 고쳐 읽고, 객체가 아니면 없는 것으로.
+ */
+export function safeConsultDetails(v: unknown): ConsultDetails | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null
+  const o = v as Record<string, unknown>
+  const str = (x: unknown) => (typeof x === 'string' ? x : x == null ? '' : String(x)).slice(0, 500)
+  const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : Number(x) || 0)
+  return {
+    level: str(o.level),
+    kinds: Array.isArray(o.kinds) ? o.kinds.map(str) : o.kinds ? [str(o.kinds)] : [],
+    homeNow: str(o.homeNow),
+    homeType: str(o.homeType),
+    cash: num(o.cash),
+    maxBudget: num(o.maxBudget),
+    monthlyIncome: num(o.monthlyIncome),
+    maxInterest: num(o.maxInterest),
+    assets: str(o.assets),
+    kids: str(o.kids),
+    parents: str(o.parents),
+    work: str(o.work),
+    complexes: str(o.complexes),
+  }
+}
+
 export async function fetchConsultRequests(): Promise<ConsultRequest[]> {
   const { data, error } = await supabase
     .from('consult_requests')
@@ -353,7 +392,7 @@ export async function fetchConsultRequests(): Promise<ConsultRequest[]> {
     region: r.region,
     topic: r.topic,
     preferredTime: r.preferred_time,
-    details: r.details ?? null,
+    details: safeConsultDetails(r.details),
     status: r.status,
     createdAt: r.created_at,
   }))
