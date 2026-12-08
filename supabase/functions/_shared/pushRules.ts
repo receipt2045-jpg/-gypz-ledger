@@ -6,6 +6,8 @@
  * 모든 시각은 한국 시간(UTC+9, 서머타임 없음). getHours() 같은 로컬 시간대 함수는 쓰지 않는다.
  */
 
+import { cardData } from './newsCard.ts'
+
 export type PushKind =
   | 'reminder'
   | 'settle'
@@ -38,6 +40,8 @@ export interface TodayPost {
   id: string
   kind: 'news' | 'market'
   title: string
+  /** 본문 — 알림 내용에 한 줄 정리를 넣는다 */
+  body: string
   createdAt: string
 }
 
@@ -186,6 +190,20 @@ export function settleTargetOn(date: string, monthStartDay: number): string | nu
   return shiftYm(date.slice(0, 7), -1)
 }
 
+/**
+ * 오늘의 경제 알림 문구 (2026-12-08 결영: "알림 보낼 때 제목도 자세하게")
+ * 제목: '12월 8일 미국 증시 마감 정리' · 내용: 글의 한 줄 정리(카톡 미리보기 그림의 파란 상자와 같은 문장)
+ */
+export function newsPushText(post: TodayPost, date: string): { title: string; body: string } {
+  const [, m, d] = date.split('-').map(Number)
+  const line = cardData({ title: post.title, body: post.body, post_date: date, kind: post.kind })
+    .boxLines.join(' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const body = line.length > 120 ? `${line.slice(0, 118).replace(/\s+\S*$/, '')}…` : line
+  return { title: `${m}월 ${d}일 ${post.title}`, body: body || post.title }
+}
+
 /** news를 market보다 먼저, 같은 종류면 먼저 올린 글 */
 function pickNews(posts: TodayPost[]): TodayPost | null {
   const sorted = [...posts].sort((a, b) =>
@@ -236,7 +254,7 @@ export function planPushes(input: PushInput): PushPlan {
     }
 
     if (pref.newsOn && news && newsDue) {
-      add({ userId, kind: 'news', refKey: today.date, title: '오늘의 경제', body: news.title, path: `/info/${news.id}` })
+      add({ userId, kind: 'news', refKey: today.date, ...newsPushText(news, today.date), path: `/info/${news.id}` })
     }
 
     if (pref.promoOn && pref.promoConsentAt && promoOk) {

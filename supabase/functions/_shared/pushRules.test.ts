@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  newsPushText,
   addMonthsKst,
   inWindow,
   kstInstant,
@@ -227,19 +228,59 @@ describe('settle / settle_again', () => {
 describe('news', () => {
   const now = at('2026-11-04T08:00:10+09:00')
   const posts = [
-    { id: 'm1', kind: 'market' as const, title: '미국 증시 마감 정리', createdAt: '2026-11-03T22:00:00Z' },
-    { id: 'n2', kind: 'news' as const, title: '오늘 볼 뉴스 둘', createdAt: '2026-11-03T22:40:00Z' },
-    { id: 'n1', kind: 'news' as const, title: '금리 동결, 대출은?', createdAt: '2026-11-03T22:30:00Z' },
+    {
+      id: 'm1',
+      kind: 'market' as const,
+      title: '미국 증시 마감 정리',
+      body: [
+        '🔰 한 줄 정리',
+        '테슬라가 하루 만에 10% 넘게 빠졌어요.',
+        '나스닥은 1.5% 하락 마감했습니다.',
+        '',
+        '💌 오늘의 숫자',
+        '다우 -0.7%',
+      ].join('\n'),
+      createdAt: '2026-11-03T22:00:00Z',
+    },
+    { id: 'n2', kind: 'news' as const, title: '오늘 볼 뉴스 둘', body: '', createdAt: '2026-11-03T22:40:00Z' },
+    {
+      id: 'n1',
+      kind: 'news' as const,
+      title: '오늘의 경제 뉴스',
+      body: [
+        '🔰 오늘 딱 하나만 읽는다면',
+        '부동산 1번 뉴스, 금리 동결로 대출 이자는 그대로예요.',
+        '',
+        '■부동산',
+        '1. 금리 동결',
+      ].join('\n'),
+      createdAt: '2026-11-03T22:30:00Z',
+    },
   ]
-  it('08:00 창에 오늘 글 제목으로 보낸다 (news 먼저, 먼저 올린 글)', () => {
+  // 2026-12-08 결영: "알림 보낼 때 제목도 자세하게" — 날짜 + 글 제목, 내용은 한 줄 정리
+  it('08:00 창에 날짜 + 글 제목, 내용은 한 줄 정리로 보낸다 (news 먼저, 먼저 올린 글)', () => {
     const plan = planPushes(input({ now, prefs: [pref('u1', { reminderOn: false })], todayPosts: posts }))
     expect(plan.sends).toEqual([
-      { userId: 'u1', kind: 'news', refKey: '2026-11-04', title: '오늘의 경제', body: '금리 동결, 대출은?', path: '/info/n1' },
+      {
+        userId: 'u1',
+        kind: 'news',
+        refKey: '2026-11-04',
+        title: '11월 4일 오늘의 경제 뉴스',
+        body: '금리 동결로 대출 이자는 그대로예요.',
+        path: '/info/n1',
+      },
     ])
   })
-  it('news가 없으면 market 글', () => {
+  it('news가 없으면 market 글 — 한 줄 정리 두 줄을 이어서', () => {
     const plan = planPushes(input({ now, todayPosts: [posts[0]] }))
-    expect(plan.sends[0]).toMatchObject({ body: '미국 증시 마감 정리', path: '/info/m1' })
+    expect(plan.sends[0]).toMatchObject({
+      title: '11월 4일 미국 증시 마감 정리',
+      body: '테슬라가 하루 만에 10% 넘게 빠졌어요. 나스닥은 1.5% 하락 마감했습니다.',
+      path: '/info/m1',
+    })
+  })
+  it('한 줄 정리가 없으면 본문 앞, 본문도 없으면 제목', () => {
+    expect(newsPushText(posts[1], '2026-11-04')).toEqual({ title: '11월 4일 오늘 볼 뉴스 둘', body: '오늘 볼 뉴스 둘' })
   })
   it('오늘 글이 없거나, 끈 사람, 07:59엔 안 보낸다', () => {
     expect(kinds(input({ now }))).toEqual([])

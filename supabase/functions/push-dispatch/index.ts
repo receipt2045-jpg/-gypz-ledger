@@ -224,12 +224,12 @@ Deno.serve(async (req) => {
       await fetchAll("posts", (f, to) =>
         db
           .from("posts")
-          .select("id, kind, title, created_at")
+          .select("id, kind, title, body, created_at")
           .eq("post_date", today.date)
           .in("kind", ["news", "market"])
           .order("id")
           .range(f, to))
-    ).map((p) => ({ id: p.id, kind: p.kind, title: p.title, createdAt: p.created_at }));
+    ).map((p) => ({ id: p.id, kind: p.kind, title: p.title, body: p.body ?? "", createdAt: p.created_at }));
 
     // 3) 규칙 → 보내기
     const plan = planPushes({ now, prefs, members, confessedToday, closedLedgers, todayPosts, campaigns, sentLog });
