@@ -41,7 +41,7 @@ export default function Survey() {
       ]}
       hero={
         <ShareHero
-          kicker="결영이네 앱테크"
+          kicker="모아불리 앱테크"
           title={
             <>
               커피값,

@@ -114,7 +114,7 @@ export default function Moraxella() {
       ]}
       hero={
         <ShareHero
-          kicker="결영이네 짠순이 살림"
+          kicker="모아불리 짠순이 살림"
           title={
             <>
               모락셀라균 세탁세제

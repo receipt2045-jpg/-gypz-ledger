@@ -48,7 +48,7 @@ export default function Gold() {
       ]}
       hero={
         <ShareHero
-          kicker="결영이네 금테크 정리"
+          kicker="모아불리 금테크 정리"
           title={
             <>
               금 처음 산다면,

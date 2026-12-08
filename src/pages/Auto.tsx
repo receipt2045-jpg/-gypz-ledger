@@ -21,7 +21,7 @@ export default function Auto() {
       ]}
       hero={
         <ShareHero
-          kicker="결영이네 AI 자동화"
+          kicker="모아불리 AI 자동화"
           title={
             <>
               애 보면서 만든

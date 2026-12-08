@@ -66,7 +66,7 @@ const renderAt = (path: string) =>
   )
 
 describe('로그인 없이 보는 오늘의 경제 (카톡 링크)', () => {
-  it('경제 뉴스 — 기사 하나씩, 그날의 픽은 사진·언론사와 큰 카드 → 결영이네 정리 전체', async () => {
+  it('경제 뉴스 — 기사 하나씩, 그날의 픽은 사진·언론사와 큰 카드 → 모아불리 정리 전체', async () => {
     renderAt('/news')
     expect(await screen.findByText('매물 고갈된 전세 시장')).toBeInTheDocument()
     expect(screen.getByText('뉴스 2건')).toBeInTheDocument()
@@ -74,7 +74,7 @@ describe('로그인 없이 보는 오늘의 경제 (카톡 링크)', () => {
     expect(document.querySelector('img[src*="type=w647"]')).not.toBeNull()
     expect(screen.getByRole('link', { name: '모아불리 시작하기' })).toHaveAttribute('href', '#/')
 
-    fireEvent.click(screen.getByRole('link', { name: /결영이네 정리 전체 보기/ }))
+    fireEvent.click(screen.getByRole('link', { name: /모아불리 정리 전체 보기/ }))
     expect(await screen.findByText(/전세 매물이 말라요/)).toBeInTheDocument()
     // 위 메뉴(2026-11-30)에도 '오늘의 경제'가 있다 — 그것 말고 돌아가기 버튼이 따로 있어야 한다
     expect(

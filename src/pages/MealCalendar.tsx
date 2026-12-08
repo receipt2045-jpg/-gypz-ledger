@@ -109,7 +109,7 @@ export default function MealCalendar() {
       ]}
       hero={
         <ShareHero
-          kicker="결영이네 · 집밥 식단 달력"
+          kicker="모아불리 · 집밥 식단 달력"
           title={<>🗓️ {meta.title}</>}
           lead={meta.subtitle}
           viewsOnly

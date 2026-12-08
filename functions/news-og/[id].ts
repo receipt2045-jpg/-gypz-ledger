@@ -13,7 +13,7 @@ interface Ctx {
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export const onRequestGet = async ({ request, params, waitUntil }: Ctx): Promise<Response> => {
-  const fallback = () => Response.redirect(new URL('/og-news.png?v=2', request.url).toString(), 302)
+  const fallback = () => Response.redirect(new URL('/og-news.png?v=3', request.url).toString(), 302)
   const raw = String(Array.isArray(params.id) ? params.id[0] : (params.id ?? ''))
   const id = raw.replace(/\.png$/i, '')
   if (!ID.test(id)) return fallback()

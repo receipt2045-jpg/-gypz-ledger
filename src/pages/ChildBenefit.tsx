@@ -58,7 +58,7 @@ export default function ChildBenefit() {
       kind="calc"
       hero={
         <ShareHero
-          kicker="결영이네 육아 지원금 정리"
+          kicker="모아불리 육아 지원금 정리"
           title={
             <>
               부모급여·아동수당,

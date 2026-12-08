@@ -95,7 +95,7 @@ export function ArticleHero({
           to={postLink}
           className="flex items-center justify-between border-t border-bg px-4 py-2.5 text-[12.5px] font-bold text-sub"
         >
-          결영이네 정리 전체 보기
+          모아불리 정리 전체 보기
           <ChevronRight size={15} className="text-cap" />
         </Link>
       )}

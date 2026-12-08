@@ -236,7 +236,7 @@ function Pick({
     <>
     <Tabs at="all" />
     <div className="px-4 pb-6 pt-6">
-      <p className="text-[13px] font-bold text-brand">결영이네 집밥 레시피 {RECIPES.length}가지</p>
+      <p className="text-[13px] font-bold text-brand">모아불리 집밥 레시피 {RECIPES.length}가지</p>
       <h1 className="mt-1 text-[26px] font-extrabold leading-snug text-ink">집에 뭐 있어요?</h1>
       <p className="mt-1 text-[15px] text-sub">고르면 그걸로 만드는 레시피만 보여 드려요.</p>
 

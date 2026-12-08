@@ -23,7 +23,7 @@ export default function Coupang() {
       ]}
       hero={
         <ShareHero
-          kicker="결영이네 쿠팡 꿀팁"
+          kicker="모아불리 쿠팡 꿀팁"
           title={
             <>
               쿠팡에서 쓴 돈,

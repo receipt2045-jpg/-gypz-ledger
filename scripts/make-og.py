@@ -102,7 +102,7 @@ def titled_card(title: str, sub: str) -> Image.Image:
     d = ImageDraw.Draw(img)
     size = 300
     f_small, f_big, f_sub = font("Bold", 44), font("Bold", 104), font("Medium", 40)
-    lines = [("결영이네", f_small, BRAND), (title, f_big, INK), (sub, f_sub, CAP)]
+    lines = [("모아불리", f_small, BRAND), (title, f_big, INK), (sub, f_sub, CAP)]
     text_w = max(d.textlength(t, font=f) for t, f, _ in lines)
     gap = 40
     x0 = (W - (size + gap + text_w)) / 2

@@ -36,7 +36,7 @@ export default function Column() {
 
   if (!meta) return <Navigate to="/share?t=칼럼" replace />
 
-  const kicker = meta.writer === '머니그랩' ? '결영이네 머니그랩 칼럼' : '결영이네 칼럼'
+  const kicker = meta.writer === '머니그랩' ? '모아불리 머니그랩 칼럼' : '모아불리 칼럼'
   const parts = body ? split(body.blocks) : { intro: [], sections: [], sum: [] }
   const { sections, sum } = parts
   // 맨 위 한 줄(sub)은 들어가는 말 첫 문단으로 만들었다 — 겹치지 않게 뺀다
@@ -52,7 +52,7 @@ export default function Column() {
           {meta.source === 'moabuli' ? (
             // 2026-12-02부터 원고를 받아 모아불리에 바로 올린 글 — 카페 원문이 없다
             <p>
-              결영이네 칼럼 「{meta.board}」 · {shareFullDay(meta.date)}
+              모아불리 칼럼 「{meta.board}」 · {shareFullDay(meta.date)}
             </p>
           ) : (
             <p>

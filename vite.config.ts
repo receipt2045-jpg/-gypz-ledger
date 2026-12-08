@@ -24,10 +24,10 @@ interface OgPage {
 const OG_PAGES: OgPage[] = [
   {
     dir: 'news',
-    title: '결영이네 오늘의 경제',
+    title: '모아불리 오늘의 경제',
     description: '톡방에 올린 경제 뉴스와 증시 정리를 날짜별로 모아 봐요.',
     // 2026-12-01 자료 나눔과 같은 핑크 카드로 (결영: "썸네일이 좀 아쉽다")
-    image: 'https://moabuli.com/og-news.png?v=2',
+    image: 'https://moabuli.com/og-news.png?v=3',
   },
   {
     // 자료 나눔 목록 — 톡방 공지에 거는 링크 (2026-12-01, 전엔 앱 기본 카드로 떴다)
@@ -39,70 +39,70 @@ const OG_PAGES: OgPage[] = [
   },
   {
     dir: 'column',
-    title: '결영이네 칼럼',
+    title: '모아불리 칼럼',
     description: '부동산·주식·돈 공부 칼럼을 한곳에 모았어요.',
     image: 'https://moabuli.com/og-share.png?v=3',
   },
   {
     dir: 'gold',
-    title: '결영이네 금테크 정리',
+    title: '모아불리 금테크 정리',
     description:
       '금 처음 산다면, 수수료부터 보세요. 100만 원어치 사고팔면 얼마 떼이는지 비교했어요.',
-    image: 'https://moabuli.com/og-gold.png?v=1',
+    image: 'https://moabuli.com/og-gold.png?v=2',
   },
   {
     dir: 'coupang',
-    title: '결영이네 쿠팡 꿀팁',
+    title: '모아불리 쿠팡 꿀팁',
     description: '쿠팡에서 쓴 돈, 돌려받는 3가지. 최저가 알림부터 결제금액 2% 현금까지 정리했어요.',
-    image: 'https://moabuli.com/og-coupang.png?v=1',
+    image: 'https://moabuli.com/og-coupang.png?v=2',
   },
   {
     dir: 'values',
-    title: '결영이네 · 부부 재테크 가치관 체크리스트 50',
+    title: '모아불리 · 부부 재테크 가치관 체크리스트 50',
     description: '아내·남편이 각자 1~5점 매기고, 우리 부부 궁합과 생각이 먼 것부터 확인해 보세요. 소비·저축·통장·부수입·투자·대출까지 50가지.',
-    image: 'https://moabuli.com/og-values.png?v=2',
+    image: 'https://moabuli.com/og-values.png?v=3',
   },
   {
     dir: 'auto',
-    title: '결영이네 · 애 보면서 만든 콘텐츠 자동화 구조',
+    title: '모아불리 · 애 보면서 만든 콘텐츠 자동화 구조',
     description: '새벽에 한 줄 보내고 자면 아침에 릴스 초안이 와 있어요. 결영이네가 육아하면서 실제로 돌리는 구조와 AI 자동화반 신청서.',
-    image: 'https://moabuli.com/og-auto.png?v=1',
+    image: 'https://moabuli.com/og-auto.png?v=2',
   },
   {
     dir: 'survey',
-    title: '결영이네 앱테크 · 커피값, AI 비서가 벌어와요',
+    title: '모아불리 앱테크 · 커피값, AI 비서가 벌어와요',
     description: '기프티콘 주는 설문을 하루 2번 AI가 찾아서 대신 응모해요. 결영이네가 실제로 쓰는 명령어를 그대로 복사해 가세요.',
-    image: 'https://moabuli.com/og-survey.png?v=1',
+    image: 'https://moabuli.com/og-survey.png?v=2',
   },
   {
     dir: 'cofix',
     title: '코픽스 오르면, 우리집 이자는 얼마 더?',
     description: '남은 대출금과 금리만 넣으면 다음 금리변경일부터 한 달에 더 내는 이자를 바로 계산해요.',
-    image: 'https://moabuli.com/og-cofix.png?v=1',
+    image: 'https://moabuli.com/og-cofix.png?v=2',
   },
   {
     dir: 'meals',
-    title: '결영이네 · 12월 한 달 제철 집밥 식단 달력',
+    title: '모아불리 · 12월 한 달 제철 집밥 식단 달력',
     description: '11/30~12/27 4주, 직접 조리 32끼. 날짜를 누르면 그날 식단·레시피, 월·목 장보기 8회차 리스트까지.',
     image: 'https://moabuli.com/og-image.png?v=1',
   },
   {
     dir: 'moraxella',
-    title: '결영이네 · 모락셀라균 세탁세제 6종 비교',
+    title: '모아불리 · 모락셀라균 세탁세제 6종 비교',
     description: '수건 꿉꿉한 냄새의 원인 모락셀라균. 세제 6종을 개당·100ml당 단가와 향료·보존제로 비교했어요.',
-    image: 'https://moabuli.com/og-coupang.png?v=1',
+    image: 'https://moabuli.com/og-coupang.png?v=2',
   },
   {
     dir: 'toothpaste',
-    title: '결영이네 · 무불소 아기치약 10종 비교',
+    title: '모아불리 · 무불소 아기치약 10종 비교',
     description: '어린이집에 보낼 치약 10종을 성분·뚜껑·10g당 가격으로 비교했어요. 어린이집 양치 파우치 3종과 비교표 PDF까지.',
-    image: 'https://moabuli.com/og-toothpaste.png?v=1',
+    image: 'https://moabuli.com/og-toothpaste.png?v=2',
   },
   {
     dir: 'recipes',
-    title: '결영이네 집밥 · 3살 아기 집 일주일 10만원 식단',
+    title: '모아불리 집밥 · 3살 아기 집 일주일 10만원 식단',
     description: '우리집 식비 기준만 정하면 메인·서브·국 한 상과 3일 장보기 목록을 짜 드려요. 아기 식판·제철 달력까지.',
-    image: 'https://moabuli.com/og-recipes.png?v=2',
+    image: 'https://moabuli.com/og-recipes.png?v=3',
   },
 ]
 
@@ -113,7 +113,7 @@ for (const f of existsSync(MT_DIR) ? readdirSync(MT_DIR).filter((x) => x.endsWit
   OG_PAGES.push({
     dir: `money/${m.slug}`,
     // kicker 가 있는 자료(결영이네 툰 등)는 호랑이 대신 결영이네 이름·기본 그림
-    title: m.kicker ? `결영이네 · ${m.title}` : `${m.title} · 머니그랩 호랑이 눈높이 재테크`,
+    title: m.kicker ? `모아불리 · ${m.title}` : `${m.title} · 머니그랩 호랑이 눈높이 재테크`,
     description: m.description,
     image: m.kicker ? 'https://moabuli.com/og-image.png?v=1' : 'https://moabuli.com/og-moneytoon.png?v=1',
   })
@@ -164,7 +164,7 @@ function ogHtml(html: string, page: OgPage): string {
   set('name', 'twitter:description', page.description)
   set('name', 'twitter:image', page.image)
   // 링크 카드 아래 작은 이름 — 앱 첫 화면 말고는 '결영이네' (어피티의 'UPPITY 어피티'처럼, 2026-12-01)
-  set('property', 'og:site_name', '결영이네')
+  set('property', 'og:site_name', '모아불리')
   if (page.published) {
     set('property', 'og:type', 'article')
     html = html.replace(

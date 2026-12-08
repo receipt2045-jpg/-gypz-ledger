@@ -372,7 +372,7 @@ export default function Values() {
       ]}
       hero={
         <ShareHero
-          kicker="결영이네 부부 체크리스트"
+          kicker="모아불리 부부 체크리스트"
           title={
             <>
               재테크 가치관
@@ -603,7 +603,7 @@ function MatchCard({ m }: { m: ValuesMatch }) {
   // 흰 배경 · 네이비 글자 · 핑크 포인트 (11-19 결영 — 공유 이미지와 같은 색)
   return (
     <div className="overflow-hidden rounded-3xl border border-[#ECEFF4] bg-white px-5 pb-5 pt-6 text-[#1B2433] shadow-[0_4px_24px_rgba(27,36,51,0.08)]">
-      <p className="text-center text-[12px] font-bold text-[#E8457B]">결영이네 부부 체크리스트</p>
+      <p className="text-center text-[12px] font-bold text-[#E8457B]">모아불리 부부 체크리스트</p>
       <p className="mt-0.5 text-center text-[18px] font-extrabold">우리 부부 재테크 궁합</p>
       <p className="mt-3 text-center text-[68px] font-black leading-none">
         {m.percent}

@@ -267,7 +267,7 @@ export default function Toothpaste() {
       ]}
       hero={
         <ShareHero
-          kicker="결영이네 육아템 리뷰"
+          kicker="모아불리 육아템 리뷰"
           title={
             <>
               무불소 아기치약

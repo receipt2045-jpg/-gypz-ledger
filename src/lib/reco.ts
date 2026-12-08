@@ -76,7 +76,7 @@ export function pickConfessReco(
     if (spent > planned) {
       candidates.push({
         id: 'oneteam-over',
-        tag: '결영이네 추천',
+        tag: '모아불리 추천',
         title: `${cat} 예산을\n${abbreviateKRW(spent - planned)} 넘었어요`,
         body: '같은 고민을 하는 부부들과 함께 줄여 봐요',
         cta: '원팀프로젝트 보러가기',
@@ -93,7 +93,7 @@ export function settleReco(surplus: number): RecoCard {
   const amount = abbreviateKRW(Math.abs(surplus))
   return {
     id: surplus >= 0 ? 'settle-surplus' : 'settle-deficit',
-    tag: '결영이네 추천',
+    tag: '모아불리 추천',
     title:
       surplus >= 0
         ? `남은 ${amount}, 어디에 둘지\n부부가 같이 정해 볼까요?`

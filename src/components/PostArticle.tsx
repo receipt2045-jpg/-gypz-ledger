@@ -70,7 +70,7 @@ export default function PostArticle({
         </h1>
         <div className="mt-4 flex items-center justify-between gap-3 border-b border-line pb-4">
           <p className="min-w-0 text-[13px] text-cap lg:text-[14px]">
-            <span className="font-bold text-brand">결영이네 오늘의 경제</span>
+            <span className="font-bold text-brand">모아불리 오늘의 경제</span>
             {' · '}
             {shareFullDay(post.postDate)} · {readMinutes(post.body)}분
           </p>
@@ -126,7 +126,7 @@ function ShareButton({ post }: { post: Post }) {
   const share = async () => {
     // # 없는 주소 — 카톡이 '결영이네 오늘의 경제' 카드를 읽는다 (2026-12-01)
     const url = newsShareUrl(post.id, post)
-    const data = { title: `${post.title} — 결영이네 오늘의 경제`, url }
+    const data = { title: `${post.title} — 모아불리 오늘의 경제`, url }
     try {
       if (navigator.share) {
         await navigator.share(data)

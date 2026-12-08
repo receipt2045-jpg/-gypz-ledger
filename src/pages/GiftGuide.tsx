@@ -39,7 +39,7 @@ export default function GiftGuide() {
       ]}
       hero={
         <ShareHero
-          kicker="결영이네 증여 신고 정리"
+          kicker="모아불리 증여 신고 정리"
           title={
             <>
               아이 통장에 넣은 돈,

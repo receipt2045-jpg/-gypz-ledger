@@ -48,7 +48,7 @@ export function keySentence(body: string): string {
 export function newsOg(post: NewsOgPost): { title: string; description: string } {
   return {
     title: `${newsDay(post.post_date)} ${post.title}`,
-    description: keySentence(post.body) || '결영이네가 매일 정리하는 경제 뉴스와 증시예요.',
+    description: keySentence(post.body) || '모아불리가 매일 정리하는 경제 뉴스와 증시예요.',
   }
 }
 
