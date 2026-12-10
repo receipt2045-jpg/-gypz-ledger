@@ -127,6 +127,13 @@ const textOf = (badge: string) =>
     .filter((k) => k.startsWith('text-'))
     .join(' ')
 
+/**
+ * 휴지통 칸은 오른쪽에 붙여 둔다 (2026-12-10 의견: "소비기록 삭제할 수 있게 해줘").
+ * 표가 710px라 폰·PC 좁은 칸에선 옆으로 밀어야 휴지통이 보였는데, 스크롤바가 숨어 있어 아무도 못 찾았다.
+ */
+// 감싼 칸의 안쪽 여백(px-4)만큼 바깥으로 — right-0이면 여백 틈으로 금액 글자가 비친다
+const STICK_RIGHT = 'sticky -right-4 z-[1] shadow-[-6px_0_6px_-6px_rgba(0,0,0,0.18)]'
+
 const KIND_TONE: Partial<Record<CategoryGroup, string>> = {
   income: 'text-brand',
   fixed: 'text-sub',
@@ -202,7 +209,7 @@ export default function ConfessTable({
               {['날짜', '구분', '종류', '금액', '누가', '결제', '메모', ''].map((h, i) => (
                 <th
                   key={i}
-                  className="border-b border-r border-line/80 px-2 py-1.5 last:border-r-0"
+                  className={`border-b border-r border-line/80 px-2 py-1.5 last:border-r-0 ${h ? '' : STICK_RIGHT + ' bg-bg'}`}
                 >
                   {h ? head(h) : null}
                 </th>
@@ -333,7 +340,7 @@ export default function ConfessTable({
                       className="text-sub"
                     />
                   </td>
-                  <td className="border-b border-line/80 p-0 text-center">
+                  <td className={`border-b border-line/80 bg-card p-0 text-center ${STICK_RIGHT}`}>
                     <button
                       onClick={() => {
                         if (window.confirm(`${c.category} ${formatWon(c.amount)} 기록을 지울까요?`))
