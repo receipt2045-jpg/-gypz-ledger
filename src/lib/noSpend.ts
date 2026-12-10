@@ -17,6 +17,8 @@ export function noSpendDays(
   monthRecords: Rec[],
   allRecords: Rec[],
   today: string,
+  /** 볼 날짜들 — 가계부 달(시작일이 1일이 아닌 집)이면 lib/format periodDays. 없으면 그 달 1일~말일 */
+  days?: string[],
 ): Set<string> {
   const spent = new Set<string>()
   const marked = new Set<string>()
@@ -33,8 +35,9 @@ export function noSpendDays(
   const out = new Set<string>()
   const [y, m] = ym.split('-').map(Number)
   const last = new Date(y, m, 0).getDate()
-  for (let i = 1; i <= last; i++) {
-    const date = `${ym}-${String(i).padStart(2, '0')}`
+  const dates =
+    days ?? Array.from({ length: last }, (_, i) => `${ym}-${String(i + 1).padStart(2, '0')}`)
+  for (const date of dates) {
     if (spent.has(date)) continue
     if (marked.has(date) || (first && date >= first && date < today)) out.add(date)
   }

@@ -103,6 +103,23 @@ export function ymOfDate(d: Date): string {
   return d.getDate() < monthStartDay ? shiftYm(ym, -1) : ym
 }
 
+/**
+ * 그 가계부 달에 들어가는 날짜 'YYYY-MM-DD' 전부 — 시작일이 10일이면 12월은 12/10 ~ 1/9.
+ * (2026-12-10 의견: "12월 소비기록이 있는데 0원으로 떠요" — 달력이 1~31일을 그려서
+ *  12/1~9 기록(11월 가계부 몫)이 빠진 채 무지출 하트만 찍혔다)
+ */
+export function periodDays(ym: string): string[] {
+  const [y, m] = ym.split('-').map(Number)
+  const out: string[] = []
+  const d = new Date(y, m - 1, monthStartDay)
+  const end = new Date(y, m, monthStartDay) // 다음 달 시작일 (빼고)
+  while (d < end) {
+    out.push(d.toLocaleDateString('sv-SE'))
+    d.setDate(d.getDate() + 1)
+  }
+  return out
+}
+
 /** 'YYYY-MM-DD' 날짜 글자(경조사 등)를 가계부 달로 — 시간대 없이 그 날짜 그대로 */
 export function ymOfDay(day: string): string {
   const [y, m, d] = day.split('-').map(Number)

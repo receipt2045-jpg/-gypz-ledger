@@ -14,7 +14,16 @@ import { useLedgerStore } from '../lib/store'
 import { useMonthConfessions } from '../lib/useMonthConfessions'
 import { buildMonthlyCard } from '../lib/monthlyCard'
 import { openingYm, resolveLedger } from '../lib/carryover'
-import { currentYm, formatWon, formatYmKorean, periodLabel, shiftYm, ymOfDay } from '../lib/format'
+import {
+  currentYm,
+  formatWon,
+  formatYmKorean,
+  getMonthStartDay,
+  periodDays,
+  periodLabel,
+  shiftYm,
+  ymOfDay,
+} from '../lib/format'
 import { GROUP_LABEL, GROUP_ORDER, NO_SPEND, visibleCategories } from '../lib/constants'
 import { FilterStrip, isFilterOn, type FilterState } from '../components/ExcelFilter'
 import ConfessTable, {
@@ -125,11 +134,13 @@ export default function Monthly() {
     if (c.kind === 'income') d.plus = (d.plus ?? 0) + c.amount
     else d.minus = (d.minus ?? 0) + c.amount
   }
+  // 달력은 가계부 달 기간대로 — 시작일이 10일이면 12월은 12/10~1/9 (2026-12-10 의견: 기록이 있는데 0원)
+  const logDays = periodDays(ym)
   // 무지출 하트는 거르지 않을 때만 — 거른 달력에선 헷갈린다
   if (!logFiltering)
-    for (const day of noSpendDays(ym, monthLog, confessions, todayKey))
+    for (const day of noSpendDays(ym, monthLog, confessions, todayKey, logDays))
       (logMarks[day] ??= {}).heart = true
-  const logDayIn = logDay && logDay.startsWith(ym) ? logDay : null
+  const logDayIn = logDay && ymOfDay(logDay) === ym ? logDay : null
   const shownLog =
     logView === 'calendar'
       ? logDayIn
@@ -318,6 +329,10 @@ export default function Monthly() {
                   {label} 소비 기록
                   <span className="tnum mt-0.5 block text-[12.5px] font-semibold text-sub">
                     {monthLog.length}건 · {formatWon(logTotal)}
+                    {/* 시작일이 1일이 아닌 집은 어느 날짜까지 이 달인지 같이 (12/1~9 기록이 11월에 있는 걸 몰랐다) */}
+                    {getMonthStartDay() !== 1 && (
+                      <span className="font-medium text-cap"> · {periodLabel(ym)}</span>
+                    )}
                   </span>
                 </p>
                 <div className="flex shrink-0 gap-0.5 rounded-full bg-bg p-0.5" role="tablist">
@@ -352,6 +367,7 @@ export default function Monthly() {
                   <div className="pb-1">
                     <MonthCalendar
                       ym={ym}
+                      days={logDays}
                       marks={logMarks}
                       selected={logDayIn}
                       onPick={setLogDay}

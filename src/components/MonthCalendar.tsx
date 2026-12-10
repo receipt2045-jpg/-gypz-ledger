@@ -35,6 +35,7 @@ export default function MonthCalendar({
   plusClass = 'text-brand',
   minusClass = 'text-ink',
   plusFirst = false,
+  days,
 }: {
   /** 들어온 돈을 위에 (부수입) — 아니면 나간 돈이 위 (지출) */
   plusFirst?: boolean
@@ -51,16 +52,24 @@ export default function MonthCalendar({
   today: string
   /** 달 넘기기 — 없으면 화살표를 안 보인다(화면 위에서 달을 고르는 곳) */
   onMonth?: (ym: string) => void
+  /**
+   * 그릴 날짜들 'YYYY-MM-DD' — 한 달 시작일이 1일이 아닌 집의 가계부 달(lib/format periodDays).
+   * 없으면 그 달 1일~말일. 달이 바뀌는 칸엔 '1/1'처럼 달을 같이 적는다.
+   */
+  days?: string[]
 }) {
   const [y, m] = ym.split('-').map(Number)
-  const first = new Date(y, m - 1, 1).getDay()
   const last = new Date(y, m, 0).getDate()
-  const cells: (number | null)[] = [
-    ...Array<null>(first).fill(null),
-    ...Array.from({ length: last }, (_, i) => i + 1),
+  const dates =
+    days ?? Array.from({ length: last }, (_, i) => `${ym}-${String(i + 1).padStart(2, '0')}`)
+  const dayNo = (date: string) => Number(date.slice(8, 10))
+  const monNo = (date: string) => Number(date.slice(5, 7))
+  const [fy, fm, fd] = dates[0].split('-').map(Number)
+  const cells: (string | null)[] = [
+    ...Array<null>(new Date(fy, fm - 1, fd).getDay()).fill(null),
+    ...dates,
   ]
   while (cells.length % 7) cells.push(null)
-  const dateOf = (d: number) => `${ym}-${String(d).padStart(2, '0')}`
   const shift = (n: number) => {
     const d = new Date(y, m - 1 + n, 1)
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
@@ -100,7 +109,9 @@ export default function MonthCalendar({
       <div className="grid grid-cols-7 gap-y-0.5" role="grid" aria-label={`${m}월 달력`}>
         {cells.map((d, i) => {
           if (d === null) return <span key={`e${i}`} />
-          const date = dateOf(d)
+          const date = d
+          // 시작일이 1일이 아닌 달력: 첫 칸과 달이 바뀌는 칸엔 '12/10', '1/1'처럼
+          const withMonth = !dates[0].endsWith('-01') && (date === dates[0] || dayNo(date) === 1)
           const mk = marks[date]
           const isSel = selected === date
           const isToday = today === date
@@ -110,7 +121,7 @@ export default function MonthCalendar({
               key={date}
               onClick={() => onPick(isSel ? null : date)}
               aria-pressed={isSel}
-              aria-label={`${m}월 ${d}일${mk?.minus ? ` 나간 돈 ${mk.minus.toLocaleString()}원` : ''}${
+              aria-label={`${monNo(date)}월 ${dayNo(date)}일${mk?.minus ? ` 나간 돈 ${mk.minus.toLocaleString()}원` : ''}${
                 mk?.plus ? ` 들어온 돈 ${mk.plus.toLocaleString()}원` : ''
               }${mk?.heart ? ' 무지출' : ''}`}
               className={`flex min-h-[50px] flex-col items-center rounded-lg px-0.5 pt-1 ${
@@ -118,7 +129,9 @@ export default function MonthCalendar({
               }`}
             >
               <span
-                className={`tnum flex h-5 w-5 items-center justify-center rounded-full text-[12px] ${
+                className={`tnum flex h-5 items-center justify-center rounded-full text-[12px] ${
+                  withMonth ? 'min-w-[20px] px-1' : 'w-5'
+                } ${
                   isToday
                     ? 'bg-brand font-bold text-white'
                     : future
@@ -128,7 +141,7 @@ export default function MonthCalendar({
                         : 'text-ink'
                 }`}
               >
-                {d}
+                {withMonth ? `${monNo(date)}/${dayNo(date)}` : dayNo(date)}
               </span>
               <span className={`mt-0.5 flex w-full ${plusFirst ? 'flex-col-reverse' : 'flex-col'}`}>
                 {mk?.heart ? (

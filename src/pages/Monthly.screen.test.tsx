@@ -461,7 +461,9 @@ describe('이번 달 소비 기록 달력 (2026-11-24)', () => {
     const { user } = renderScreen(<Monthly />)
     await user.click(screen.getByRole('tab', { name: '달력' }))
     expect(screen.getByRole('button', { name: `${m}월 5일 무지출` })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: `${m}월 11일 나간 돈 12,000원` }))
+    // 오늘이 11일이면 처음부터 골라져 있다 — 누르면 풀리니 그땐 누르지 않는다
+    const day11 = screen.getByRole('button', { name: `${m}월 11일 나간 돈 12,000원` })
+    if (day11.getAttribute('aria-pressed') !== 'true') await user.click(day11)
     expect(screen.getAllByLabelText('기록 삭제')).toHaveLength(1)
     localStorage.removeItem('moabuli.monthly.logView')
   })
