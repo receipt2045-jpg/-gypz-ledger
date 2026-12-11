@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLedgerStore } from '../lib/store'
 import { guestNoticeSeen, markGuestNoticeSeen } from '../lib/guest'
+import { logStartStep } from '../lib/startEvents'
 
 /**
  * 로그인 없이 쓰는 중 안내 바 (2026-12-12) — 예시 안내 바(PreviewBar)와 같은 자리.
@@ -13,6 +14,10 @@ export default function GuestBar({
   onLogin: () => void
   onPreview: () => void
 }) {
+  const login = () => {
+    logStartStep('guest_login_click')
+    onLogin()
+  }
   return (
     <div className="relative z-50 mx-auto w-full max-w-app px-3 pt-2 lg:max-w-[720px]">
       <div className="flex items-center justify-between gap-2 rounded-card bg-ink py-2 pl-4 pr-2 text-white shadow-lg">
@@ -28,14 +33,14 @@ export default function GuestBar({
             예시 보기
           </button>
           <button
-            onClick={onLogin}
+            onClick={login}
             className="rounded-full bg-brand px-3.5 py-2 text-[12.5px] font-bold text-white active:bg-brand-dark"
           >
             로그인하고 저장
           </button>
         </div>
       </div>
-      <GuestSaveNotice onLogin={onLogin} />
+      <GuestSaveNotice onLogin={login} />
     </div>
   )
 }
@@ -52,6 +57,7 @@ function GuestSaveNotice({ onLogin }: { onLogin: () => void }) {
   useEffect(() => {
     const before = prev.current
     prev.current = count
+    if (before >= 0 && count > before) logStartStep('guest_first_record')
     if (before >= 0 && count > before && !guestNoticeSeen()) {
       markGuestNoticeSeen()
       setOpen(true)

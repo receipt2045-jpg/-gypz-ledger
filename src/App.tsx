@@ -11,6 +11,7 @@ import { capturePendingInvite, restoreInviteFromAccount } from './lib/invite'
 import { applyMarketingChoice } from './lib/marketing'
 import { rememberGuest, rememberLogin, startMode, type StartMode } from './lib/preview'
 import { guestRecordCount, readGuestData } from './lib/guest'
+import { logStartStep } from './lib/startEvents'
 import { getMyMembership, signOutEverywhere, type Membership } from './lib/db'
 import { useLedgerStore } from './lib/store'
 import AppFrame from './components/AppFrame'
@@ -40,6 +41,7 @@ import InfoArchive from './pages/InfoArchive'
 import AdminPosts from './pages/AdminPosts'
 import AdminFeedback from './pages/AdminFeedback'
 import AdminReports from './pages/AdminReports'
+import AdminFunnel from './pages/AdminFunnel'
 import AssetSetup from './pages/AssetSetup'
 import Report from './pages/Report'
 import YearEndTax from './pages/YearEndTax'
@@ -172,6 +174,7 @@ function Preview({ onLogin, onGuest }: { onLogin: () => void; onGuest: () => voi
   const status = useLedgerStore((s) => s.status)
   useEffect(() => {
     loadSample()
+    logStartStep('preview') // 어디서 그만두는지 세기 (supabase/start-funnel.sql)
     return () => clear() // 가입·로그인하면 예시를 지우고 우리집 것을 불러온다
   }, [loadSample, clear])
   if (status !== 'ready') return <Splash message="예시 가계부 불러오는 중…" />
@@ -194,6 +197,7 @@ function Guest({ onLogin, onPreview }: { onLogin: () => void; onPreview: () => v
   const status = useLedgerStore((s) => s.status)
   useEffect(() => {
     loadGuest()
+    logStartStep('guest_start')
     return () => clear() // 적은 건 이 기기에 남아 있다 — 로그인하면 옮기기 안내에서 꺼낸다
   }, [loadGuest, clear])
   if (status !== 'ready') return <Splash message="가계부 여는 중…" />
@@ -336,6 +340,7 @@ function AppRoutes() {
         <Route path="/admin/posts" element={<AdminPosts />} />
         <Route path="/admin/reports" element={<AdminReports />} />
         <Route path="/admin/consult" element={<AdminConsult />} />
+        <Route path="/admin/funnel" element={<AdminFunnel />} />
         <Route path="/checkup" element={<Checkup />} />
         <Route path="/budget" element={<Budget />} />
         <Route path="/confess" element={<Confess />} />

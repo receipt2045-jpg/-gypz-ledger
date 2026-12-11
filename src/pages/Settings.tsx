@@ -587,6 +587,21 @@ export default function Settings() {
             {/* 답변하는 사람(결영이네·남편) — staff 명단으로 확인 (2026-10-21) */}
             <StaffLinks />
 
+            {/* 운영자 전용 — 처음 쓰는 사람이 어디서 그만두나 (2026-12-12) */}
+            {isAdmin && (
+              <Card onClick={() => navigate('/admin/funnel')}>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-[15px] font-bold text-ink">처음 쓰는 사람 흐름 🔒</p>
+                    <p className="mt-1 text-[13px] text-sub">
+                      가입 → 첫 기록 → 예산 → 자산, 어디서 그만두는지 봐요
+                    </p>
+                  </div>
+                  <ChevronRight size={18} className="shrink-0 text-cap" />
+                </div>
+              </Card>
+            )}
+
             {/* 운영자 전용 — 받은 의견 분석 */}
             {isAdmin && (
               <Card onClick={() => navigate('/admin/feedback')}>
