@@ -1,4 +1,5 @@
 import PcColumns from '../components/PcColumns'
+import HomeColumnPicks from '../components/HomeColumnPicks'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -243,6 +244,10 @@ export default function Home() {
               </button>
             )}
 
+            {/* 돈 공부 칼럼 — PC에서는 왼쪽 빈 곳에 (2026-12-12) */}
+            <div className="hidden lg:block">
+              <HomeColumnPicks />
+            </div>
           </>
         }
         right={
@@ -349,6 +354,11 @@ export default function Home() {
                 <p className="mt-2 text-[13px] font-bold text-brand">10년 목표에 닿았어요</p>
               )}
             </Card>
+
+            {/* 폰에서는 맨 아래에 */}
+            <div className="lg:hidden">
+              <HomeColumnPicks count={3} />
+            </div>
           </>
         }
       />
