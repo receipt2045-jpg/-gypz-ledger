@@ -30,7 +30,6 @@ import {
   resolveLedger,
   resolveSnapshot,
   summarize,
-  totalAssets,
 } from '../lib/carryover'
 import {
   abbreviateKRW,
@@ -188,15 +187,8 @@ export default function Home() {
         </p>
       </header>
 
-      {/* 자산 로드맵을 뺀 뒤(2026-09-30) — 목표를 세워 둔 집은 여기서 한 줄로 이어서 본다 */}
-      {profile.goal && (
-        <GoalLine
-          name={profile.goal.name}
-          amount={profile.goal.amount}
-          targetYm={profile.goal.targetYm}
-          saved={totalAssets(snapshot) - (profile.goal.baseAssets ?? totalAssets(snapshot))}
-        />
-      )}
+      {/* 세워 둔 목표 한 줄(🎯)은 뺐다 (2026-12-12) — 목표 세우기 화면을 9/30에 빼서 고치거나 지울 곳이 없었고,
+          세운 때 자산이 비어 있으면 0%에서 안 움직였다. "첫 화면에 이건 뭐야?" */}
 
       {/* 전체 자산 흐름 — 홈에서도 바로 (2026-11-17 의견). 점을 누르면 그 달 표 */}
       <AssetTrend series={trend.series} onEdit={editAsset} />
@@ -373,33 +365,3 @@ function QuickAction({
   )
 }
 
-/** 세워 둔 목표 한 줄 — 세운 뒤 늘어난 자산 / 목표 금액 */
-function GoalLine({
-  name,
-  amount,
-  targetYm,
-  saved,
-}: {
-  name?: string
-  amount: number
-  targetYm: string
-  saved: number
-}) {
-  const pct = amount > 0 ? Math.max(0, Math.min(100, Math.round((saved / amount) * 100))) : 0
-  return (
-    <div className="rounded-card bg-white px-4 py-3.5 shadow-card">
-      <div className="flex items-baseline justify-between gap-2">
-        <p className="min-w-0 truncate text-[14px] font-bold text-ink">
-          🎯 {name || '모을 돈'} {abbreviateKRW(amount)}
-        </p>
-        <p className="shrink-0 text-[12.5px] text-cap">{formatYmKorean(targetYm)}까지</p>
-      </div>
-      <div className="mt-2 flex items-center gap-2.5">
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-line">
-          <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
-        </div>
-        <span className="tnum shrink-0 text-[13px] font-bold text-brand">{pct}%</span>
-      </div>
-    </div>
-  )
-}
