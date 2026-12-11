@@ -4,6 +4,7 @@ import { displayOwner } from '../lib/assetOwner'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Baby, ChevronLeft, ChevronRight, UserRound } from 'lucide-react'
 import AssetEditor from '../components/AssetEditor'
+import QuickAssets from '../components/QuickAssets'
 import { useLedgerStore } from '../lib/store'
 import * as db from '../lib/db'
 import { assetEditYm, genId, mergeAssets, netWorthOf, resolveSnapshot } from '../lib/carryover'
@@ -88,6 +89,30 @@ export default function AssetSetup() {
   const save = () => {
     void persist()
     navigate('/assets', { state: { saved: true } })
+  }
+
+  // 자산을 한 번도 안 적은 집 — 처음엔 대략 총액 세 칸만 (2026-12-12, components/QuickAssets)
+  const [quick, setQuick] = useState(
+    () =>
+      !nav.owner && !nav.ym && baseline.length === 0 && !snapshots.some((s) => s.items.length > 0),
+  )
+  if (quick) {
+    return (
+      <Frame>
+        <Header
+          onBack={() => navigate(-1)}
+          title="자산 등록"
+          subtitle="대략이어도 순자산이 바로 나와요"
+        />
+        <QuickAssets
+          onDetail={() => setQuick(false)}
+          onSave={(items) => {
+            saveSnapshot({ ym, items: mergeAssets(baseline, baseline, items) })
+            navigate('/assets', { state: { saved: true } })
+          }}
+        />
+      </Frame>
+    )
   }
 
   // ── 구성원 선택 (부부 + 자녀) ─────────────
