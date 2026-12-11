@@ -85,11 +85,7 @@ export interface GuestMove {
  * - 자산 주인은 이름 글자로 적혀 있다 → 로그인 전 이름을 우리집 이름으로.
  * - 우리집에 이미 있는 달의 정산·자산은 덮어쓰지 않는다. 소비 기록·비정기 지출은 더한다.
  */
-export function guestToHousehold(
-  guest: AppData,
-  home: AppData,
-  myNo: 1 | 2,
-): GuestMove {
+export function guestToHousehold(guest: AppData, home: AppData, myNo: 1 | 2): GuestMove {
   const mine = myNo === 2
   const names: Record<string, string> = {
     [guest.profile.member1Name]: mine ? home.profile.member2Name : home.profile.member1Name,
@@ -119,8 +115,6 @@ export function guestToHousehold(
       })),
     occasions: guest.occasions.map(({ id: _id, ...rest }) => rest),
     categories,
-    monthStartDay:
-      day && day !== 1 && (home.profile.monthStartDay ?? 1) === 1 ? day : undefined,
+    monthStartDay: day && day !== 1 && (home.profile.monthStartDay ?? 1) === 1 ? day : undefined,
   }
 }
-

@@ -56,7 +56,9 @@ describe('처음 예산은 두 가지만 (2026-12-12)', () => {
           ym: '2020-01',
           closed: true,
           settledMembers: [],
-          items: [{ id: 'a', group: 'income', category: '주수입', member: 1, planned: 1, actual: 0 }],
+          items: [
+            { id: 'a', group: 'income', category: '주수입', member: 1, planned: 1, actual: 0 },
+          ],
         },
       ],
     })

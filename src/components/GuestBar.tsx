@@ -49,7 +49,9 @@ export default function GuestBar({
 function GuestSaveNotice({ onLogin }: { onLogin: () => void }) {
   // 예시 가계부에서 넘어오면 잠깐 예시 건수가 보인다 — 로그인 없이 쓰는 가계부가 열린 뒤부터만 센다
   const count = useLedgerStore((s) =>
-    s.guest ? s.confessions.length + s.ledgers.length + s.snapshots.length + s.occasions.length : -1,
+    s.guest
+      ? s.confessions.length + s.ledgers.length + s.snapshots.length + s.occasions.length
+      : -1,
   )
   const prev = useRef(count)
   const [open, setOpen] = useState(false)
