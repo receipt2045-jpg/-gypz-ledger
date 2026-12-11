@@ -162,9 +162,14 @@ export function unseenBySpouse(entries: StockEntry[], me: 1 | 2): Record<string,
 export function useStocks() {
   const householdId = useLedgerStore((s) => s.householdId)
   const memberNo = useLedgerStore((s) => s.memberNo) ?? 1
+  // 로그인 없이 쓰는 중이면 빈 일지에서 (이 화면을 나가면 사라진다 — 저장은 로그인해야)
+  const guest = useLedgerStore((s) => s.guest)
   const api: StockApi = useMemo(
-    () => (householdId ? remoteStocks(householdId, memberNo) : localStocks(SAMPLE_STOCKS)),
-    [householdId, memberNo],
+    () =>
+      householdId
+        ? remoteStocks(householdId, memberNo)
+        : localStocks(guest ? { stocks: [], entries: [] } : SAMPLE_STOCKS),
+    [householdId, memberNo, guest],
   )
   const [stocks, setStocks] = useState<Stock[]>([])
   const [entries, setEntries] = useState<StockEntry[]>([])
@@ -185,5 +190,5 @@ export function useStocks() {
     void reload()
   }, [reload])
 
-  return { api, stocks, entries, status, reload, me: memberNo, sample: !householdId }
+  return { api, stocks, entries, status, reload, me: memberNo, sample: !householdId, guest }
 }

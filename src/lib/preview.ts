@@ -24,3 +24,38 @@ export function rememberLogin(on: boolean) {
     // 저장이 막힌 브라우저 — 다음에도 예시부터 보일 뿐이다
   }
 }
+
+// ── 로그인 없이 바로 써 보기 (2026-12-12) ──
+// 한 번 '로그인 없이 쓰기'를 고른 기기는 다음에 와도 그 가계부로 바로 온다 (적어 둔 게 이 기기에 있다).
+// 로그인해서 우리집으로 옮기거나 버리면 끝난다.
+const GUEST_KEY = 'moabuli.guestMode'
+
+export type StartMode = 'login' | 'preview' | 'guest'
+
+/** 처음 보여줄 화면 — 초대 링크면 로그인, 로그인 없이 쓰던 기기면 그 가계부, 아니면 예전처럼 */
+export function startMode(): StartMode {
+  if (codeFromHash(window.location.hash) || pendingInvite()) return 'login'
+  try {
+    if (localStorage.getItem(GUEST_KEY) === '1') return 'guest'
+  } catch {
+    /* 못 읽으면 아래로 */
+  }
+  return startsAtLogin() ? 'login' : 'preview'
+}
+
+export function rememberGuest(on: boolean) {
+  try {
+    if (on) localStorage.setItem(GUEST_KEY, '1')
+    else localStorage.removeItem(GUEST_KEY)
+  } catch {
+    // 저장이 막힌 브라우저 — 다음엔 처음 화면부터 보일 뿐이다
+  }
+}
+
+export function usingGuest(): boolean {
+  try {
+    return localStorage.getItem(GUEST_KEY) === '1'
+  } catch {
+    return false
+  }
+}

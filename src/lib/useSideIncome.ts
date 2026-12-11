@@ -18,9 +18,14 @@ import {
 export function useSideIncome() {
   const householdId = useLedgerStore((s) => s.householdId)
   const memberNo = useLedgerStore((s) => s.memberNo) ?? 1
+  // 로그인 없이 쓰는 중이면 빈 칸에서 (이 화면을 나가면 사라진다 — 저장은 로그인해야)
+  const guest = useLedgerStore((s) => s.guest)
   const api: SideApi = useMemo(
-    () => (householdId ? remoteSide(householdId) : localSide(sampleSide())),
-    [householdId],
+    () =>
+      householdId
+        ? remoteSide(householdId)
+        : localSide(guest ? { entries: [], settles: [] } : sampleSide()),
+    [householdId, guest],
   )
   const [entries, setEntries] = useState<SideIncome[]>([])
   const [settles, setSettles] = useState<SideSettlement[]>([])
@@ -125,7 +130,8 @@ export function useSideIncome() {
     settle,
     unsettle,
     me: memberNo,
-    sample: !householdId,
+    sample: !householdId && !guest,
+    guest,
   }
 }
 

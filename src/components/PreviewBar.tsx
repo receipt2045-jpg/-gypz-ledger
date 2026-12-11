@@ -6,16 +6,28 @@
 export default function PreviewBar({
   onStart,
   onLogin,
+  onGuest,
 }: {
   onStart: () => void
   onLogin: () => void
+  /** 로그인 없이 빈 가계부로 써 보기 (2026-12-12) */
+  onGuest?: () => void
 }) {
   return (
     <div className="relative z-50 mx-auto w-full max-w-app px-3 pt-2 lg:max-w-[720px]">
       <div className="flex items-center justify-between gap-2 rounded-card bg-ink py-2 pl-4 pr-2 text-white shadow-lg">
         <div className="min-w-0">
           <p className="truncate text-[13px] font-bold">예시 가계부예요</p>
-          <p className="truncate text-[11px] text-white/60">눌러 봐도 저장되지 않아요</p>
+          {onGuest ? (
+            <button
+              onClick={onGuest}
+              className="block max-w-full truncate text-[11px] font-bold text-white/80 underline underline-offset-2 active:text-white"
+            >
+              로그인 없이 내 걸로 써 보기
+            </button>
+          ) : (
+            <p className="truncate text-[11px] text-white/60">눌러 봐도 저장되지 않아요</p>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <button

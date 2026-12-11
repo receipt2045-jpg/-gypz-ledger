@@ -9,13 +9,16 @@ import { supabase } from './lib/supabase'
 import { attachSourceToUser, captureSource } from './lib/source'
 import { capturePendingInvite, restoreInviteFromAccount } from './lib/invite'
 import { applyMarketingChoice } from './lib/marketing'
-import { rememberLogin, startsAtLogin } from './lib/preview'
+import { rememberGuest, rememberLogin, startMode, type StartMode } from './lib/preview'
+import { guestRecordCount, readGuestData } from './lib/guest'
 import { getMyMembership, signOutEverywhere, type Membership } from './lib/db'
 import { useLedgerStore } from './lib/store'
 import AppFrame from './components/AppFrame'
 import SyncBanner from './components/SyncBanner'
 import UpdateBanner from './components/UpdateBanner'
 import PreviewBar from './components/PreviewBar'
+import GuestBar from './components/GuestBar'
+import GuestImportSheet from './components/GuestImportSheet'
 import Home from './pages/Home'
 import Monthly from './pages/Monthly'
 import SideIncome from './pages/SideIncome'
@@ -163,7 +166,7 @@ function DevSample() {
  * 우리 부부 걸 쓰려면 회원가입"). 예시 데이터로 앱 전체를 띄우고 맨 위에 가입 안내 바를 붙인다.
  * householdId가 null이라 눌러서 적은 것은 서버에 안 간다.
  */
-function Preview({ onLogin }: { onLogin: () => void }) {
+function Preview({ onLogin, onGuest }: { onLogin: () => void; onGuest: () => void }) {
   const loadSample = useLedgerStore((s) => s.loadSample)
   const clear = useLedgerStore((s) => s.clear)
   const status = useLedgerStore((s) => s.status)
@@ -175,7 +178,28 @@ function Preview({ onLogin }: { onLogin: () => void }) {
   return (
     <>
       {/* 안내 바는 화면 흐름 맨 위에 둔다 — 떠 있으면 정산·자산 등록의 뒤로가기·진행 막대를 덮었다 (2026-11-19 점검) */}
-      <PreviewBar onStart={onLogin} onLogin={onLogin} />
+      <PreviewBar onStart={onLogin} onLogin={onLogin} onGuest={onGuest} />
+      <AppRoutes />
+    </>
+  )
+}
+
+/**
+ * 로그인 없이 바로 써 보기 (2026-12-12, 결영이네: "로그인 안 해도 쓸 수 있게, 대신 저장은 로그인해야 된다는 안내").
+ * 빈 가계부로 시작하고, 적은 건 이 기기에만 둔다(lib/guest). 로그인하면 우리집 가계부로 옮길지 묻는다.
+ */
+function Guest({ onLogin, onPreview }: { onLogin: () => void; onPreview: () => void }) {
+  const loadGuest = useLedgerStore((s) => s.loadGuest)
+  const clear = useLedgerStore((s) => s.clear)
+  const status = useLedgerStore((s) => s.status)
+  useEffect(() => {
+    loadGuest()
+    return () => clear() // 적은 건 이 기기에 남아 있다 — 로그인하면 옮기기 안내에서 꺼낸다
+  }, [loadGuest, clear])
+  if (status !== 'ready') return <Splash message="가계부 여는 중…" />
+  return (
+    <>
+      <GuestBar onLogin={onLogin} onPreview={onPreview} />
       <AppRoutes />
     </>
   )
@@ -185,8 +209,8 @@ function AuthGate() {
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const devSample = import.meta.env.DEV && new URLSearchParams(window.location.search).has('sample')
-  // 처음 온 사람은 예시부터, 초대 링크·가입해 본 기기는 로그인부터
-  const [atLogin, setAtLogin] = useState(startsAtLogin)
+  // 처음 온 사람은 예시부터, 초대 링크·가입해 본 기기는 로그인부터, 로그인 없이 쓰던 기기는 그 가계부로
+  const [mode, setMode] = useState<StartMode>(startMode)
 
   useEffect(() => {
     // 샘플 모드에선 로그인 상태를 보지 않는다 — 안 보면 onAuthStateChange가 clear()로 샘플을 지운다
@@ -201,31 +225,36 @@ function AuthGate() {
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       setSession(s)
       if (s) void onSignedIn(s.user)
-      // 로그아웃 상태로 시작할 때도 이 이벤트가 온다 — 둘러보기 예시까지 지우면 안 된다
-      if (!s && !useLedgerStore.getState().sample) useLedgerStore.getState().clear()
+      // 로그아웃 상태로 시작할 때도 이 이벤트가 온다 — 둘러보기 예시·로그인 없이 쓰는 가계부까지 지우면 안 된다
+      const st = useLedgerStore.getState()
+      if (!s && !st.sample && !st.guest) st.clear()
     })
     return () => sub.subscription.unsubscribe()
   }, [])
 
   if (devSample) return <DevSample />
   if (!authReady) return <Splash message="로그인 확인 중…" />
-  if (!session)
-    return atLogin ? (
-      <Login
-        onPreview={() => {
-          rememberLogin(false)
-          setAtLogin(false)
-        }}
-      />
-    ) : (
-      <Preview
-        onLogin={() => {
-          rememberLogin(true)
-          setAtLogin(true)
-          window.scrollTo(0, 0)
-        }}
-      />
-    )
+  if (!session) {
+    const toLogin = () => {
+      rememberLogin(true)
+      setMode('login')
+      window.scrollTo(0, 0)
+    }
+    const toPreview = () => {
+      rememberLogin(false)
+      rememberGuest(false) // 적어 둔 건 지우지 않는다 — '로그인 없이 쓰던 가계부'로 돌아올 수 있다
+      setMode('preview')
+      window.scrollTo(0, 0)
+    }
+    const toGuest = () => {
+      rememberGuest(true)
+      setMode('guest')
+      window.scrollTo(0, 0)
+    }
+    if (mode === 'guest') return <Guest onLogin={toLogin} onPreview={toPreview} />
+    if (mode === 'preview') return <Preview onLogin={toLogin} onGuest={toGuest} />
+    return <Login onPreview={toPreview} onGuest={toGuest} guestBack={guestRecordCount(readGuestData()) > 0} />
+  }
   // key로 사용자 전환 시 게이트 상태 초기화
   return <AuthedFlow key={session.user.id} user={session.user} />
 }
@@ -356,7 +385,13 @@ function HouseholdGate() {
     return <Splash message="데이터를 불러오지 못했어요. 새로고침해 주세요." error />
   if (status !== 'ready') return <Splash message="데이터 불러오는 중…" />
 
-  return <AppRoutes />
+  return (
+    <>
+      <AppRoutes />
+      {/* 로그인 전에 적어 둔 게 있으면 우리집 가계부로 옮길지 (2026-12-12) */}
+      <GuestImportSheet />
+    </>
+  )
 }
 
 function Splash({ message, error }: { message: string; error?: boolean }) {

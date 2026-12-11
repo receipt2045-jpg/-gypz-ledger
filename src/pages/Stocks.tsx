@@ -36,7 +36,7 @@ export default function Stocks() {
   const profile = useLedgerStore((s) => s.profile)
   const names: [string, string] = [profile.member1Name, profile.member2Name]
   const rates = useFxRates()
-  const { api, stocks, entries, status, reload, me, sample } = useStocks()
+  const { api, stocks, entries, status, reload, me, sample, guest } = useStocks()
   const [filter, setFilter] = useState<Filter>('all')
   const [mode, setMode] = useState<'none' | 'type' | 'capture'>('none')
 
@@ -94,7 +94,9 @@ export default function Stocks() {
 
       {sample && (
         <p className="rounded-btn bg-amber-50 px-3.5 py-2.5 text-[12.5px] font-bold text-amber-700">
-          예시 일지예요. 가입하면 우리 부부 주식으로 시작해요
+          {guest
+            ? '주식 일지는 로그인해야 저장돼요. 이 화면을 나가면 적은 게 사라져요'
+            : '예시 일지예요. 가입하면 우리 부부 주식으로 시작해요'}
         </p>
       )}
 
@@ -631,7 +633,7 @@ function CaptureAdd({
           <p className="mt-1 text-[12.5px] text-sub">보유 잔고 화면이나 체결 내역 화면</p>
           {sample ? (
             <p className="mt-3 text-[12.5px] font-bold text-amber-700">
-              캡처 읽기는 가입하면 쓸 수 있어요
+              캡처 읽기는 로그인하면 쓸 수 있어요
             </p>
           ) : (
             <button

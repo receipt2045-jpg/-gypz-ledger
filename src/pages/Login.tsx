@@ -24,8 +24,15 @@ function koError(message: string): string {
   return message
 }
 
-/** onPreview: 로그인 전 둘러보기(예시 가계부)로 돌아가기 — 없으면 링크를 숨긴다 */
-export default function Login({ onPreview }: { onPreview?: () => void } = {}) {
+/**
+ * onPreview: 로그인 전 둘러보기(예시 가계부)로 돌아가기 — 없으면 링크를 숨긴다
+ * onGuest: 로그인 없이 빈 가계부로 쓰기 (2026-12-12) — guestBack이면 '쓰던 가계부로 돌아가기'
+ */
+export default function Login({
+  onPreview,
+  onGuest,
+  guestBack,
+}: { onPreview?: () => void; onGuest?: () => void; guestBack?: boolean } = {}) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [notice, setNotice] = useState('')
@@ -155,6 +162,19 @@ export default function Login({ onPreview }: { onPreview?: () => void } = {}) {
             >
               가입 전에 예시 가계부 둘러보기
             </button>
+          )}
+
+          {/* 로그인 없이 바로 써 보기 (2026-12-12) — 저장은 로그인해야 된다 */}
+          {onGuest && !pendingInvite() && (
+            <div className="mt-2">
+              <button
+                onClick={onGuest}
+                className="text-[13px] font-bold text-sub underline underline-offset-2 active:opacity-60"
+              >
+                {guestBack ? '로그인 없이 쓰던 가계부로 돌아가기' : '로그인 없이 바로 써 보기'}
+              </button>
+              <p className="mt-0.5 text-[11.5px] text-cap">로그인해야 저장돼요</p>
+            </div>
           )}
 
           {/* 카톡 안에서 열면 로그인이 매번 풀린다 — 옮기라고 여기서 알려준다 */}

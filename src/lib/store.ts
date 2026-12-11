@@ -19,6 +19,7 @@ import { genId, resolveSnapshot } from './carryover'
 import { dueMonths, payDate, recurringId } from './childRecurring'
 import { YEAREND_SAVE_KEY } from './yearEndTax'
 import { buildSeed, sampleConfessions } from '../seed'
+import { readGuestData, saveGuestData } from './guest'
 import * as db from './db'
 import {
   clearQueue,
@@ -162,6 +163,8 @@ interface LedgerState extends AppData {
   memberNo: 1 | 2 | null // 로그인한 사용자가 구성원 1(남편)인지 2(아내)인지
   inviteCode: string | null
   sample: boolean // 샘플 둘러보기 모드 (householdId가 없어 DB 저장은 자동으로 건너뜀)
+  /** 로그인 없이 바로 써 보기 — 빈 가계부, 적은 건 이 기기에만 (lib/guest) */
+  guest: boolean
   confessions: Confession[] // 일일 고백 로그 (최근 62일, 정산과 독립)
   /** 서버에서 읽어 온 소비 기록이 언제부터인지 (ISO) — 그 앞은 loadOlderConfessions로 */
   confessionsFrom: string | null
@@ -171,6 +174,8 @@ interface LedgerState extends AppData {
   syncFailed: boolean // 재시도할 수 없는 저장 실패 (전체 초기화·가져오기)
   init: (membership: db.Membership) => Promise<void>
   loadSample: () => void
+  /** 로그인 없이 쓰기 — 이 기기에 적어 둔 게 있으면 이어서, 없으면 빈 가계부 */
+  loadGuest: () => void
   clear: () => void
   // 일일 고백: 로컬 즉시 반영 → 백그라운드 전송(실패 시 큐)
   // createdAt을 넘기면 지난 날짜로도 적을 수 있다 (며칠 밀린 기록 몰아 적기)
@@ -251,6 +256,7 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
   memberNo: null,
   inviteCode: null,
   sample: false,
+  guest: false,
   confessions: [],
   confessionsFrom: null,
   aliases: {},
@@ -258,7 +264,7 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
   syncFailed: false,
 
   init: async ({ householdId, memberNo }) => {
-    set({ status: 'loading', householdId, memberNo, sample: false })
+    set({ status: 'loading', householdId, memberNo, sample: false, guest: false })
     try {
       const { inviteCode, ...data } = await db.fetchHouseholdData(householdId)
       set({ ...data, inviteCode, status: 'ready' })
@@ -296,10 +302,37 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
       memberNo: 1,
       inviteCode: null,
       sample: true,
+      guest: false,
       confessions: sampleConfessions(),
       confessionsFrom: null,
       aliases: {},
     }),
+
+  // householdId가 null이라 DB 저장은 건너뛰고, 아래 subscribe가 이 기기에 적어 둔다
+  loadGuest: () => {
+    const saved = readGuestData()
+    set({
+      ...EMPTY,
+      ...(saved
+        ? {
+            profile: saved.profile,
+            ledgers: saved.ledgers,
+            snapshots: saved.snapshots,
+            occasions: saved.occasions,
+            categories: saved.categories,
+          }
+        : {}),
+      status: 'ready',
+      householdId: null,
+      memberNo: 1,
+      inviteCode: null,
+      sample: false,
+      guest: true,
+      confessions: saved?.confessions ?? [],
+      confessionsFrom: null,
+      aliases: saved?.aliases ?? {},
+    })
+  },
 
   clear: () =>
     set({
@@ -309,6 +342,7 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
       memberNo: null,
       inviteCode: null,
       sample: false,
+      guest: false,
       confessions: [],
       confessionsFrom: null,
       aliases: {},
@@ -675,4 +709,19 @@ setMonthStartDay(useLedgerStore.getState().profile.monthStartDay)
 useLedgerStore.subscribe((st, prev) => {
   if (st.profile.monthStartDay !== prev.profile.monthStartDay)
     setMonthStartDay(st.profile.monthStartDay)
+})
+
+// 로그인 없이 쓰는 중이면 바뀔 때마다 이 기기에 적어 둔다 (lib/guest) — 로그인하면 우리집 가계부로 옮긴다
+const GUEST_FIELDS = [
+  'profile',
+  'ledgers',
+  'snapshots',
+  'occasions',
+  'categories',
+  'confessions',
+  'aliases',
+] as const
+useLedgerStore.subscribe((st, prev) => {
+  if (!st.guest || !prev.guest) return
+  if (GUEST_FIELDS.some((k) => st[k] !== prev[k])) saveGuestData(st.exportData())
 })
