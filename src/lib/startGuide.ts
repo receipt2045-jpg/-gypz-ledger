@@ -5,13 +5,9 @@
 
 export type StartStepKey = 'assets' | 'budget' | 'confess' | 'yearEnd' | 'calcs'
 
+// 순서: 예산 → 오늘 쓴 돈 → 자산 (2026-12-12) — 홈 맨 위 ①예산 ②정산 ③자산 버튼과 맞췄다.
+// 예전엔 가장 손이 많이 가는 자산 넣기가 1번이라 처음 온 사람이 거기서 막혔다.
 export const START_STEPS: { key: StartStepKey; label: string; hint: string; cta: string }[] = [
-  {
-    key: 'assets',
-    label: '우리집 자산 넣기',
-    hint: '통장·주식·집·대출을 넣으면 순자산이 나와요. 대략이어도 돼요',
-    cta: '자산 넣기',
-  },
   {
     key: 'budget',
     label: '이번 달 예산 세우기',
@@ -23,6 +19,12 @@ export const START_STEPS: { key: StartStepKey; label: string; hint: string; cta:
     label: '오늘 쓴 돈 적기',
     hint: "'점심 9천원'처럼 말하면 끝이에요",
     cta: '기록하기',
+  },
+  {
+    key: 'assets',
+    label: '우리집 자산 넣기',
+    hint: '통장·주식·집·대출을 넣으면 순자산이 나와요. 대략이어도 돼요',
+    cta: '자산 넣기',
   },
   {
     key: 'yearEnd',

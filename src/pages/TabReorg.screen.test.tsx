@@ -13,7 +13,8 @@ describe('2026-09-30 탭 개편 — 소비 기록은 가계부 안, 목표는 �
     expect(screen.getByText('오늘 쓴 돈을 말하거나 적어 주세요')).toBeInTheDocument()
   })
 
-  it('목표를 세워 둔 집은 홈에서 한 줄로 본다', () => {
+  // 12/12부터 목표 한 줄도 뺐다 — 고치거나 지울 곳이 없었다 ("첫 화면에 이건 뭐야?")
+  it('목표를 세워 둔 집도 홈에 목표 한 줄이 안 나온다 (2026-12-12)', () => {
     seedStore({})
     const st = useLedgerStore.getState()
     useLedgerStore.setState({
@@ -23,8 +24,8 @@ describe('2026-09-30 탭 개편 — 소비 기록은 가계부 안, 목표는 �
       },
     })
     renderScreen(<Home />)
-    expect(screen.getByText(/내집 종잣돈/)).toBeInTheDocument()
-    expect(screen.getByText('2029년 9월까지')).toBeInTheDocument()
+    expect(screen.queryByText(/내집 종잣돈/)).not.toBeInTheDocument()
+    expect(screen.queryByText('2029년 9월까지')).not.toBeInTheDocument()
   })
 
   it('목표가 없으면 한 줄도 없다', () => {

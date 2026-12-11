@@ -168,6 +168,32 @@ export default function Home() {
         </div>
       </div>
 
+      {/* 한 달 순서 — 예산 → 정산 → 자산 (2026-12-12 결영이네: "예산·결산·자산 세우는 게 맨 위로").
+          처음 온 사람이 뭘 어떤 순서로 하는지 바로 보이게 번호와 때를 붙였다 */}
+      <div className="grid grid-cols-3 gap-2">
+        <QuickAction
+          step={1}
+          when="월초"
+          emoji="📝"
+          label="예산 세우기"
+          onClick={() => navigate('/budget', { state: { ym } })}
+        />
+        <QuickAction
+          step={2}
+          when="월말"
+          emoji="✅"
+          label="정산하기"
+          onClick={() => navigate('/checkup', { state: { ym, mode: 'settle' } })}
+        />
+        <QuickAction
+          step={3}
+          when="정산 후"
+          emoji="🏦"
+          label="자산 입력"
+          onClick={() => navigate('/asset-setup')}
+        />
+      </div>
+
       {/* 처음 쓰는 집 — 할 일 하나씩 (2026-10-23). 다 끝내거나 닫으면 사라진다 */}
       <StartGuide />
 
@@ -217,20 +243,6 @@ export default function Home() {
               </button>
             )}
 
-            {/* 바로가기 — 자주 쓰는 3가지 */}
-            <div className="grid grid-cols-3 gap-2">
-              <QuickAction
-                emoji="📝"
-                label="예산 세우기"
-                onClick={() => navigate('/budget', { state: { ym } })}
-              />
-              <QuickAction
-                emoji="✅"
-                label="정산하기"
-                onClick={() => navigate('/checkup', { state: { ym, mode: 'settle' } })}
-              />
-              <QuickAction emoji="🏦" label="자산 입력" onClick={() => navigate('/asset-setup')} />
-            </div>
           </>
         }
         right={
@@ -344,12 +356,16 @@ export default function Home() {
   )
 }
 
-/** 홈 상단 바로가기 버튼 */
+/** 홈 맨 위 한 달 순서 버튼 — 번호 · 이모지 · 이름 · 할 때 */
 function QuickAction({
+  step,
+  when,
   emoji,
   label,
   onClick,
 }: {
+  step: number
+  when: string
   emoji: string
   label: string
   onClick: () => void
@@ -357,10 +373,15 @@ function QuickAction({
   return (
     <button
       onClick={onClick}
-      className="flex flex-col items-center gap-1.5 rounded-card bg-card py-3.5 shadow-card transition-transform active:scale-95"
+      aria-label={`${step}. ${label} (${when})`}
+      className="relative flex flex-col items-center gap-1 rounded-card bg-card pb-2.5 pt-3.5 shadow-card transition-transform active:scale-95"
     >
+      <span className="tnum absolute left-2.5 top-2 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-brand text-[11px] font-bold text-white">
+        {step}
+      </span>
       <span className="text-[20px] leading-none">{emoji}</span>
       <span className="text-[12.5px] font-bold text-ink">{label}</span>
+      <span className="text-[11px] text-cap">{when}</span>
     </button>
   )
 }

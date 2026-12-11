@@ -12,14 +12,14 @@ const ledger = {
   items: [{ id: 'i', group: 'income', category: '주수입', member: 1, planned: 3e6, actual: 0 }],
 } as const
 
-describe('시작 가이드 (10/23 결영이네: 자산 → 예산 → 오늘 쓴 돈 → 연말정산 → 계산기)', () => {
+describe('시작 가이드 (12/12부터 예산 → 오늘 쓴 돈 → 자산 → 연말정산 → 계산기)', () => {
   beforeEach(() => localStorage.clear())
 
-  it('처음엔 자산 넣기부터', () => {
+  it('처음엔 예산 세우기부터 — 홈 맨 위 ①예산 버튼과 같은 순서', () => {
     seedStore({})
     renderScreen(<StartGuide />)
-    expect(screen.getByText('우리집 자산 넣기')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '자산 넣기' })).toBeInTheDocument()
+    expect(screen.getByText('이번 달 예산 세우기')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '예산 세우기' })).toBeInTheDocument()
     expect(screen.getByText('0/5')).toBeInTheDocument()
   })
 
