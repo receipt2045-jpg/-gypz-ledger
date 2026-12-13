@@ -5,6 +5,8 @@ import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, Info } from 'lucide-react'
 import AmountInput from '../components/AmountInput'
 import YearEndGuide from '../components/YearEndGuide'
+import AssetPreview from '../components/AssetPreview'
+import { useMemberCount } from '../lib/memberCount'
 import { useLedgerStore } from '../lib/store'
 import { markStartSeen } from '../lib/startGuide'
 import { START_LEDGER_EVENT } from '../components/PreviewBar'
@@ -29,6 +31,7 @@ export default function YearEndTax() {
   useEffect(() => markStartSeen('yearEnd'), [])
   const navigate = useNavigate()
   const { profile, confessions, sample } = useLedgerStore()
+  const memberCount = useMemberCount()
   const [v, setV] = useState<Saved>(readYearEndInput)
 
   const names: [string, string] = [profile.member1Name, profile.member2Name]
@@ -281,34 +284,34 @@ export default function YearEndTax() {
             <YearEndGuide />
 
             {/* 맨 아래 — 우리 부부 가계부 쓰기 (2026-12-14 결영) */}
-            <section className="rounded-card bg-brand/10 px-5 py-5">
-              <p className="text-[12.5px] font-bold text-brand">우리 부부 가계부 쓰기</p>
-              <h2 className="mt-1 text-[17px] font-extrabold leading-snug text-ink">
-                카드값, 연말에 따로 모을 필요 없어요
+            {/* 맨 아래 — 다른 부부들이 쓰고 있다 + 자산 한눈에 화면 (2026-12-14 결영: 소비 기록 말고 이걸로) */}
+            <section className="rounded-card border-[1.5px] border-brand bg-white px-5 py-5">
+              {memberCount !== null && (
+                <p className="text-[13px] font-bold text-brand">
+                  지금 <span className="tnum">{memberCount.toLocaleString('ko-KR')}</span>명이 함께
+                  쓰고 있어요
+                </p>
+              )}
+              <h2 className="mt-1 text-[18px] font-extrabold leading-snug text-ink">
+                다른 부부들은 우리집 자산을 이렇게 한눈에 봐요
               </h2>
               <p className="mt-1.5 text-[13.5px] leading-relaxed text-sub">
-                소비를 적을 때 누구 카드인지만 고르면, 각자 쓴 돈이 이 계산기에 저절로 채워져요.
+                카드값은 적을 때마다 이 계산기에 저절로 모이고, 통장·집·대출은 한 화면에 모여요.
               </p>
-              <ul className="mt-3 flex flex-wrap gap-1.5">
-                {['둘이 나눠 쓰는 예산', '월말 정산', '우리집 자산 한눈에'].map((t) => (
-                  <li
-                    key={t}
-                    className="rounded-full bg-white px-2.5 py-1 text-[12px] font-semibold text-sub"
-                  >
-                    {t}
-                  </li>
-                ))}
-              </ul>
+              <AssetPreview />
               <button
                 onClick={() =>
-                  sample
-                    ? window.dispatchEvent(new Event(START_LEDGER_EVENT))
-                    : navigate('/confess')
+                  sample ? window.dispatchEvent(new Event(START_LEDGER_EVENT)) : navigate('/assets')
                 }
                 className="mt-4 h-12 w-full rounded-btn bg-brand text-[15px] font-bold text-white shadow-cta active:bg-brand-dark"
               >
-                {sample ? '우리 부부 가계부 만들기' : '소비 기록하러 가기'}
+                {sample ? '우리 부부 가계부 만들기' : '우리집 자산 보러 가기'}
               </button>
+              {sample && (
+                <p className="mt-2 text-center text-[12px] text-cap">
+                  로그인 없이 바로 써 볼 수 있어요
+                </p>
+              )}
             </section>
           </div>
         </div>
