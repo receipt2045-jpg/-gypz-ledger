@@ -7,6 +7,7 @@ import AmountInput from '../components/AmountInput'
 import YearEndGuide from '../components/YearEndGuide'
 import { useLedgerStore } from '../lib/store'
 import { markStartSeen } from '../lib/startGuide'
+import { START_LEDGER_EVENT } from '../components/PreviewBar'
 import { memberStyle } from '../lib/memberColors'
 import { abbreviateKRW, formatComma, formatWon } from '../lib/format'
 import {
@@ -27,7 +28,7 @@ export default function YearEndTax() {
   // 시작 가이드 4단계 — 한 번 열어 보면 끝
   useEffect(() => markStartSeen('yearEnd'), [])
   const navigate = useNavigate()
-  const { profile, confessions } = useLedgerStore()
+  const { profile, confessions, sample } = useLedgerStore()
   const [v, setV] = useState<Saved>(readYearEndInput)
 
   const names: [string, string] = [profile.member1Name, profile.member2Name]
@@ -200,34 +201,59 @@ export default function YearEndTax() {
                                 세율 약 {Math.round(s.rate * 100)}%
                               </span>
                             </div>
-                            <Row label="공제가 시작되는 금액" value={formatWon(s.threshold)} />
+                            {/* 숫자 두 줄 대신 막대 하나 — 문턱까지 얼마나 왔는지 한눈에 (2026-12-14 가독성) */}
+                            <div className="flex items-baseline justify-between gap-2 text-[12.5px]">
+                              <span className="text-sub">
+                                문턱 <b className="tnum text-ink">{abbreviateKRW(s.threshold)}</b>
+                              </span>
+                              <span className="tnum text-cap">{abbreviateKRW(s.spent)} 썼어요</span>
+                            </div>
+                            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-line">
+                              <div
+                                className={`h-full rounded-full ${s.cleared ? 'bg-brand' : 'bg-brand/50'}`}
+                                style={{
+                                  width: `${s.threshold > 0 ? Math.min(100, (s.spent / s.threshold) * 100) : 100}%`,
+                                }}
+                              />
+                            </div>
                             {s.cleared ? (
                               <>
-                                <Row label="문턱" value="넘었어요" good />
                                 <Row
-                                  label="줄어드는 세금 (어림)"
-                                  value={`약 ${formatWon(s.taxSaved)}`}
+                                  label="문턱을 넘었어요 · 줄어드는 세금"
+                                  value={`약 ${formatWon(Math.round(s.taxSaved / 1000) * 1000)}`}
                                   good
                                 />
-                                <p className="text-[12px] leading-relaxed text-cap">
-                                  소득에서 {formatWon(s.estimatedDeduction)}을 빼 주는 공제예요(신용카드
-                                  기준). 돌려받는 돈은 그 금액 × 세율 약 {Math.round(s.rate * 100)}% +
-                                  지방세 10%에서, 직장인이면 자동으로 빼 주는 근로소득세액공제가 같이
-                                  줄어드는 몫을 뺀 금액이에요.
-                                </p>
                                 {s.limitReached && (
-                                  <p className="mt-2 text-[12.5px] font-medium text-amber-600">
+                                  <p className="text-[12.5px] font-medium text-amber-600">
                                     공제 한도({abbreviateKRW(s.limit)})를 채웠어요. 더 써도 공제는
                                     안 늘어요.
                                   </p>
                                 )}
                               </>
                             ) : (
-                              <Row label="문턱까지" value={`${formatWon(s.remaining)} 남음`} />
+                              <p className="mt-2 text-[13.5px] text-sub">
+                                <b className="tnum text-ink">{abbreviateKRW(s.remaining)}</b> 더
+                                쓰면 공제가 시작돼요
+                              </p>
                             )}
                           </div>
                         ))}
                       </div>
+
+                      {/* 계산 설명은 두 카드에 똑같이 붙어 있었다 — 하나로 접어 둔다 */}
+                      {(advice.a.cleared || advice.b.cleared) && (
+                        <details className="group rounded-card bg-card px-5 py-3.5 shadow-card">
+                          <summary className="cursor-pointer list-none text-[13px] font-semibold text-sub [&::-webkit-details-marker]:hidden">
+                            줄어드는 세금은 이렇게 계산했어요{' '}
+                            <span className="text-cap group-open:hidden">▾</span>
+                          </summary>
+                          <p className="mt-2 text-[12.5px] leading-relaxed text-cap">
+                            문턱을 넘은 돈의 15%(신용카드 기준)를 소득에서 빼 주는 공제예요.
+                            돌려받는 돈은 그 금액 × 세율 + 지방세 10%에서, 직장인이면 자동으로 빼
+                            주는 근로소득세액공제가 같이 줄어드는 몫을 뺀 금액이에요.
+                          </p>
+                        </details>
+                      )}
 
                       {/* 면책 + 다음 단계 */}
                       <div className="rounded-card bg-bg px-4 py-3">
@@ -239,13 +265,6 @@ export default function YearEndTax() {
                           </span>
                         </p>
                       </div>
-
-                      <button
-                        disabled
-                        className="h-14 w-full rounded-btn bg-white text-[15px] font-bold text-cap shadow-card"
-                      >
-                        우리 집에 맞게 짚어보기 (준비 중)
-                      </button>
                     </>
                   )}
 
@@ -260,6 +279,37 @@ export default function YearEndTax() {
 
             {/* 계산기 아래 안내 — 예전 /money/yeonmal-card 자료를 합침 (2026-12-14) */}
             <YearEndGuide />
+
+            {/* 맨 아래 — 우리 부부 가계부 쓰기 (2026-12-14 결영) */}
+            <section className="rounded-card bg-brand/10 px-5 py-5">
+              <p className="text-[12.5px] font-bold text-brand">우리 부부 가계부 쓰기</p>
+              <h2 className="mt-1 text-[17px] font-extrabold leading-snug text-ink">
+                카드값, 연말에 따로 모을 필요 없어요
+              </h2>
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-sub">
+                소비를 적을 때 누구 카드인지만 고르면, 각자 쓴 돈이 이 계산기에 저절로 채워져요.
+              </p>
+              <ul className="mt-3 flex flex-wrap gap-1.5">
+                {['둘이 나눠 쓰는 예산', '월말 정산', '우리집 자산 한눈에'].map((t) => (
+                  <li
+                    key={t}
+                    className="rounded-full bg-white px-2.5 py-1 text-[12px] font-semibold text-sub"
+                  >
+                    {t}
+                  </li>
+                ))}
+              </ul>
+              <button
+                onClick={() =>
+                  sample
+                    ? window.dispatchEvent(new Event(START_LEDGER_EVENT))
+                    : navigate('/confess')
+                }
+                className="mt-4 h-12 w-full rounded-btn bg-brand text-[15px] font-bold text-white shadow-cta active:bg-brand-dark"
+              >
+                {sample ? '우리 부부 가계부 만들기' : '소비 기록하러 가기'}
+              </button>
+            </section>
           </div>
         </div>
       </div>

@@ -1,17 +1,11 @@
-import { ChevronDown } from 'lucide-react'
+import { AlertCircle, ChevronDown } from 'lucide-react'
 
 /**
  * 연말정산 계산기 아래 안내 — 예전 머니툰 자료(/money/yeonmal-card)를 계산기 화면 하나로 합침 (2026-12-14 결영).
- * 계산기 바로 아래: 툰 예시 다시 계산 · 이럴 땐 정답이 바뀌어요
+ * 계산기 바로 아래: 이럴 땐 정답이 바뀌어요 (툰 예시 다시 계산은 12-14 결영 요청으로 뺌)
  * 맨 아래 접이식: 먼저 알아 둘 규칙 · 낱말 풀이
- * 2026년에 쓴 돈(2027년 1월 연말정산) 기준. 툰 예시 숫자는 yearEndTax.test.ts '툰 예시 12-14'와 같다.
+ * 2026년에 쓴 돈(2027년 1월 연말정산) 기준.
  */
-
-const TOON_EXAMPLE = [
-  { how: '800만 원씩 반반', ded: '아내 7만 5천 원', saved: '약 5천 원' },
-  { how: '아내 카드로 몰기', ded: '아내 127만 5천 원', saved: '약 9만 5천 원', best: true },
-  { how: '남편 카드로 몰기', ded: '남편 52만 5천 원', saved: '약 8만 7천 원' },
-]
 
 const WHEN_CHANGES = [
   {
@@ -70,7 +64,7 @@ function LabelList({ items }: { items: { label: string; text: string }[] }) {
   return (
     <div className="space-y-2.5">
       {items.map((x) => (
-        <div key={x.label}>
+        <div key={x.label} className="border-l-2 border-brand/30 pl-3">
           <p className="text-[14px] font-semibold text-ink">{x.label}</p>
           <p className="mt-0.5 text-[13px] leading-relaxed text-sub">{x.text}</p>
         </div>
@@ -93,45 +87,33 @@ function Fold({ title, children }: { title: string; children: React.ReactNode })
 
 export default function YearEndGuide() {
   return (
-    <div className="space-y-4" data-testid="yearend-guide">
-      {/* 툰 예시 다시 계산 */}
-      <section className="rounded-card bg-card px-5 py-4 shadow-card">
-        <h2 className="text-[15px] font-bold text-ink">툰 예시 다시 계산</h2>
-        <p className="mt-0.5 text-[12px] text-cap">
-          남편 연봉 5천 · 아내 3천 · 생활비 1,600만 원
+    <div className="space-y-4 pt-4" data-testid="yearend-guide">
+      {/* 계산기와 안내를 나누는 머리말 — 흰 카드가 이어져서 어디부터 설명인지 안 보였다 (2026-12-14 가독성) */}
+      <p className="px-1 text-[13px] font-bold text-cap">알아 두면 좋은 것</p>
+      {/* 이럴 땐 정답이 바뀌어요 — 계산기 결과를 뒤집는 경우라 눈에 띄게 (2026-12-14 결영: 툰 예시는 빼고 이걸 강조) */}
+      <section className="rounded-card border-2 border-brand/40 bg-card px-5 py-5 shadow-card">
+        <div className="flex items-center gap-2">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-white">
+            <AlertCircle size={16} />
+          </span>
+          <h2 className="text-[18px] font-extrabold text-ink">이럴 땐 정답이 바뀌어요</h2>
+        </div>
+        <p className="mt-1.5 text-[13px] text-sub">
+          우리 집이 여기 해당하면 위 계산 결과와 달라져요.
         </p>
-        <ul className="mt-3 space-y-1.5">
-          {TOON_EXAMPLE.map((r) => (
-            <li
-              key={r.how}
-              className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3 ${
-                r.best ? 'bg-brand text-white' : 'bg-bg text-ink'
-              }`}
-            >
-              <div className="min-w-0">
-                <p className="text-[14px] font-bold">{r.how}</p>
-                <p className={`tnum text-[12px] ${r.best ? 'text-white/80' : 'text-cap'}`}>
-                  카드 공제 {r.ded}
-                </p>
-              </div>
-              <div className="shrink-0 text-right">
-                <p className={`text-[11px] ${r.best ? 'text-white/80' : 'text-cap'}`}>줄어드는 세금</p>
-                <p className="tnum text-[16px] font-extrabold">{r.saved}</p>
-              </div>
-            </li>
+        <div className="mt-3.5 grid gap-2.5 lg:grid-cols-2">
+          {WHEN_CHANGES.map((x, i) => (
+            <div key={x.label} className="rounded-xl bg-brand/5 px-4 py-3.5">
+              <p className="flex items-center gap-2 text-[15px] font-bold text-brand">
+                <span className="tnum flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand text-[11px] text-white">
+                  {i + 1}
+                </span>
+                {x.label}
+              </p>
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink">{x.text}</p>
+            </div>
           ))}
-        </ul>
-        <p className="mt-2 text-[12px] leading-relaxed text-cap">
-          지방소득세까지 넣은 대략 계산이에요. 공제 금액은 아내 쪽이 2배 넘게 크지만, 연봉 낮은 쪽은
-          근로소득세액공제가 같이 줄어서 실제 차이는 이 정도예요. 반반은 둘 다 문턱을 거의 못 넘어서
-          손해예요.
-        </p>
-      </section>
-
-      {/* 이럴 땐 정답이 바뀌어요 */}
-      <section className="rounded-card bg-card px-5 py-4 shadow-card">
-        <h2 className="mb-2.5 text-[15px] font-bold text-ink">이럴 땐 정답이 바뀌어요</h2>
-        <LabelList items={WHEN_CHANGES} />
+        </div>
       </section>
 
       {/* 맨 아래 접이식 */}
@@ -141,8 +123,8 @@ export default function YearEndGuide() {
       <Fold title="낱말 풀이">
         <dl className="space-y-2">
           {WORDS.map((x) => (
-            <div key={x.word} className="flex gap-3 text-[13px] leading-relaxed">
-              <dt className="w-[110px] shrink-0 font-bold text-ink">{x.word}</dt>
+            <div key={x.word} className="text-[13px] leading-relaxed sm:flex sm:gap-3">
+              <dt className="font-bold text-ink sm:w-[110px] sm:shrink-0">{x.word}</dt>
               <dd className="text-sub">{x.mean}</dd>
             </div>
           ))}

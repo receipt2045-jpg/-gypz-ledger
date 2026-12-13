@@ -3,7 +3,7 @@ import LoanCalc from './pages/LoanCalc'
 import HomeCostCalc from './pages/HomeCostCalc'
 import LoanFinderCalc from './pages/LoanFinderCalc'
 import { useEffect, useState } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from './lib/supabase'
 import { attachSourceToUser, captureSource } from './lib/source'
@@ -17,7 +17,7 @@ import { useLedgerStore } from './lib/store'
 import AppFrame from './components/AppFrame'
 import SyncBanner from './components/SyncBanner'
 import UpdateBanner from './components/UpdateBanner'
-import PreviewBar from './components/PreviewBar'
+import PreviewBar, { START_LEDGER_EVENT } from './components/PreviewBar'
 import GuestBar from './components/GuestBar'
 import GuestImportSheet from './components/GuestImportSheet'
 import Home from './pages/Home'
@@ -179,6 +179,17 @@ function Preview({ onLogin, onGuest }: { onLogin: () => void; onGuest: () => voi
     logStartStep('preview') // 어디서 그만두는지 세기 (supabase/start-funnel.sql)
     return () => clear() // 가입·로그인하면 예시를 지우고 우리집 것을 불러온다
   }, [loadSample, clear])
+  // 화면 안 '우리 부부 가계부 만들기' 버튼(연말정산 맨 아래 등) — 가입 화면 말고 바로 눌러 볼 수 있게
+  // 로그인 없이 쓰기로 홈에서 시작한다 (2026-12-14 결영)
+  const navigate = useNavigate()
+  useEffect(() => {
+    const start = () => {
+      navigate('/')
+      onGuest()
+    }
+    window.addEventListener(START_LEDGER_EVENT, start)
+    return () => window.removeEventListener(START_LEDGER_EVENT, start)
+  }, [navigate, onGuest])
   if (status !== 'ready') return <Splash message="예시 가계부 불러오는 중…" />
   return (
     <>
@@ -259,7 +270,13 @@ function AuthGate() {
     }
     if (mode === 'guest') return <Guest onLogin={toLogin} onPreview={toPreview} />
     if (mode === 'preview') return <Preview onLogin={toLogin} onGuest={toGuest} />
-    return <Login onPreview={toPreview} onGuest={toGuest} guestBack={guestRecordCount(readGuestData()) > 0} />
+    return (
+      <Login
+        onPreview={toPreview}
+        onGuest={toGuest}
+        guestBack={guestRecordCount(readGuestData()) > 0}
+      />
+    )
   }
   // key로 사용자 전환 시 게이트 상태 초기화
   return <AuthedFlow key={session.user.id} user={session.user} />
@@ -283,6 +300,17 @@ function AuthedFlow({ user }: { user: User }) {
       setSampleMode(true)
     }
   }
+
+  // 샘플을 보다가 화면 안 '우리 부부 가계부 만들기'를 누르면 아래 안내 바의 '내 가계부 시작하기'와 같게
+  useEffect(() => {
+    if (!sampleMode) return
+    const start = () => {
+      clear()
+      setSampleMode(false)
+    }
+    window.addEventListener(START_LEDGER_EVENT, start)
+    return () => window.removeEventListener(START_LEDGER_EVENT, start)
+  }, [sampleMode, clear])
 
   if (intro)
     return <IntroSlides onStart={() => finishIntro(false)} onSample={() => finishIntro(true)} />
