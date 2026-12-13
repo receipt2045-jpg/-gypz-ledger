@@ -4,12 +4,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, Info } from 'lucide-react'
 import AmountInput from '../components/AmountInput'
+import YearEndGuide from '../components/YearEndGuide'
 import { useLedgerStore } from '../lib/store'
 import { markStartSeen } from '../lib/startGuide'
 import { memberStyle } from '../lib/memberColors'
 import { abbreviateKRW, formatComma, formatWon } from '../lib/format'
 import {
-  RULES,
   YEAREND_SAVE_KEY,
   cardSpentFromConfessions,
   cardSpentTotal,
@@ -229,17 +229,6 @@ export default function YearEndTax() {
                         ))}
                       </div>
 
-                      {/* 원칙 */}
-                      <div className="space-y-2.5 rounded-card bg-card px-5 py-4 shadow-card">
-                        <h2 className="text-[15px] font-bold text-ink">알아두면 이득인 것</h2>
-                        {RULES.map((r) => (
-                          <div key={r.title}>
-                            <p className="text-[14px] font-semibold text-ink">{r.title}</p>
-                            <p className="mt-0.5 text-[13px] leading-relaxed text-sub">{r.body}</p>
-                          </div>
-                        ))}
-                      </div>
-
                       {/* 면책 + 다음 단계 */}
                       <div className="rounded-card bg-bg px-4 py-3">
                         <p className="flex gap-1.5 text-[12px] leading-relaxed text-cap">
@@ -268,6 +257,9 @@ export default function YearEndTax() {
                 </>
               }
             />
+
+            {/* 계산기 아래 안내 — 예전 /money/yeonmal-card 자료를 합침 (2026-12-14) */}
+            <YearEndGuide />
           </div>
         </div>
       </div>

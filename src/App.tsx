@@ -105,6 +105,8 @@ export default function App() {
         <Route path="/meals" element={<MealCalendar />} />
         <Route path="/money" element={<MoneyToon />} />
         <Route path="/money/:slug" element={<MoneyToon />} />
+        {/* 연말정산 카드 자료는 계산기 화면 하나로 합침 (2026-12-14) */}
+        <Route path="/money/yeonmal-card" element={<Navigate to="/year-end-tax" replace />} />
         {/* 카페 칼럼 (2026-12-01) — 목록은 자료 나눔 '칼럼' 칸 */}
         <Route path="/column" element={<Navigate to="/share?t=칼럼" replace />} />
         <Route path="/column/:id" element={<Column />} />
