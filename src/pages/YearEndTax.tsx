@@ -212,7 +212,8 @@ export default function YearEndTax() {
                                 <p className="text-[12px] leading-relaxed text-cap">
                                   소득에서 {formatWon(s.estimatedDeduction)}을 빼 주는 공제예요(신용카드
                                   기준). 돌려받는 돈은 그 금액 × 세율 약 {Math.round(s.rate * 100)}% +
-                                  지방세 10%라 위 금액 정도예요.
+                                  지방세 10%에서, 직장인이면 자동으로 빼 주는 근로소득세액공제가 같이
+                                  줄어드는 몫을 뺀 금액이에요.
                                 </p>
                                 {s.limitReached && (
                                   <p className="mt-2 text-[12.5px] font-medium text-amber-600">

@@ -167,6 +167,54 @@ export interface MemberInput {
   kids?: number
 }
 
+/** 과세표준에 매기는 산출세액 (지방소득세 제외) */
+export function incomeTax(taxBase: number): number {
+  let tax = 0
+  let lower = 0
+  for (const b of BRACKETS) {
+    if (taxBase <= lower) break
+    tax += (Math.min(taxBase, b.upTo) - lower) * b.rate
+    lower = b.upTo
+  }
+  return Math.round(tax)
+}
+
+/**
+ * 근로소득세액공제 — 산출세액 130만 원까지 55%, 넘는 부분 30%, 총급여별 한도.
+ * 2026-12-14 점검: 이걸 빼먹어 연봉 낮은 쪽의 '줄어드는 세금'이 두 배 넘게 나왔다
+ * (연봉 3천·공제 127만 5천 → 21만 원으로 표시, 실제는 약 9만 5천 원).
+ * 세금이 줄면 이 공제도 같이 줄어서, 실제로 아끼는 돈은 공제액 × 세율보다 작다.
+ */
+export function laborTaxCredit(gross: number, calcTax: number): number {
+  const raw = calcTax <= 1_300_000 ? calcTax * 0.55 : 715_000 + (calcTax - 1_300_000) * 0.3
+  let cap: number
+  if (gross <= 33_000_000) cap = 740_000
+  else if (gross <= 70_000_000) cap = Math.max(660_000, 740_000 - (gross - 33_000_000) * 0.008)
+  else if (gross <= 120_000_000) cap = Math.max(500_000, 660_000 - (gross - 70_000_000) * 0.5)
+  else cap = Math.max(200_000, 500_000 - (gross - 120_000_000) * 0.5)
+  return Math.round(Math.min(raw, cap))
+}
+
+/** 표준세액공제 — 의료비·보험료 같은 특별세액공제를 안 받는 근로자 */
+const STANDARD_CREDIT = 130_000
+
+/**
+ * 올해 최종으로 내는 세금(지방소득세 포함) 대략 — 카드 공제 extraDeduction을 넣었을 때.
+ * 부양가족·연금·특별세액공제는 집마다 달라 넣지 않는다.
+ */
+export function finalTaxEstimate(gross: number, extraDeduction = 0): number {
+  const base = Math.max(0, estimatedTaxBase(gross) - extraDeduction)
+  const calc = incomeTax(base)
+  const tax = Math.max(0, calc - laborTaxCredit(gross, calc) - STANDARD_CREDIT)
+  return Math.round(tax * 1.1)
+}
+
+/** 소득공제 deduction이 실제로 줄여 주는 세금 (지방소득세 포함) */
+export function taxSavedBy(gross: number, deduction: number): number {
+  if (gross <= 0 || deduction <= 0) return 0
+  return Math.max(0, finalTaxEstimate(gross) - finalTaxEstimate(gross, deduction))
+}
+
 export interface MemberStatus {
   gross: number
   spent: number
@@ -178,12 +226,18 @@ export interface MemberStatus {
   /** 문턱 초과분을 신용카드(15%)로 봤을 때의 대략적인 공제금액 */
   estimatedDeduction: number
   /**
-   * 그 공제로 실제로 줄어드는 세금 — 공제금액 × 세율 × 1.1(지방소득세).
+   * 그 공제로 실제로 줄어드는 세금(지방소득세 포함) — 공제 전후 최종 세금의 차이.
    * 2026-12-01 점검: '예상 공제액 45만원'을 돌려받는 돈으로 읽었다(실제로 줄어드는 세금은 약 7만원).
+   * 2026-12-14 점검: 공제액 × 세율 × 1.1은 근로소득세액공제가 같이 줄어드는 걸 빼먹어 연봉 낮은 쪽을 부풀렸다.
    */
   taxSaved: number
   limitReached: boolean // 더 써도 공제가 늘지 않는 상태
+  /** 지금부터 신용카드로 100만 원 더 쓰면 더 줄어드는 세금 — 둘 다 문턱을 넘었을 때 비교용 */
+  nextSaved: number
 }
+
+/** 둘 다 문턱을 넘었을 때 '다음 100만 원'을 누구 카드로 쓸지 비교하는 금액 */
+const NEXT_SPEND = 1_000_000
 
 export function statusOf({ gross, spent, kids = 0 }: MemberInput): MemberStatus {
   const threshold = cardThreshold(gross)
@@ -201,7 +255,10 @@ export function statusOf({ gross, spent, kids = 0 }: MemberInput): MemberStatus 
     rate,
     limit,
     estimatedDeduction,
-    taxSaved: Math.round(estimatedDeduction * rate * 1.1),
+    taxSaved: taxSavedBy(gross, estimatedDeduction),
+    nextSaved:
+      taxSavedBy(gross, Math.min(limit, estimatedDeduction + NEXT_SPEND * CARD_RATE.credit)) -
+      taxSavedBy(gross, estimatedDeduction),
     limitReached: raw >= limit && limit > 0,
   }
 }
@@ -238,13 +295,14 @@ export function recommendCard(m1: MemberInput, m2: MemberInput): CardAdvice {
   if (a.cleared && !b.cleared) return pick(1, '문턱을 넘었으니 여기서 쓰는 금액은 바로 공제돼요.')
   if (b.cleared && !a.cleared) return pick(2, '문턱을 넘었으니 여기서 쓰는 금액은 바로 공제돼요.')
 
-  // 3) 둘 다 넘었으면 세율이 높은 쪽이 같은 공제액으로 더 많이 아낀다
+  // 3) 둘 다 넘었으면 같은 돈을 더 썼을 때 세금이 더 많이 주는 쪽 (세율 + 근로소득세액공제까지 계산)
   if (a.cleared && b.cleared) {
-    if (a.rate > b.rate)
-      return pick(1, '두 분 다 문턱을 넘었어요. 이럴 땐 세율이 높은 쪽이 더 많이 돌려받아요.')
-    if (b.rate > a.rate)
-      return pick(2, '두 분 다 문턱을 넘었어요. 이럴 땐 세율이 높은 쪽이 더 많이 돌려받아요.')
-    return pick('either', '두 분 다 문턱을 넘었고 세율도 같아요. 어느 쪽으로 쓰셔도 비슷해요.')
+    const gap = a.nextSaved - b.nextSaved
+    if (gap > 2_000)
+      return pick(1, '두 분 다 문턱을 넘었어요. 같은 돈을 써도 이쪽 세금이 더 많이 줄어요.')
+    if (gap < -2_000)
+      return pick(2, '두 분 다 문턱을 넘었어요. 같은 돈을 써도 이쪽 세금이 더 많이 줄어요.')
+    return pick('either', '두 분 다 문턱을 넘었고 줄어드는 세금도 비슷해요. 어느 쪽으로 쓰셔도 돼요.')
   }
 
   // 4) 둘 다 못 넘었으면 문턱이 가까운 쪽부터 넘기는 게 빠르다

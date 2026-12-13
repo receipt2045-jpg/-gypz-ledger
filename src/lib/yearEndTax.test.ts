@@ -5,6 +5,7 @@ import {
   estimatedTaxBase,
   laborIncomeDeduction,
   marginalRate,
+  taxSavedBy,
   medicalThreshold,
   recommendCard,
   statusOf,
@@ -77,13 +78,13 @@ describe('recommendCard — 누구 카드를 쓸까', () => {
     expect(r.winner).toBe(1)
   })
 
-  it('둘 다 넘었으면 세율이 높은 쪽', () => {
+  it('둘 다 넘었으면 같은 돈에 세금이 더 많이 주는 쪽 (보통 세율 높은 쪽)', () => {
     const r = recommendCard(
       { gross: 90_000_000, spent: 30_000_000 },
       { gross: 30_000_000, spent: 10_000_000 },
     )
     expect(r.winner).toBe(1)
-    expect(r.reason).toContain('세율이 높은 쪽')
+    expect(r.reason).toContain('세금이 더 많이 줄어요')
   })
 
   it('한도를 채운 쪽은 후보에서 빠진다', () => {
@@ -134,9 +135,28 @@ describe('2026-12-01 점검', () => {
     expect(cardDeductionLimit(80_000_000, 2)).toBe(3_000_000)
   })
 
-  it('줄어드는 세금 = 공제액 × 세율 × 1.1', () => {
+  it('줄어드는 세금 — 근로소득세액공제 한도에 걸린 쪽은 공제액 × 세율 × 1.1', () => {
     const s = statusOf({ gross: 60_000_000, spent: 18_000_000 })
     expect(s.estimatedDeduction).toBe(450_000)
-    expect(s.taxSaved).toBe(Math.round(450_000 * 0.15 * 1.1))
+    expect(s.taxSaved).toBeCloseTo(450_000 * 0.15 * 1.1, -2)
+  })
+
+  it('연봉 낮은 쪽은 근로소득세액공제가 같이 줄어 덜 줄어든다 (툰 예시 12-14)', () => {
+    // 연봉 3천, 생활비 1,600만 원을 다 쓰면 공제 127만 5천 → 실제 약 9만 5천 원 (21만 원 아님)
+    const wife = statusOf({ gross: 30_000_000, spent: 16_000_000 })
+    expect(wife.estimatedDeduction).toBe(1_275_000)
+    expect(wife.taxSaved).toBeGreaterThan(85_000)
+    expect(wife.taxSaved).toBeLessThan(105_000)
+    // 반반이면 공제 7만 5천 → 약 5천 원
+    const half = statusOf({ gross: 30_000_000, spent: 8_000_000 })
+    expect(half.taxSaved).toBeLessThan(10_000)
+    // 연봉 5천이 1,600만 원을 쓰면 공제 52만 5천 → 약 8만 7천 원
+    const husband = statusOf({ gross: 50_000_000, spent: 16_000_000 })
+    expect(husband.taxSaved).toBeGreaterThan(80_000)
+    expect(husband.taxSaved).toBeLessThan(95_000)
+  })
+
+  it('낼 세금이 없으면 줄어드는 세금도 0', () => {
+    expect(taxSavedBy(12_000_000, 1_000_000)).toBe(0)
   })
 })
