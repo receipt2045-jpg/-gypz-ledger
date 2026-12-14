@@ -212,7 +212,7 @@ export default function OneTeamCard({
         onClick={onStory}
         className="mt-3 flex w-full items-center justify-center gap-0.5 text-[13px] font-bold text-white/60 active:text-white"
       >
-        5기 부부들은 이렇게 하고 있어요
+        7기 부부들은 이렇게 하고 있어요
         <ChevronRight size={15} />
       </button>
     </section>
