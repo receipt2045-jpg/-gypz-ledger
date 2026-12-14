@@ -5,7 +5,7 @@ import { useNumberText } from '../lib/useNumberText'
 import ShareMore from './ShareMore'
 
 /** 원팀프로젝트 — 상담 창구가 열리기 전까지 계산기 아래 '결영이네와 같이'가 여기로 간다 */
-export const ONETEAM_URL = 'https://oneteamm.netlify.app'
+export const ONETEAM_URL = 'https://moabuli.com/oneteam/'
 
 /**
  * 돈 공부 계산기 공통 틀 (2026-10-07) — 뒤로(돈 공부), 제목, 한 줄 설명, 맨 아래 '결영이네와 같이'.

@@ -31,7 +31,7 @@ import { fetchHouseholdData, getMyMembership } from '../lib/db'
 import { formatMonthKorean } from '../lib/format'
 import type { MonthlyLedger } from '../types'
 
-const ONETEAM_URL = 'https://oneteamm.netlify.app'
+const ONETEAM_URL = 'https://moabuli.com/oneteam/'
 
 /** 원 → "160" (만원 단위, 반올림). 부호는 붙이지 않는다 */
 const man = (n: number) => Math.round(Math.abs(n) / 10_000).toLocaleString('ko-KR')

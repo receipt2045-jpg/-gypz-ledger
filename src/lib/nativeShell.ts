@@ -18,6 +18,8 @@ export function isExternalUrl(href: string, origin = window.location.origin): bo
     return false
   }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return false
+  // 원팀 상세(moabuli.com/oneteam/)는 앱 화면이 아니라 따로 만든 페이지라 앱 밖 브라우저로 (2026-12-15)
+  if (OUR_HOSTS.has(u.hostname) && u.pathname.startsWith('/oneteam')) return true
   if (u.origin === origin) return false
   return !OUR_HOSTS.has(u.hostname)
 }

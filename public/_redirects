@@ -1,4 +1,6 @@
 # SPA 폴백 — 직접 URL로 들어와도 앱이 뜨게 (netlify.toml의 redirects와 같은 역할)
 # 오늘의 경제 글 하나(moabuli.com/news/<글 번호>)도 오늘의 경제 미리보기 카드로 (2026-12-01)
 /news/*    /news/   200
+# 원팀 상세 (2026-12-15, oneteamm.netlify.app 에서 옮김) — 끝 / 없이 와도 그림 주소가 맞게
+/oneteam    /oneteam/   301
 /*    /index.html   200

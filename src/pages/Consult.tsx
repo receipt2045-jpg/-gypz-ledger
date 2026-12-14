@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CheckCircle2, ChevronLeft } from 'lucide-react'
 import AmountInput from '../components/AmountInput'
 import SiteFooter from '../components/SiteFooter'
@@ -17,7 +17,7 @@ import {
  * 1:1 상담 신청 (2026-10-21) — 상담 페이지는 나중에, 신청서부터.
  * 질문은 원팀 '[신혼집] 1:1 상담 신청서'(Tally)를 옮기고, 지금 사는 곳·가진 자산을 더했다.
  * 로그인 없이도 보낼 수 있다(링크로 나눌 수 있게). 받은 신청은 결영이네만 본다(/admin/consult).
- * 결제는 여기서 받지 않는다 — 연락해서 일정과 함께 안내한다.
+ * 2026-12-15~ 결제는 그로블에서 먼저 하고(상세는 /consult), 그로블이 결제 뒤 여기 /consult/apply?plan=basic|premium 으로 보낸다.
  * 2026-12-02 결영: "남색 아이보리로 맞춰줘" — 돈 공부와 같은 남색(#1C2A47)·아이보리(#F3EEE6)·금색 이름표.
  */
 const NAVY = '#1C2A47'
@@ -26,7 +26,11 @@ export default function Consult() {
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [contact, setContact] = useState('')
-  const [plan, setPlan] = useState<ConsultPlan | null>(null)
+  const [params] = useSearchParams()
+  const [plan, setPlan] = useState<ConsultPlan | null>(() => {
+    const p = params.get('plan')
+    return CONSULT_PLANS.some((x) => x.key === p) ? (p as ConsultPlan) : null
+  })
   const [level, setLevel] = useState<string | null>(null)
   const [kinds, setKinds] = useState<string[]>([])
   const [homeNow, setHomeNow] = useState('')
@@ -116,7 +120,7 @@ export default function Consult() {
     <div className="flex min-h-screen justify-center bg-bg">
       <div className="w-full max-w-app px-5 pb-16 pt-5 lg:max-w-[720px]">
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => navigate('/consult')}
           className="-ml-2 flex items-center gap-0.5 rounded-full px-2 py-1 text-[14px] font-semibold text-sub active:bg-line"
         >
           <ChevronLeft size={18} /> 뒤로
@@ -127,7 +131,7 @@ export default function Consult() {
             <CheckCircle2 size={40} className="mx-auto" style={{ color: NAVY }} />
             <p className="mt-3 text-[18px] font-bold text-ink">신청 받았어요</p>
             <p className="mt-1.5 text-[14px] leading-relaxed text-sub">
-              결영이네가 확인하고 연락처로 <br /> 일정과 결제 방법을 안내드려요.
+              결영이네가 확인하고 적어주신 연락처로 <br /> 상담 날짜를 맞춰 연락드려요.
             </p>
           </div>
         ) : (
@@ -342,8 +346,11 @@ export default function Consult() {
               {busy ? '보내는 중…' : '상담 신청하기'}
             </button>
             <p className="px-1 text-[12px] leading-relaxed text-cap">
-              결제는 연락드릴 때 안내해요. 상담은 우리집 상황에 맞춘 의견이고, 결과를 보장하지
-              않아요.
+              아직 결제 전이면{' '}
+              <a href="/consult#plans" className="underline underline-offset-2">
+                상담 안내
+              </a>
+              에서 먼저 결제해 주세요. 상담은 우리집 상황에 맞춘 의견이고, 결과를 보장하지 않아요.
             </p>
           </div>
         )}

@@ -8,7 +8,7 @@ import { abbreviateKRW } from './format'
 import { NO_SPEND } from './constants'
 import type { BudgetItem, Confession } from '../types'
 
-const ONETEAM_URL = 'https://oneteamm.netlify.app' // components/CalcShell과 같은 주소
+const ONETEAM_URL = 'https://moabuli.com/oneteam/' // components/CalcShell과 같은 주소
 
 export type RecoSlot = 'confess' | 'settle'
 

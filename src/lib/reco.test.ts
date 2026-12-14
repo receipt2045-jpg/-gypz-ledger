@@ -40,7 +40,7 @@ describe('맞춤 추천 카드 (2026-10-24)', () => {
     )
     expect(card?.id).toBe('oneteam-over')
     expect(card?.title).toContain('식비 예산을')
-    expect(card?.href).toBe('https://oneteamm.netlify.app')
+    expect(card?.href).toBe('https://moabuli.com/oneteam/')
   })
 
   it('오늘 이미 본 카드는 건너뛰고 다음 후보로', () => {

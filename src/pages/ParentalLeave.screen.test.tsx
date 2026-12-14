@@ -141,7 +141,7 @@ describe('육아휴직 계산기 화면', () => {
     render(<ParentalLeave />)
     expect(screen.getByRole('link', { name: /원팀프로젝트 보러가기/ })).toHaveAttribute(
       'href',
-      'https://oneteamm.netlify.app',
+      'https://moabuli.com/oneteam/',
     )
     expect(screen.getByRole('link', { name: '모아불리 시작하기' })).toHaveAttribute('href', '#/')
   })

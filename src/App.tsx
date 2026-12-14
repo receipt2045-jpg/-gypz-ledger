@@ -33,6 +33,7 @@ import Budget from './pages/Budget'
 import Story from './pages/Story'
 import Qna from './pages/Qna'
 import Consult from './pages/Consult'
+import ConsultInfo from './pages/ConsultInfo'
 import AdminConsult from './pages/AdminConsult'
 import Confess from './pages/Confess'
 import Info from './pages/Info'
@@ -120,7 +121,8 @@ export default function App() {
         {/* 묻고 답하기·상담 신청 (2026-10-21) — 유튜브·인스타 링크로 들어오는 자리라 로그인 밖에 둔다 */}
         <Route path="/qna" element={<Qna />} />
         <Route path="/qna/:id" element={<Qna />} />
-        <Route path="/consult" element={<Consult />} />
+        <Route path="/consult" element={<ConsultInfo />} />
+        <Route path="/consult/apply" element={<Consult />} />
         <Route path="*" element={<AuthGate />} />
       </Routes>
       {/* 자료 화면이면 맨 아래에 '몇 명이 봤어요 · 공유하기' (2026-11-21) */}

@@ -1,0 +1,15 @@
+/**
+ * 그로블 결제 링크 (2026-12-15 결영: "상세페이지는 모아불리에, 결제만 그로블에서 링크 받아와")
+ * 상세는 moabuli.com, 결제는 그로블 결제창. 결제가 끝나면 그로블이 아래 '이동 페이지'로 보낸다.
+ *  - 기본 상담 pxFS39 → /consult/apply?plan=basic
+ *  - 프리미엄 상담 AMm86y → /consult/apply?plan=premium (100만 원이라 그로블 확인 뒤 판매)
+ *  - 원팀 7기 AHvm6y → /oneteam/thanks.html (상세는 public/oneteam/)
+ */
+export const GROBLE_PAY = {
+  consultBasic: 'https://www.groble.im/payment/pxFS39',
+  consultPremium: 'https://www.groble.im/payment/AMm86y',
+  oneteam: 'https://www.groble.im/payment/AHvm6y',
+} as const
+
+/** 원팀 상세페이지 (예전 oneteamm.netlify.app 에서 옮겨 옴) */
+export const ONETEAM_PAGE = 'https://moabuli.com/oneteam/'

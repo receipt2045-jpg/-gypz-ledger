@@ -29,7 +29,7 @@ function open(path: string) {
       <Routes>
         <Route path="/qna" element={<Qna />} />
         <Route path="/qna/:id" element={<Qna />} />
-        <Route path="/consult" element={<Consult />} />
+        <Route path="/consult/apply" element={<Consult />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -108,9 +108,15 @@ describe('묻고 답하기', () => {
 })
 
 describe('1:1 상담 신청', () => {
+  it('그로블 결제 뒤 ?plan=premium 으로 오면 프리미엄이 골라져 있다', () => {
+    open('/consult/apply?plan=premium')
+    expect(screen.getByRole('button', { name: /프리미엄/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /기본 상담/ })).toHaveAttribute('aria-pressed', 'false')
+  })
+
   it('원팀 신청서 질문 + 지금 사는 곳·자산까지 채우면 신청이 간다', async () => {
     api.createConsultRequest.mockResolvedValue(undefined)
-    const { user } = open('/consult')
+    const { user } = open('/consult/apply')
     await user.click(screen.getByRole('button', { name: '상담 신청하기' }))
     expect(screen.getByText('닉네임을 적어 주세요')).toBeInTheDocument()
 

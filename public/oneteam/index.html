@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>부부가 부자 되는 4주 — 결영이네 원팀 프로젝트 7기</title>
+<meta name="description" content="결영이네 원팀 프로젝트 7기, 1월 7일 시작 · 20팀만 모집해요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="부부가 부자 되는 4주 — 원팀 프로젝트 7기">
+<meta property="og:description" content="혼자 애쓰다 지친 부부를 위한 4주 프로젝트. 1월 7일 시작 · 20팀만 모집해요.">
+<meta property="og:image" content="https://moabuli.com/oneteam/img/og-6gi.jpg">
+<meta property="og:url" content="https://moabuli.com/oneteam/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/oneteam/favicon.ico" sizes="any">
+<link rel="icon" href="/oneteam/favicon-32.png" type="image/png">
+<link rel="apple-touch-icon" href="/oneteam/apple-touch-icon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css">
+<style>
+/* 12/7 결영: 본문 수트, 제목 에스코어드림 */
+@font-face{font-family:'SCoreDream';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/S-CoreDream-4Regular.woff') format('woff');font-weight:400;font-display:swap}
+@font-face{font-family:'SCoreDream';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/S-CoreDream-5Medium.woff') format('woff');font-weight:500;font-display:swap}
+@font-face{font-family:'SCoreDream';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/S-CoreDream-6Bold.woff') format('woff');font-weight:700;font-display:swap}
+@font-face{font-family:'SCoreDream';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/S-CoreDream-7ExtraBold.woff') format('woff');font-weight:800;font-display:swap}
+@font-face{font-family:'SCoreDream';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/S-CoreDream-8Heavy.woff') format('woff');font-weight:900;font-display:swap}
+:root{
+  --navy:#1B2A4E; --navy2:#24365F; --cream:#F5F6FA; --white:#fff;
+  --pink:#FF8FAE; --pinkd:#D6336C; --mark:#FFD6E2; --gray:#A5ACB8; --gray2:#6B7280;
+  --f:"SUIT Variable",SUIT,-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;
+  --fh:"SCoreDream","SUIT Variable",-apple-system,"Apple SD Gothic Neo",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--f);background:#F2F3F7;color:var(--navy);word-break:keep-all;text-wrap:pretty;-webkit-text-size-adjust:100%}
+.page{max-width:520px;margin:0 auto;background:#fff;padding-bottom:30px;overflow:hidden;overflow:clip}
+/* PC에서는 화면이 넓으니 통째로 확대한다 — 폰 비율 그대로 커지므로 줄바꿈이 안 깨진다 */
+@media (min-width:900px){
+  /* .page 가 넘치는 걸 잘라내고 있어서, 구역 색이 화면 끝까지 못 번진다. 잘라내는 범위를 밖으로 넓힌다 */
+  .page{zoom:1.55;overflow-clip-margin:100vw}
+  br.mb{display:none}
+  /* PC에서는 양옆에 바탕색 띠가 남지 않게 각 구역 색을 화면 끝까지 늘린다.
+     box-shadow 는 자리를 안 차지하고, clip-path 로 위아래만 막아 옆으로만 번지게 한다 */
+  body{background:#fff}
+  .sl,.im,.foot{clip-path:inset(0 -100vw)}
+  .sl.nv,.im.nv,.foot{box-shadow:0 0 0 100vw var(--navy)}
+  .sl.cr,.im.cr{box-shadow:0 0 0 100vw var(--cream)}
+  .sl.wh,.im.wh{box-shadow:0 0 0 100vw #fff}
+  .sl.pk{box-shadow:0 0 0 100vw var(--navy)}
+  /* 탭 줄도 끝까지. 흰 막(1px 내림) 밑에 회색 막(2px 내림)을 깔아 머리카락 선이 화면 끝까지 이어지게 한다 */
+  .nav{box-shadow:0 0 0 100vw #fff,0 1px 0 100vw #E6E8EE;clip-path:inset(0 -100vw -2px -100vw)}
+}
+@media (min-width:1200px){.page{zoom:1.8}}
+@media (min-width:1500px){.page{zoom:2}}
+img{display:block;max-width:100%;height:auto}
+
+/* ── 슬랩: 이미지 한 장처럼 꽉 차는 덩어리 ── */
+.sl{position:relative;padding:60px 26px;text-align:center;overflow:hidden}
+.sl.nv{background:var(--navy);color:#fff}
+.sl.cr{background:var(--cream)}
+.sl.wh{background:#fff}
+.sl.pk{background:var(--navy);color:#fff}
+.sl.tall{padding:76px 26px}
+.sl.short{padding:40px 26px}
+
+.thin{font-weight:400;font-size:17px;line-height:1.55;letter-spacing:-.03em;color:var(--gray)}
+.sl.cr .thin,.sl.wh .thin{color:var(--gray2)}
+.sl.pk .thin{color:rgba(255,255,255,.8)}
+.hv{margin:8px 0 0;font-weight:900;font-size:30px;line-height:1.36;letter-spacing:-.04em;text-wrap:balance}
+.hv.xl{font-size:34px}
+.hv.md{font-size:25px;line-height:1.42}
+.c{color:var(--pink)}
+.sl.cr .c,.sl.wh .c{color:var(--pinkd)}
+.m{background:linear-gradient(transparent 58%, var(--mark) 58%)}
+.sl.nv .m{background:linear-gradient(transparent 58%, rgba(255,143,174,.40) 58%)}
+.bd{margin:20px 0 0;font-size:15px;line-height:1.85;text-wrap:pretty;font-weight:400;color:#C3C9D3}
+.sl.cr .bd,.sl.wh .bd{color:#4B5563}
+.bd b{font-weight:700;color:#fff}
+.sl.cr .bd b,.sl.wh .bd b{color:var(--navy)}
+.dot{width:46px;height:46px;border-radius:50%;background:#fff;color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;margin:0 auto 24px}
+.sl.cr .dot,.sl.wh .dot{background:var(--navy);color:#fff}
+
+/* 사진 슬랩: 흑백 사진 + 네이비 막 + 큰 자막 */
+.ph{position:relative;min-height:320px;display:flex;flex-direction:column;justify-content:flex-end;padding:0 26px 48px;text-align:center;color:#fff;overflow:hidden;background:var(--navy)}
+.ph > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;filter:grayscale(1) contrast(1.05);opacity:.34}
+.ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg, rgba(27,42,78,.35) 0%, rgba(27,42,78,.92) 78%)}
+.ph > *:not(img){position:relative;z-index:1}
+.ph .hv{font-size:29px}
+
+/* 거대 숫자 */
+.bign{display:flex;gap:0;margin-top:28px;border-top:1px solid rgba(255,255,255,.18);border-bottom:1px solid rgba(255,255,255,.18)}
+.bign div{flex:1;padding:18px 4px}
+.bign div + div{border-left:1px solid rgba(255,255,255,.18)}
+.bign b{display:block;font-size:26px;font-weight:900;letter-spacing:-.05em;color:var(--pink)}
+.bign span{display:block;margin-top:6px;font-size:12.5px;color:#AEB5C1;line-height:1.45}
+.sl.cr .bign,.sl.cr .bign div + div{border-color:#DFE2E9}
+.sl.cr .bign b{color:var(--pinkd)} .sl.cr .bign span{color:var(--gray2)}
+
+/* 인용 */
+.qt{font-size:18.5px;line-height:1.7;font-weight:700;letter-spacing:-.03em;text-wrap:balance}
+.qt .m{font-weight:900}
+.who{margin-top:20px;font-size:13px;color:var(--gray2);font-weight:500}
+.sl.nv .who{color:var(--gray)}
+
+/* 단계 슬랩 */
+.num{font-size:88px;line-height:1;font-weight:900;letter-spacing:-.06em;color:rgba(255,255,255,.12)}
+.sl.cr .num{color:rgba(27,42,78,.10)}
+.stt{margin-top:-34px}
+.tag{display:inline-block;margin-top:16px;border:1.5px solid currentColor;border-radius:999px;padding:4px 14px;font-size:13px;font-weight:500;opacity:.75}
+
+/* BEFORE / AFTER */
+.baL{font-size:13px;font-weight:900;letter-spacing:.2em;color:var(--gray2)}
+.baL.af{color:var(--pinkd)}
+.ar{margin:26px 0;font-weight:900;color:var(--gray2);font-size:18px}
+
+/* 커리큘럼 */
+.wkh{position:relative;background:var(--navy);color:#fff;padding:52px 26px 44px;text-align:center;overflow:hidden}
+.wkh .ghost{position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:110px;font-weight:900;letter-spacing:-.06em;color:rgba(255,255,255,.07);line-height:1;white-space:nowrap}
+.wkh .dt{position:relative;font-size:13px;color:var(--pink);font-weight:700;letter-spacing:.04em}
+.wkh .hv{position:relative;font-size:27px;margin-top:10px}
+.wkb{background:#FAFBFD;padding:6px 22px 24px}
+.wkb ul{margin:0;padding:0;list-style:none}
+.wkb li{display:flex;gap:10px;padding:12px 0;white-space:nowrap;border-bottom:1px solid #ECEEF3;font-size:clamp(12.5px,3.6vw,15px);line-height:1.5;font-weight:400;letter-spacing:-.02em;color:#333C49;text-align:left}
+.wkb li:last-child{border-bottom:0}
+.wkb li i{flex:none;font-style:normal;font-weight:900;color:var(--pinkd);font-size:13px;width:20px;padding-top:3px}
+.todo{background:var(--navy);color:#F5F6FA;padding:16px 20px 18px;text-align:center;margin-top:18px;border-radius:10px}
+.todo .l{font-size:12.5px;font-weight:900;letter-spacing:.22em;color:var(--pink)}
+.wkh .sb{position:relative;margin-top:8px;font-size:14px;font-weight:500;color:#B9C0CC;letter-spacing:-.01em}
+.gsm{margin-top:4px;font-size:12.5px;color:#9AA3B1}
+.todo .v{margin-top:5px;font-size:18px;font-weight:700;letter-spacing:-.03em;line-height:1.45;text-wrap:balance}
+
+/* 상단 탭 — 히어로 아래에 두면 거기까지 내려야 상단에 붙는다. 첫 화면은 건드리지 않는다 */
+.nav{position:sticky;top:0;z-index:40;display:flex;background:#fff;box-shadow:0 1px 0 #E6E8EE,0 6px 14px rgba(27,42,78,.05)}
+.nav a{flex:1;text-align:center;padding:14px 2px 12px;font-size:13.5px;font-weight:700;color:#9AA3B1;letter-spacing:-.04em;text-decoration:none;border-bottom:2.5px solid transparent;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.nav a.on{color:var(--navy);font-weight:900;border-bottom-color:var(--navy)}
+.nav a.nap{color:var(--pinkd);font-weight:900}
+.nav a.nap.on{border-bottom-color:var(--pinkd)}
+#intro,#curri,#how,#apply{scroll-margin-top:50px}
+/* 탭 하나씩 보기. 자바스크립트가 .tabs 를 붙여야 켜진다 —
+   안 붙으면(스크립트 꺼짐 · ?full=1) 예전처럼 전부 이어진 한 장이 된다 */
+.page.tabs .pane{display:none}
+.page.tabs .pane.on{display:block}
+.nextp{display:none}
+.page.tabs .nextp{display:block;padding:30px 22px 44px;background:#fff}
+.nextp button{width:100%;border:1.5px solid var(--navy);background:#fff;color:var(--navy);font-family:inherit;font-weight:900;font-size:15px;letter-spacing:-.035em;padding:17px 10px 18px;border-radius:999px;cursor:pointer}
+.nextp button span{margin-left:5px;color:var(--pinkd)}
+.nextp button:active{background:var(--navy);color:#fff}
+.nextp button:active span{color:var(--pink)}
+html[data-full] .nav{display:none}
+
+/* 커리큘럼 아코디언 — 폰에서 커리큘럼만 10화면이라 접어 둔다. 주소 뒤에 ?full=1 을 붙이면 전부 펼쳐진다(상세 이미지 뽑을 때) */
+/* 커리큘럼 아코디언 — 눌러도 머리글은 그대로 두고 목록만 아래로 펼쳐진다.
+   머리글까지 바뀌면 '펼쳤다'가 아니라 '화면이 넘어갔다'로 보인다 */
+details.wk>summary{list-style:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+details.wk>summary::-webkit-details-marker{display:none}
+details.wk>summary{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;text-align:left;padding:19px 22px 20px;background:#fff;border-bottom:1px solid #E6E8EE}
+details.wk>summary:active{background:#F7F8FB}
+details.wk[open]>summary{background:#FAFBFD}
+details.wk .ghost{display:none}
+details.wk .dt{width:100%;font-size:11.5px;margin-bottom:6px;color:#8B95A1;font-weight:700;letter-spacing:.02em}
+details.wk .hv{flex:1 1 0;min-width:0;font-size:17px;line-height:1.38;margin:0;letter-spacing:-.035em;color:var(--navy)}
+details.wk .hv .c{color:var(--pinkd)}
+/* 한 줄 설명은 펼쳤을 때만 — 이게 펼쳐지는 느낌을 만든다 */
+details.wk .sb{display:none}
+details.wk[open] .sb{display:block;width:100%;margin:8px 0 0;font-size:12.5px;font-weight:500;color:#8B95A1;letter-spacing:-.01em}
+details.wk .cnt{position:relative;margin:0;flex:none;display:inline-flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;letter-spacing:-.01em;color:#8B95A1;background:#fff;border:1px solid #DFE2E9;border-radius:999px;padding:5px 11px 6px}
+details.wk .cnt b{font-weight:900;color:var(--navy)}
+details.wk .cnt::after{content:"";width:6px;height:6px;border-right:2px solid #AEB6C2;border-bottom:2px solid #AEB6C2;transform:rotate(45deg);margin-top:-3px;transition:transform .18s}
+details.wk[open] .cnt::after{transform:rotate(-135deg);margin-top:3px;border-color:var(--pinkd)}
+details.wk .cnt .t2{display:none}
+details.wk[open] .cnt .t2{display:inline;color:var(--pinkd)}
+details.wk{border-bottom:0}
+
+/* 커리큘럼 머리 띠 — 전체 몇 개인지 보여주고 한 번에 펼친다 */
+/* 요약 4줄 — 끝까지 안 읽어도 '뭘 받는지'는 여기서 끝난다 */
+.meta{padding:26px 22px 4px}
+.meta div{display:flex;align-items:flex-start;gap:12px;padding:9px 0;font-size:14.5px;line-height:1.5;color:var(--navy);letter-spacing:-.035em}
+.meta svg{flex:none;width:18px;height:18px;margin-top:2px;stroke:#9AA3B1;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.meta b{font-weight:900}
+
+/* 커리큘럼 달력 — 두 트랙이 몇 요일에 있고 사이엔 뭘 하는지 한 장으로 */
+.cal{margin:20px 16px 0;border:1px solid #E3E6EC;border-radius:16px;background:#fff;padding:4px 14px 18px}
+.trkline{display:flex;gap:8px;margin:16px 2px 4px}
+.trkline > div{flex:1;min-width:0;border-radius:10px;padding:9px 10px 10px;background:#F6F8FC;border:1px solid #E3E8F2}
+.trkline .k{font-size:10.5px;font-weight:900;letter-spacing:-.01em;color:#8B95A1}
+.trkline .v{margin-top:3px;font-size:13.5px;font-weight:900;color:var(--navy);letter-spacing:-.04em}
+.trkline .w{margin-top:2px;font-size:10.5px;font-weight:700;color:var(--pinkd)}
+.cal .mt{font-size:13px;font-weight:900;color:var(--navy);letter-spacing:-.03em;margin:18px 2px 6px}
+.cal .mt span{color:#B9BFCC;font-weight:700;margin:0 2px}
+.cal table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:3px}
+.cal th{width:14.28%;font-size:10.5px;font-weight:700;color:#9AA3B1;padding:2px 0 4px}
+.cal th.s{color:#E26F95}
+.cal td{width:14.28%;height:52px;vertical-align:middle;text-align:center;border-radius:9px}
+.cal td b{display:block;font-size:11.5px;font-weight:700;color:#B9BFCC;line-height:1}
+.cal td.hw{background:#EEF1F8}
+.cal td.hw b{color:#5B6A8F}
+.cal td.ck{background:#FFF0F4}
+.cal td.ck b{color:#D6336C}
+.cal td.lv{background:var(--navy)}
+.cal td.lv b{color:#fff;font-weight:900}
+.cal td.lv span{display:block;margin-top:3px;font-size:9px;line-height:1.3;font-weight:900;color:var(--pink);letter-spacing:-.04em}
+.cal .lg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:16px 2px 0;font-size:11px;color:#8B95A1;letter-spacing:-.02em}
+.cal .lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.cal .lg .a{background:var(--navy)}
+.cal .lg .b{background:#EEF1F8;border:1px solid #D9E0EE}
+.cal .lg .c{background:#FFF0F4;border:1px solid #FFD6E2}
+.calnote{margin:13px 16px 0;text-align:center;font-size:12.5px;color:#8B95A1;letter-spacing:-.025em}
+.calnote b{color:var(--navy);font-weight:900}
+
+/* 커리큘럼 카드 */
+.ccard{margin:18px 16px 0;border:1px solid #E3E6EC;border-radius:16px;overflow:hidden;background:#fff}
+.chead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 18px 16px;border-bottom:1px solid #E6E8EE}
+.chead .t{font-size:15.5px;font-weight:900;color:var(--navy);letter-spacing:-.04em}
+.chead .t span{margin-left:8px;font-size:12.5px;font-weight:700;color:#9AA3B1}
+.chead button{flex:none;border:1px solid #D5D9E2;background:#fff;color:var(--navy);font-family:inherit;font-weight:900;font-size:12.5px;letter-spacing:-.03em;padding:8px 13px 9px;border-radius:999px;cursor:pointer}
+.chead button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.ccard details.wk:last-child:not([open])>summary{border-bottom:0}
+
+/* 하단 바 */
+@media (max-width:400px){.hv{font-size:27px}.hv.xl{font-size:30px}.hv.md{font-size:23px}.ph .hv{font-size:26px}.thin{font-size:16px}.wkh .hv{font-size:24px}.qt{font-size:17px}.todo .v{font-size:17px}}
+.bx{display:inline-block;max-width:100%;margin-top:10px;padding:6px 14px 8px;border-radius:0;background:#F5F6FA;color:var(--navy);font-weight:900;font-size:28px;line-height:1.35;letter-spacing:-.04em}
+.bx.dk{background:var(--navy);color:#fff}
+.sl.cr .bx:not(.dk),.sl.wh .bx:not(.dk){background:#E8ECF6}
+.bx.sm{font-size:23px}
+.lt{font-weight:400;font-size:24px;line-height:1.5;letter-spacing:-.03em;color:#fff}
+.lt b{font-weight:900}
+.sl.cr .lt,.sl.wh .lt{color:var(--navy)}
+.arw{width:1px;height:74px;margin:30px auto 8px;border-left:2px dashed rgba(255,255,255,.45);position:relative}
+.arw::after{content:"";position:absolute;left:-7px;bottom:-3px;width:11px;height:11px;border-right:2px solid rgba(255,255,255,.6);border-bottom:2px solid rgba(255,255,255,.6);transform:rotate(45deg)}
+.sl.cr .arw,.sl.wh .arw{border-left-color:rgba(27,42,78,.35)}
+.sl.cr .arw::after,.sl.wh .arw::after{border-color:rgba(27,42,78,.5)}
+.pc{position:relative;margin:34px 0 0;border-radius:0;overflow:hidden;text-align:left;background:#16213D}
+.pc img{width:100%;height:auto;filter:grayscale(.85) brightness(.55)}
+.pc .ct{position:absolute;left:22px;top:50%;transform:translateY(-50%);right:22px}
+.pc .ct .a{font-size:19px;font-weight:400;color:#fff;letter-spacing:-.02em}
+.pc .ct .b{margin-top:4px;font-size:25px;font-weight:400;color:#fff;letter-spacing:-.04em;line-height:1.35}
+.pc .ct .b b{font-weight:900;color:#FF8FAE}
+@media (max-width:340px){.hv{font-size:24px}.hv.xl{font-size:26px}.hv.md{font-size:21px}.bx{font-size:23px!important}.wkh .hv{font-size:21px}.lt{font-size:18.5px!important}details.wk .hv{font-size:15px;letter-spacing:-.05em}}
+@media (max-width:400px){.bx{font-size:25px}.bx.sm{font-size:20px}.lt{font-size:21px}.pc .ct .b{font-size:22px}}
+
+/* ── 뒤쪽 섹션 ── */
+.how{background:#fff;padding:0 26px}
+.how .it{padding:34px 0;border-bottom:1px solid #E6E8EE;text-align:center}
+.how .it:last-child{border-bottom:0}
+.how .n{font-size:12.5px;font-weight:900;letter-spacing:.2em;color:var(--pinkd)}
+.how .t{margin-top:8px;font-size:23px;font-weight:900;letter-spacing:-.04em;line-height:1.4}
+.how .d{margin-top:12px;font-size:15px;line-height:1.85;color:#4B5563}
+.how .q{margin:18px auto 0;max-width:400px;background:var(--cream);padding:16px 18px;font-size:14px;line-height:1.75;color:#3A4350;text-align:left}
+.how .q b{background:linear-gradient(transparent 58%, var(--mark) 58%);font-weight:700}
+.how .q span{display:block;margin-top:8px;font-size:12px;color:var(--gray2)}
+.who2{display:flex;gap:12px;margin-top:30px;text-align:left}
+.who2 .c2{flex:1;background:rgba(255,255,255,.07);padding:16px 14px}
+.who2 img{width:54px;height:54px;border-radius:50%;object-fit:cover;background:#fff}
+.who2 .nm{margin-top:10px;font-size:15.5px;font-weight:900;color:#fff}
+.who2 .ds{margin-top:4px;text-wrap:balance;font-size:12.5px;line-height:1.6;color:#B9C0CC}
+.ck{margin-top:26px;text-align:left}
+.ck div{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid #DFE2E9;font-size:15.5px;line-height:1.6;font-weight:500}
+.ck div:last-child{border-bottom:0}
+.ck i{flex:none;font-style:normal;font-weight:900;color:var(--pinkd)}
+.ck.no i{color:var(--gray2)}
+.ck small{display:block;font-size:13.5px;color:var(--gray2);font-weight:400;margin-top:2px}
+.mat{margin-top:24px;display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left}
+.mat .g{background:#fff;padding:16px 14px}
+.mat .h{font-size:13px;font-weight:900;color:var(--pinkd);letter-spacing:.04em}
+.mat ul{margin:8px 0 0;padding:0;list-style:none}
+.mat li{font-size:14px;line-height:1.55;padding:5px 0;color:#333C49}
+.grd{margin-top:26px;text-align:left}
+.grd .r{display:flex;gap:14px;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.14)}
+.grd .r:last-child{border-bottom:0}
+.grd .k{flex:none;width:44px;font-size:12.5px;font-weight:900;color:var(--pink);padding-top:3px}
+.grd .t{font-size:17px;font-weight:900;color:#fff;letter-spacing:-.03em}
+.grd .d{margin-top:4px;font-size:14px;line-height:1.7;color:#C3C9D3}
+.free{margin-top:30px;background:#F5F6FA;color:var(--navy);padding:22px 18px;text-align:center}
+.free .t{font-size:20px;font-weight:900;letter-spacing:-.04em}
+.free .d{margin-top:8px;font-size:14px;line-height:1.75;color:#3A4350}
+.free ul{margin:14px 0 0;padding:0;list-style:none;text-align:left}
+.free li{display:flex;gap:10px;padding:9px 0;border-top:1px solid rgba(27,42,78,.14);font-size:14.5px;font-weight:500}
+.free li i{flex:none;font-style:normal;font-size:12px;font-weight:900;color:var(--pinkd);width:30px;padding-top:2px}
+.ap{display:flex;margin-top:26px;border-top:1px solid #DFE2E9;border-bottom:1px solid #DFE2E9}
+.ap div{flex:1;padding:16px 4px}
+.ap div + div{border-left:1px solid #DFE2E9}
+.ap span{display:block;font-size:12px;color:var(--gray2)}
+.ap b{display:block;margin-top:4px;font-size:17px;font-weight:900;letter-spacing:-.03em}
+.bn{margin-top:22px;text-align:left}
+.bn .r{display:flex;gap:12px;padding:15px 0;border-bottom:1px solid #DFE2E9}
+.bn .r:last-child{border-bottom:0}
+.bn .k{flex:none;font-size:13px;font-weight:900;color:var(--pinkd);padding-top:2px}
+.bn .t{font-size:16px;font-weight:900;letter-spacing:-.03em}
+.bn .d{margin-top:3px;font-size:13.5px;line-height:1.7;color:#4B5563}
+.cta{display:block;margin:26px auto 0;max-width:380px;background:var(--navy);color:#fff;text-decoration:none;font-weight:900;font-size:17px;padding:16px 0}
+.sl.nv .cta{background:#F5F6FA;color:var(--navy)}
+.fine{margin-top:10px;font-size:12.5px;color:var(--gray2)}
+.faq{background:#fff;padding:8px 26px 40px}
+.faq details{border-bottom:1px solid #E6E8EE}
+.faq summary{list-style:none;cursor:pointer;padding:17px 22px 17px 0;font-size:15.5px;font-weight:700;letter-spacing:-.02em;position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";position:absolute;right:2px;top:14px;font-size:20px;font-weight:400;color:var(--gray2)}
+.faq details[open] summary::after{content:"–"}
+.faq .a{padding:0 0 18px;font-size:14.5px;line-height:1.85;color:#4B5563}
+.foot{background:var(--navy);color:#97A0AE;text-align:center;font-size:12px;padding:26px 20px 30px}
+/* 이미지 슬랩 */
+.im{padding:0 26px 52px;text-align:center}
+.im.cr{background:var(--cream)} .im.wh{background:#fff} .im.nv{background:var(--navy)}
+.im .cap{font-size:13px;color:var(--gray2);margin-bottom:12px;font-weight:500}
+.im.nv .cap{color:var(--gray)}
+.im .fr{border-radius:0;overflow:hidden;background:#fff;box-shadow:0 6px 22px rgba(27,42,78,.14)}
+.im .fr img{width:100%}
+.faces{display:flex;justify-content:center;gap:14px;margin-top:26px}
+.faces div{text-align:center;font-size:12.5px;color:#C3C9D3}
+.faces img{width:64px;height:64px;border-radius:50%;object-fit:cover;background:#fff;margin:0 auto 6px}
+/* 12/7 결영 '시각 이미지 보완' — 네이비 바탕을 흰/크림으로 바꾸면서 필요한 보정 */
+.sl.wh .num{color:rgba(27,42,78,.08)}
+.bx.dk{background:#fff;color:var(--navy);box-shadow:inset 0 0 0 2.5px var(--navy)}
+.todo{background:#fff;color:var(--navy);border:1.5px solid var(--navy)}
+.todo .l{color:var(--pinkd)}
+.todo .got{margin-top:10px;padding-top:10px;border-top:1px dashed #DFE2E9;font-size:13.5px;font-weight:700;color:var(--pinkd);letter-spacing:-.02em}
+.sl.wh .faces div,.sl.cr .faces div{color:var(--gray2)}
+.sl.wh .who2 .c2,.sl.cr .who2 .c2{background:#F7F8FB}
+.sl.cr .who2 .c2{background:#fff}
+.sl.wh .who2 .nm,.sl.cr .who2 .nm{color:var(--navy)}
+.sl.wh .who2 .ds,.sl.cr .who2 .ds{color:var(--gray2)}
+.sl.wh .grd .r,.sl.cr .grd .r{border-color:#E6E8EE}
+.sl.wh .grd .k,.sl.cr .grd .k{color:var(--pinkd)}
+.sl.wh .grd .t,.sl.cr .grd .t{color:var(--navy)}
+.sl.wh .grd .d,.sl.cr .grd .d{color:#4B5563}
+.sl.wh .bign,.sl.wh .bign div + div{border-color:#E6E8EE}
+.sl.wh .bign b{color:var(--pinkd)} .sl.wh .bign span{color:var(--gray2)}
+/* 예전 / 지금 비교 카드 */
+.vs{display:flex;gap:10px;margin-top:26px;text-align:center}
+.vs > div{flex:1;border-radius:14px;padding:18px 10px 20px}
+.vs .a{background:#F3F4F6;color:#8B95A1}
+.vs .b{background:#EEF1F8;color:var(--navy);box-shadow:inset 0 0 0 1.5px #D3DAEA}
+.vs .k{font-size:12.5px;font-weight:700}
+.vs .b .k{color:var(--pinkd)}
+.vs .t{margin-top:8px;font-size:17px;font-weight:900;line-height:1.4;letter-spacing:-.04em}
+.vs .b .t{font-size:18px}
+.vs .s{margin-top:6px;font-size:12px;line-height:1.5;opacity:.85}
+/* 가로 넘김 띠 */
+.strip{display:flex;align-items:flex-start;gap:10px;overflow-x:auto;margin:22px -26px 0;padding:0 26px 8px;scrollbar-width:none;scroll-snap-type:x mandatory;scroll-padding:0 26px;text-align:left}
+.strip::-webkit-scrollbar{display:none}
+.strip .sc{flex:0 0 46%;scroll-snap-align:start;border-radius:0;overflow:hidden;background:#fff;border:1px solid #E6E8EE;box-shadow:0 4px 14px rgba(27,42,78,.08)}
+.strip .sc img{width:100%;height:auto}
+.strip .sc .l{padding:9px 11px 11px;font-size:12.5px;font-weight:700;line-height:1.45;color:var(--navy);letter-spacing:-.03em}
+.strip .sc .l span{display:block;font-weight:500;color:var(--gray2);font-size:11.5px}
+.strip.rv .sc{flex-basis:78%}
+.strip.rv .sc img{padding:10px 10px 0;background:#fff}
+.hint2{margin-top:6px;font-size:12px;color:var(--gray2);text-align:center}
+/* 증거 사진 한 장 */
+.proof{margin:24px 0 0;border-radius:0;overflow:hidden;border:1px solid #E6E8EE;background:#fff;box-shadow:0 4px 14px rgba(27,42,78,.08)}
+.proof img{width:100%;padding:12px 12px 0;background:#fff}
+.proof .l{padding:10px 14px 12px;font-size:12.5px;color:var(--gray2);text-align:left}
+/* 인스타 프로필 카드 */
+.ig{display:flex;align-items:center;gap:14px;margin-top:14px;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid #E6E8EE;text-align:left;text-decoration:none;color:var(--navy)}
+.ig img{width:52px;height:52px;border-radius:50%;flex:none}
+.ig .n{font-size:15px;font-weight:900;letter-spacing:-.03em}
+.ig .h{font-size:12.5px;color:var(--gray2)}
+.ig .f{margin-left:auto;text-align:right;font-size:11.5px;color:var(--gray2);white-space:nowrap}
+.ig .f b{display:block;font-size:19px;font-weight:900;color:var(--pinkd);letter-spacing:-.04em}
+/* 제목 글꼴 */
+.hv,.bx,.lt,.bign b,.how .t,.num,.vs .t,.free .t,.ig .f b,.ap b,.todo .v,.wkh .hv,.chead .t{font-family:var(--fh)}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ① 오프닝 편지 -->
+  <section class="sl wh" style="padding-top:44px">
+    <div class="lt" style="font-size:26px;font-weight:700">돈 때문에 싸우는 부부가</div>
+    <div class="bx" style="font-size:34px;margin-top:14px">더는 없었으면<br class="mb"> 좋겠습니다</div>
+    <div style="height:14px"></div>
+    <div class="vs">
+      <div class="a"><div class="k">5년 전</div><div class="t">빚 3천만 원<br>천안 구축</div></div>
+      <div class="b"><div class="k">지금</div><div class="t">서울 신축</div><div class="s">부동산 매수, 매도 10번<br>부부가 같이 정했어요</div></div>
+    </div>
+    <div class="proof" style="margin-top:22px"><img src="img/moabuli.png" alt="모아불리 가계부 홈 화면, 순자산" loading="lazy"><div class="l">저희 부부가 실제로 쓰는 모아불리 화면이에요. 둘이 같은 자산 숫자를 봐요.</div></div>
+  </section>
+
+  <section class="sl cr">
+    <div class="lt">한참 지나서야 알았어요<br>저희 문제는 아끼는 법보다</div>
+    <div class="bx">둘이 다른 데를<br>보고 있던 거였어요</div>
+    <p class="bd"><b>같은 목표를 보기 시작하니까<br>그때부터 돈이 모이더라고요.</b><br><br>부부가 같은 목표를 보고 행복하게<br>자산을 모아가셨으면 좋겠어요.<br>그 마음을 담아 <b>원팀 프로젝트</b>를 만들었어요.</p>
+    <div class="faces">
+      <div><img width="240" height="240" src="img/img9.jpg" alt="결영쓰">결영쓰 · 아내</div>
+      <div><img width="240" height="240" src="img/img11.png" alt="머니그랩">머니그랩 · 남편</div>
+    </div>
+    <p class="bd" style="margin-top:14px">결영이네 드림</p>
+  </section>
+
+  <!-- 히어로 -->
+  <section class="sl wh tall">
+    <div class="thin">혼자 애쓰다 지친 부부를 위한<br>4주 속성 프로젝트</div>
+    <div class="lt" style="margin-top:20px;font-size:27px"><b>요즘 부부가<br>부자 되는</b></div>
+    <div class="bx dk" style="font-size:31px">'4단계 시스템'</div>
+    <p class="bd">4주 동안 강의 듣고, 우리 집 기준을 둘이 직접 정해요.<br>시스템만 바꿔도 돈 모이는 속도가 달라져요.</p>
+  </section>
+
+  <section class="sl pk short">
+    <div class="thin">지금까지 100팀 부부가 함께했어요</div>
+    <h2 class="hv md">7기는 20팀만 모집해요</h2>
+  </section>
+
+  <div id="navtop"></div>
+  <nav class="nav">
+    <a href="#intro">소개</a><a href="#curri">커리큘럼</a><a href="#how">진행 방식</a><a href="#apply" class="nap">신청</a>
+  </nav>
+
+  <div class="pane" data-pane="intro">
+
+  <!-- ② 원팀 후기 -->
+  <section class="sl wh">
+    <div class="thin">돈 얘기하다 싸우던 부부가</div>
+    <h2 class="hv"><span class="c">원팀</span>이 됐어요</h2>
+    <p class="bd">지금까지 100팀 부부가 이 4주를 끝냈어요.<br>그분들이 남긴 후기에서<br>제일 많이 나온 말만 골라뒀어요.</p>
+  </section>
+
+  <section class="sl cr">
+    <p class="qt">"가장 큰 변화는<br>재정을 투명하게 공유하면서<br><span class="m">'우리'라는 원팀 의식이</span><br><span class="m">확실해졌다는 점</span>입니다"</p>
+    <div class="who">★★★★★ · hae**** · 26.06.19</div>
+  </section>
+
+
+  <!-- ③ 우리 이야기인가요 -->
+  <section class="sl wh tall" id="intro">
+    <div class="thin">4,000명 부부 톡방에서<br>매일 받는 질문</div>
+    <div class="lt" style="margin-top:16px;font-size:27px"><b>혹시,</b></div>
+    <div class="bx" style="font-size:30px">우리 이야기인가요?</div>
+    <div class="arw"></div>
+    <div class="lt">결국 고민은<br><b>이 4개</b>로 모이더라고요</div>
+  </section>
+
+  <section class="sl cr">
+    <div class="thin">절약</div>
+    <h2 class="hv md">남들은 250 쓴다는데<br><span class="c">우리가 많이 쓰는 건지</span><br>아닌지를 모르겠다</h2>
+  </section>
+  <section class="sl wh">
+    <div class="thin">절세</div>
+    <h2 class="hv md">통장 합치라는 말은<br>들었는데 <span class="c">세금 얘긴</span><br><span class="c">아무도</span> 안 해준다</h2>
+  </section>
+  <section class="sl cr">
+    <div class="thin">부수입</div>
+    <h2 class="hv md">애 낳고 한 명 쉬면<br><span class="c">그때 뭘로 버틸지</span><br>계산이 안 선다</h2>
+  </section>
+  <section class="sl wh">
+    <div class="thin">투자</div>
+    <h2 class="hv md">집이든 주식이든<br><span class="c">한 사람만 알아보고,</span><br>한 사람은 불안하다</h2>
+  </section>
+
+  <section class="sl cr">
+    <div class="thin">이 4개 전부, 4주 안에</div>
+    <h2 class="hv"><span class="c">두 분만의 답</span>을<br>만들어드릴게요</h2>
+  </section>
+
+  <!-- ④ 4단계 시스템 -->
+  <section class="sl wh tall">
+    <div class="thin">아이 하나 키우며 깨달은</div>
+    <h2 class="hv xl">돈 빠르게 모으는 방법</h2>
+    <p class="bd"><b>절약 · 절세 · 부수입 · 투자.</b><br>자동차 바퀴 네 개처럼 다 굴러가야 속도가 나거든요.<br>버는 것도, 불리는 것도 둘이 같이 해야 빨라요.</p>
+  </section>
+
+  <section class="sl cr">
+    <div class="num">1</div>
+    <div class="stt"><h2 class="hv">절약</h2><span class="tag">함께 · 방어</span></div>
+    <p class="bd">한 달 5분 결산으로 새는 돈부터 꽉 막아요.<br>부부가 같은 방향이어야 효과가 나거든요.</p>
+  </section>
+  <section class="im cr"><div class="cap">한 달 5분 결산, 고정비 점검 화면</div><div class="fr"><img width="920" height="1268" src="img/monthly_fix.jpg" alt="모아불리 고정비 점검 화면" loading="lazy"></div></section>
+
+  <section class="sl wh">
+    <div class="num">2</div>
+    <div class="stt"><h2 class="hv">절세</h2><span class="tag">함께 · 방어</span></div>
+    <p class="bd">통장 3개로 부부 돈을 합법적으로 딱 나눠요.<br>자금소명 지옥 막는 핵심이에요.</p>
+  </section>
+
+  <section class="sl wh" style="padding-top:0">
+    <div class="thin">저희 자금소명 썰</div>
+    <h2 class="hv md">"같이 벌어<br>같이 모은 걸 <span class="m">증명하라</span>"</h2>
+    <div class="bign">
+      <div><b>100장</b><span>서류만</span></div>
+      <div><b>70만 원</b><span>세무상담비</span></div>
+    </div>
+    <p class="bd">이거 막아주는 게 절세고,<br><b>그 무기가 통장 3개예요.</b></p>
+    <div class="proof"><img src="img/img23.png" alt="증여세 신고서 접수증" loading="lazy"><div class="l">저희가 직접 신고한 증여세 접수증이에요. 순서를 알면 이렇게 미리 끝내요.</div></div>
+  </section>
+
+  <section class="sl cr">
+    <div class="num">3</div>
+    <div class="stt"><h2 class="hv">부수입</h2><span class="tag">나눠 맡고 · 늘리기</span></div>
+    <p class="bd">아끼는 건 바닥이 있어요.<br>버는 쪽도 같이 늘려야 속도가 나거든요.<br>저흰 <b>아내가 부수입</b>을 맡았어요.<br><br><b>바로 여기서 격차가 갈려요.</b><br>한 명이 쉬어야 할 때 버티게 해주는 게 이거예요.</p>
+    <div class="proof"><img src="img/img10c.jpg" alt="광고 계약서, 계약금액 330만 원" loading="lazy"><div class="l">아내 인스타로 들어온 광고 계약서예요. 한 건에 330만 원.</div></div>
+  </section>
+
+  <section class="sl wh">
+    <div class="num">4</div>
+    <div class="stt"><h2 class="hv">투자</h2><span class="tag">둘이 같이 · 공격</span></div>
+    <p class="bd"><b>먼저 대출 선부터 정해요.</b><br>은행이 빌려주는 최대 한도 말고, 우리가 매달 낼 수 있는 금액에서 거꾸로요.<br><br>그다음 동네부터 단지까지 둘이 같이 고르고,<br>계약 전에 서류와 세금까지 확인해요.</p>
+  </section>
+
+  <section class="sl cr tall">
+    <div class="lt">이 중 하나라도 빠지면</div>
+    <div class="bx">바퀴 빠진 자동차예요</div>
+    <p class="bd">1·2단계로 지키고,<br>3·4단계로 늘려야<br>그때부터 돈이 붙기 시작하거든요.</p>
+    <div class="arw"></div>
+    <div class="lt">근데 4단계를<br><b>혼자 다 하긴 너무 벅차잖아요</b></div>
+    <div class="arw"></div>
+    <div class="lt">그래서 만들었어요</div>
+    <div class="bx" style="font-size:32px">원팀 프로젝트</div>
+    <p class="bd">이 4단계를 부부가 한 팀이 돼서<br>4주 동안 같이 굴려요.</p>
+  </section>
+
+  <!-- ⑧ 저희 이야기 -->
+  <section class="sl wh tall">
+    <div class="lt">저희 얘기를 좀 할게요</div>
+    <div class="lt" style="margin-top:14px"><b>저희도 처음엔</b></div>
+    <div class="bx">순서를 몰라서<br>한참 돌아갔어요</div>
+    <p class="bd">통장부터 합쳤다가 위에 쓴 자금소명을 겪었어요.<br>저희도 나름 열심히 모았는데,<br><b>순서</b>를 몰랐던 거더라고요.</p>
+    <div class="who2">
+      <div class="c2"><img width="240" height="240" src="img/img9.jpg" alt="결영쓰"><div class="nm">결영쓰 · 아내</div><div class="ds">모아불리 가계부<br>만든 사람<br>돈관리 담당</div></div>
+      <div class="c2"><img width="240" height="240" src="img/img11.png" alt="머니그랩"><div class="nm">머니그랩 · 남편</div><div class="ds">주식 15년차<br>부동산 8년차<br>자산 불리기 담당</div></div>
+    </div>
+    <a class="ig" href="https://www.instagram.com/we_receipt_/" target="_blank" rel="noopener"><img src="img/profile.png" alt="결영이네 인스타 프로필"><div><div class="n">결영이네</div><div class="h">@we_receipt_</div></div><div class="f"><b>9.7만</b>팔로워</div></a>
+    <div class="ig" style="margin-top:8px"><img src="img/img11.png" alt="머니그랩"><div><div class="n">머니그랩 재테크 톡방</div><div class="h">4,000명 부부가 함께 보는 톡방</div></div><div class="f"><b>매일</b>시황 정리</div></div>
+    <div class="arw"></div>
+    <div class="lt">저희 시작 조건은</div>
+    <div class="bx">빚 3천만 원</div>
+    <p class="bd">부모님 도움 없이, 청약 당첨 없이, 억대&nbsp;연봉&nbsp;없이.<br>진짜 아무것도 없이 시작했거든요.</p>
+    <div class="pc">
+      <img width="426" height="240" src="img/img14.gif" alt="천안 구축에서 서울 신축 실거래" loading="lazy">
+      <div class="ct"><div class="a">그렇게 5년, 저희 집은</div><div class="b"><b>천안 구축 → 서울 신축</b><br>부동산 매수·매도 10회</div></div>
+    </div>
+  </section>
+
+  <!-- ⑤ 원팀 프로젝트 -->
+
+  <section class="sl cr">
+    <div class="thin">먼저 해본 부부들이 만든 숫자</div>
+    <div class="bign">
+      <div><b><small style="font-size:17px;letter-spacing:-.03em">1년 </small>240만</b><span>지난 기수 평균<br>고정비 절감<br><i style="font-style:normal;white-space:nowrap">월 20만 × 12달</i></span></div>
+      <div><b>4.8</b><span>수강생 후기<br>평점</span></div>
+      <div><b>5편</b><span>4주 뒤 남는<br>우리집 기록</span></div>
+    </div>
+    <p class="bd">고정비는 한 번 줄이면<br>매달 줄어든 채로 가요.<br><b>4주 듣고 1년 동안 남는 돈</b>이에요.</p>
+    <p class="bd" style="margin-top:14px">근데 정작 후기에서 제일 많이 나온 건<br>숫자가 아니더라고요.</p>
+    <h2 class="hv md" style="margin-top:22px">"배우자가 <span class="c">같이 보기</span><br>시작했다"</h2>
+    <div class="strip rv">
+      <div class="sc"><img src="img/img3c.jpg" alt="후기 캡처, 신혼집 매매 계약서 작성" loading="lazy"><div class="l">"신혼집 매매 계약서 썼어요"<span>32세 신혼부부, 카페 후기</span></div></div>
+      <div class="sc"><img src="img/img7.jpg" alt="후기 캡처, 서울 집 매수 약정서 작성" loading="lazy"><div class="l">"서울에 집 샀어요"<span>36세 맞벌이 남편, 카페 후기</span></div></div>
+      <div class="sc"><img src="img/img5.jpg" alt="후기 캡처, 4주 동안 팔로워 2천 명" loading="lazy"><div class="l">"4주 동안 팔로워 2천 명"<span>SNS 트랙 수강생, 카페 후기</span></div></div>
+    </div>
+    <div class="hint2">실제 후기 캡처예요. 옆으로 넘겨 보세요</div>
+  </section>
+
+  <section class="sl wh">
+    <div class="baL">BEFORE</div>
+    <p class="qt" style="margin:14px 0 0;color:#6B7280">"남편은 부동산에 대해<br>거의 모르는 상태였습니다<br>(항상 잔소리만 했죠 ㅎㅎ)"</p>
+    <div class="ar">↓ 4주</div>
+    <div class="baL af">AFTER</div>
+    <p class="qt" style="margin:14px 0 0">"<span class="m">부동산 강의만<br>기다려질</span> 정도로<br>둘 다 설레했어요"</p>
+  </section>
+
+
+  <div class="nextp"><button type="button" data-next="curri">다음 · 커리큘럼 <span>→</span></button></div>
+  </div>
+
+  <div class="pane" data-pane="curri">
+
+  <!-- ⑥ 4주 커리큘럼 -->
+  <div class="meta" id="curri">
+    <div><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span><b>1월 7일(목)</b> 시작 · OT + 4주 + 점검</span></div>
+    <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5L10 15.5z"/></svg><span>라이브 <b>9회</b> · 회당 90분 · 밤 9시</span></div>
+    <div><svg viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5z"/><path d="M14 3v5h5"/><path d="M8.5 13.5l2 2 4-4.5"/></svg><span>과제 <b>5개</b> · 골라온 집 1:1 점검 리포트</span></div>
+    <div><svg viewBox="0 0 24 24"><circle cx="8.5" cy="8" r="3.2"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M3 19c0-3 2.5-4.8 5.5-4.8S14 16 14 19"/><path d="M15 14.4c2.6.1 4.5 1.8 4.5 4.6"/></svg><span><b>부부 2인 1팀</b> · 녹화본 한 달</span></div>
+  </div>
+
+  <div class="cal">
+    <div class="trkline">
+      <div><div class="k">화요일 밤 9시</div><div class="v">내집마련</div><div class="w">머니그랩</div></div>
+      <div><div class="k">목요일 밤 9시</div><div class="v">SNS 부수입</div><div class="w">결영이네</div></div>
+    </div>
+    <div class="mt">1월 7일 <span>~</span> 2월 10일</div>
+    <table><thead><tr><th class="s">일</th><th class="">월</th><th class="">화</th><th class="">수</th><th class="">목</th><th class="">금</th><th class="">토</th></tr></thead><tbody><tr><td class="x"><b>3</b></td><td class="x"><b>4</b></td><td class="x"><b>5</b></td><td class="x"><b>6</b></td><td class="lv"><b>7</b><span>OT</span></td><td class="hw"><b>8</b></td><td class="hw"><b>9</b></td></tr><tr><td class="hw"><b>10</b></td><td class="hw"><b>11</b></td><td class="lv"><b>12</b><span>내집마련<br>1강</span></td><td class="hw"><b>13</b></td><td class="lv"><b>14</b><span>SNS<br>1강</span></td><td class="hw"><b>15</b></td><td class="hw"><b>16</b></td></tr><tr><td class="hw"><b>17</b></td><td class="hw"><b>18</b></td><td class="lv"><b>19</b><span>내집마련<br>2강</span></td><td class="hw"><b>20</b></td><td class="lv"><b>21</b><span>SNS<br>2강</span></td><td class="hw"><b>22</b></td><td class="hw"><b>23</b></td></tr><tr><td class="hw"><b>24</b></td><td class="hw"><b>25</b></td><td class="lv"><b>26</b><span>내집마련<br>3강</span></td><td class="hw"><b>27</b></td><td class="lv"><b>28</b><span>SNS<br>3강</span></td><td class="hw"><b>29</b></td><td class="hw"><b>30</b></td></tr><tr><td class="hw"><b>31</b></td><td class="hw"><b>2/1</b></td><td class="lv"><b>2</b><span>내집마련<br>4강</span></td><td class="hw"><b>3</b></td><td class="lv"><b>4</b><span>SNS<br>4강</span></td><td class="ck"><b>5</b></td><td class="ck"><b>6</b></td></tr><tr><td class="ck"><b>7</b></td><td class="ck"><b>8</b></td><td class="ck"><b>9</b></td><td class="ck"><b>10</b></td><td class="x"><b>11</b></td><td class="x"><b>12</b></td><td class="x"><b>13</b></td></tr></tbody></table>
+    <div class="lg">
+      <span><i class="a"></i>라이브 90분</span>
+      <span><i class="b"></i>과제 하는 날</span>
+      <span><i class="c"></i>점검 기간 · 1:1 리포트</span>
+    </div>
+  </div>
+  <div class="calnote">한 트랙만 들으셔도 돼요 · <b>녹화본은 한 달</b></div>
+
+  <div class="ccard">
+  <div class="chead"><div class="t">내집마련<span>블록 6개</span></div><button type="button">전체 펼치기</button></div>
+  <details class="wk" open>
+  <summary class="wkh"><div class="ghost">OT</div><div class="dt">OT · 1/7 목 밤 9시 · 결영이네</div><h3 class="hv">통장 <span class="c">합치지 마세요</span></h3><div class="cnt"><b>항목 9개</b><span class="t2">접기</span></div></summary>
+  <div class="wkb"><ul>
+    <li><i>01</i>자산 로드맵: 목돈 → 내 집 → 노후</li>
+    <li><i>02</i>통장 분리: 투자는 각자, 생활비는 공동</li>
+    <li><i>03</i>합치면 생기는 손해 두 가지</li>
+    <li><i>04</i>3통장 구조와 누구 카드로 쓸지</li>
+    <li><i>05</i>맞벌이 연말정산</li>
+    <li><i>06</i>부부 증여 6억 한도 아껴 쓰기</li>
+    <li><i>07</i>아직 혼인신고 전이라면: 데이트통장·차용증</li>
+    <li><i>08</i>혼인신고하면 달라지는 제도 (이미 하셨다면 지금 받는 것)</li>
+    <li><i>09</i>우리 집 자산표와 순자산 보기</li>
+  </ul>
+  <div class="todo"><div class="l">이번 주 할 일</div><div class="v">부부 계정 만들고,<br>우리집 돈 한 장 올리기</div><div class="got">남는 것: 우리집 자산표, 통장 3개 구조</div></div>
+  </div>
+  </details>
+
+  <details class="wk">
+  <summary class="wkh"><div class="ghost">1주</div><div class="dt">1주 · 1/12 화 밤 9시 · 머니그랩</div><h3 class="hv">열심히 모아도<br>순서를 모르면<br><span class="c">5년을 헤맨다</span></h3><div class="cnt"><b>항목 9개</b><span class="t2">접기</span></div></summary>
+  <div class="wkb"><ul>
+    <li><i>01</i>잃지 않는 투자, 목돈이 먼저</li>
+    <li><i>02</i>절세계좌가 필요한 이유 3가지</li>
+    <li><i>03</i>ISA · 연금저축 · IRP 제도</li>
+    <li><i>04</i>금융소득 종합과세와 건보료</li>
+    <li><i>05</i>목돈 계좌 vs 노후 계좌</li>
+    <li><i>06</i>잔금처럼 기한 있는 돈 두는 곳</li>
+    <li><i>07</i>계좌를 각자 명의로 여는 이유</li>
+    <li><i>08</i>ETF 이름 읽는 법</li>
+    <li><i>09</i>고정비부터 줄이는 이유</li>
+  </ul>
+  <div class="todo"><div class="l">이번 주 할 일</div><div class="v">고정비 점검 +<br>우리 부부 계좌 있는지 확인</div><div class="got">남는 것: 고정비 점검표, 부부 절세계좌 목록</div></div>
+  </div>
+  </details>
+
+  <details class="wk">
+  <summary class="wkh"><div class="ghost">2주</div><div class="dt">2주 · 1/19 화 밤 9시 · 머니그랩</div><h3 class="hv">갚는 건 둘인데,<br><span class="c">한 명이 정한</span> 대출</h3><div class="cnt"><b>항목 11개</b><span class="t2">접기</span></div></summary>
+  <div class="wkb"><ul>
+    <li><i>01</i>감당 가능한 대출 3원칙</li>
+    <li><i>02</i>계산기로 월 상환액 역산하기</li>
+    <li><i>03</i>LTV · DSR · 스트레스 DSR</li>
+    <li><i>04</i>대출 한도 계산과 방공제</li>
+    <li><i>05</i>지금 규제: 수도권 6억 · LTV 40%</li>
+    <li><i>06</i>금리 · 거치 · 상환 방식</li>
+    <li><i>07</i>주담대를 중간에 안 갚는 이유</li>
+    <li><i>08</i>정책대출 3종 요건 비교</li>
+    <li><i>09</i>맞벌이 소득 합산으로 깎이는 한도 (혼인신고 전이면 미리 확인)</li>
+    <li><i>10</i>누구 이름으로 빌리고 살까</li>
+    <li><i>11</i>대출 상담사 고르기 · 사기 거르기</li>
+  </ul>
+  <div class="todo"><div class="l">이번 주 할 일</div><div class="v">우리집 월 상환선 정하고,<br>고정비 하나 줄이기</div><div class="got">남는 것: 우리집 월 상환선</div></div>
+  </div>
+  </details>
+
+  <details class="wk">
+  <summary class="wkh"><div class="ghost">3주</div><div class="dt">3주 · 1/26 화 밤 9시 · 머니그랩</div><h3 class="hv">한 블록 차이로<br><span class="c">7억</span>이 갈린다</h3><div class="sb">부동산 입지 보는 법</div><div class="cnt"><b>항목 10개</b><span class="t2">접기</span></div></summary>
+  <div class="wkb"><ul>
+    <li><i>01</i>나만의 강남, 아이 키우기 좋은 곳</li>
+    <li><i>02</i>오르는 집 = 수요 + 입지</li>
+    <li><i>03</i>일자리: 업무지구와 반도체 벨트</li>
+    <li><i>04</i>교통: 노선 서열, 호재는 착공부터</li>
+    <li><i>05</i>학군: 진학률 · 학원가 · 배정 학교</li>
+    <li><i>06</i>환경 · 상권 · 학교 정화구역</li>
+    <li><i>07</i>재건축 기초와 지적편집도</li>
+    <li><i>08</i>분위지도 → 최고가 → 네이버 필터</li>
+    <li><i>09</i>규제지역 · 토허제면 달라지는 것</li>
+    <li><i>10</i>하락장 갈아타기 4가지 전제</li>
+  </ul>
+  <div class="todo"><div class="l">이번 주 할 일</div><div class="v">각자 조건 적고,<br>둘이 겹친 동네 고르기</div><div class="got">남는 것: 둘이 고른 동네 목록</div></div>
+  </div>
+  </details>
+
+  <details class="wk">
+  <summary class="wkh"><div class="ghost">4주</div><div class="dt">4주 · 2/2 화 밤 9시 · 머니그랩</div><h3 class="hv">도장 찍고 나서<br><span class="c">알면 늦는다</span></h3><div class="sb">단지 분석 방법</div><div class="cnt"><b>항목 10개</b><span class="t2">접기</span></div></summary>
+  <div class="wkb"><ul>
+    <li><i>01</i>입지 다음은 단지: 브역대신평초</li>
+    <li><i>02</i>세대수 · 주차 · 향 · 경사 · 평면</li>
+    <li><i>03</i>직방 3D · V월드 · VR로 손품</li>
+    <li><i>04</i>매물 목록 읽기, 로얄동 · 로얄층</li>
+    <li><i>05</i>내 가격 기준: 실거래 · 급매</li>
+    <li><i>06</i>임장에서 볼 것: 동선 · 경사 · 상가</li>
+    <li><i>07</i>누수 vs 결로, 중개사 질문</li>
+    <li><i>08</i>계약 · 등기부 · 잔금 · 법무통</li>
+    <li><i>09</i>명의 · 자금조달계획서 · 취득세</li>
+    <li><i>10</i>전세 먼저 사는 팀 체크리스트</li>
+  </ul>
+  <div class="todo"><div class="l">이번 주 할 일</div><div class="v">둘이 임장 다녀오고,<br>로드맵 다시 그리기</div><div class="got">남는 것: 임장 기록, 새 자산 로드맵</div></div>
+  </div>
+  </details>
+
+  <details class="wk">
+  <summary class="wkh"><div class="ghost">점검</div><div class="dt">점검 · 2/5 ~ 2/10 · 머니그랩</div><h3 class="hv">골라온 집,<br><span class="c">점검 리포트</span>로 받아요</h3><div class="cnt"><b>항목 3개</b><span class="t2">접기</span></div></summary>
+  <div class="wkb"><ul>
+    <li><i>01</i>고른 집을 적어 내면 글로 답해요</li>
+    <li><i>02</i>입지 · 가격 · 대출 · 타이밍 점검</li>
+    <li><i>03</i>아직 집이 없어도 받을 수 있어요</li>
+  </ul>
+  <div class="todo"><div class="l">남는 것</div><div class="v">우리 부부 이름이 적힌<br>점검 리포트</div></div></div>
+  </details>
+  </div>
+
+  <!-- ⑥-2 SNS 부수입 트랙 -->
+  <section class="sl cr tall">
+    <div class="thin">그리고 한 트랙 더</div>
+    <div class="lt" style="font-size:27px"><b>버는 쪽도</b></div>
+    <div class="bx">같이 늘려야죠</div>
+    <p class="bd">아끼는 것만으로는 속도에 한계가 있더라고요.<br>직장 다니면서 할 수 있는 걸로,<br>저희는 <b>아내가 부수입</b>을 맡았어요.<br><br><b>SNS 부수입 클래스도 4주로 같이 가요.</b><br>내집마련은 화요일, SNS는 <b>목요일</b>. 둘 다 <b>밤 9시</b>예요.</p>
+  </section>
+
+  <div class="ccard">
+  <div class="chead"><div class="t">SNS 부수입<span>블록 4개</span></div><button type="button">전체 펼치기</button></div>
+  <details class="wk">
+  <summary class="wkh"><div class="ghost">SNS 1</div><div class="dt">SNS 1주 · 1/14 목 밤 9시 · 결영이네</div><h3 class="hv">아무도 안 보는<br>계정엔 <span class="c">이유가 있다</span></h3><div class="sb">계정 만들기</div><div class="cnt"><b>항목 5개</b><span class="t2">접기</span></div></summary>
+  <div class="wkb"><ul>
+    <li><i>01</i>타깃을 한 명으로 좁히는 법</li>
+    <li><i>02</i>왜 하필 나인지 한 줄로 정하기</li>
+    <li><i>03</i>주제와 수익화 방향 먼저 정하기</li>
+    <li><i>04</i>프로필 세팅: 이름 · 소개 · 링크</li>
+    <li><i>05</i>전문가 아니어도 되는 이유</li>
+  </ul></div>
+  </details>
+
+  <details class="wk">
+  <summary class="wkh"><div class="ghost">SNS 2</div><div class="dt">SNS 2주 · 1/21 목 밤 9시 · 결영이네</div><h3 class="hv">3초 안에 못 잡으면<br><span class="c">그냥 넘긴다</span></h3><div class="sb">터지는 대본 쓰기</div><div class="cnt"><b>항목 5개</b><span class="t2">접기</span></div></summary>
+  <div class="wkb"><ul>
+    <li><i>01</i>첫 줄 후킹: 타깃 부르기 · 숫자 · 전후 비교</li>
+    <li><i>02</i>감정 말고 장면으로 쓰기</li>
+    <li><i>03</i>마지막 줄에서 공유가 갈린다</li>
+    <li><i>04</i>소재 안 떨어지게 모아두는 법</li>
+    <li><i>05</i>창작하지 말고 우리 이야기 쓰기</li>
+  </ul></div>
+  </details>
+
+  <details class="wk">
+  <summary class="wkh"><div class="ghost">SNS 3</div><div class="dt">SNS 3주 · 1/28 목 밤 9시 · 결영이네</div><h3 class="hv">퀄리티보다<br><span class="c">올리는 리듬</span></h3><div class="sb">영상 편집 기초</div><div class="cnt"><b>항목 4개</b><span class="t2">접기</span></div></summary>
+  <div class="wkb"><ul>
+    <li><i>01</i>편집툴 손에 익히기</li>
+    <li><i>02</i>촬영 · 자막 · 컷 편집 기본</li>
+    <li><i>03</i>얼굴 안 나와도 되는 촬영법</li>
+    <li><i>04</i>첫 10편은 조회수 말고 발행</li>
+  </ul></div>
+  </details>
+
+  <details class="wk">
+  <summary class="wkh"><div class="ghost">SNS 4</div><div class="dt">SNS 4주 · 2/4 목 밤 9시 · 결영이네</div><h3 class="hv">팔로워가 적어도<br><span class="c">돈은 벌려요</span></h3><div class="sb">SNS 수익화</div><div class="cnt"><b>항목 4개</b><span class="t2">접기</span></div></summary>
+  <div class="wkb"><ul>
+    <li><i>01</i>광고 받는 방법과 단가 정하기</li>
+    <li><i>02</i>제휴마케팅 구조 이해하기</li>
+    <li><i>03</i>공동구매가 돌아가는 방식</li>
+    <li><i>04</i>올린 릴스 1:1 피드백</li>
+  </ul>
+  <div class="todo"><div class="l">남는 것</div><div class="v">첫 릴스 10편,<br>광고 단가표</div></div></div>
+  </details>
+  </div>
+
+  <section class="sl cr">
+    <p class="qt">"그동안 영상 퀄리티에만 신경 썼지<br><span class="m">기획하는 법을 몰랐는데</span>,<br>집중과 선택의 중요성을 알게 되었습니다"</p>
+    <div class="who">★★★★★ · mkf**** · 26.07.31</div>
+  </section>
+
+  <section class="sl wh">
+    <p class="qt">"집을 사야지 생각만 하고 있었고<br>SNS는 시작만 하고 있었는데,<br>미션을 따라가다 보니 <span class="m">어느새<br>SNS도 내집마련도 하고 있더라고요</span>"</p>
+    <div class="who">★★★★★ · 4기 수강생</div>
+  </section>
+
+  <!-- ⑥-3 저희도 애 키우면서 해요 -->
+  <section class="sl cr tall">
+    <div class="lt">시간이 없어서 못 하겠다 싶으면</div>
+    <div class="bx">저희도 애 키우면서<br>하고 있어요</div>
+    <p class="bd">아이 하나 키우는 세 식구예요.<br>시간이 늘 모자란 집이라<br><b>아예 시스템을 만들어 버렸어요.</b></p>
+    <div class="arw"></div>
+    <p class="bd">그래서 알아요.<br>밤 9시에 90분 앉아 있는 게 얼마나 어려운지.<br><br><b>한 트랙만 들으셔도 되고,<br>녹화본은 한 달간 열어둘게요.</b><br>그 주에 못 하면 다음 주에 따라오셔도 돼요.</p>
+  </section>
+
+  <section class="sl wh tall">
+    <div class="lt">저희가 <b>5년</b> 헤맨 걸</div>
+    <div class="bx dk">두 분은 4주 만에</div>
+    <div class="lt" style="margin-top:10px"><b>건너뛰게 해드릴게요</b></div>
+  </section>
+
+
+  <div class="nextp"><button type="button" data-next="how">다음 · 진행 방식 <span>→</span></button></div>
+  </div>
+
+  <div class="pane" data-pane="how">
+
+  <!-- ⑦ 진행 방식 -->
+  <section class="sl cr" id="how">
+    <div class="lt">4주 동안</div>
+    <div class="bx">이렇게 진행돼요</div>
+  </section>
+  <div class="how">
+    <div class="it">
+      <div class="n">POINT 1</div>
+      <div class="t">돈 얘기를 <span style="color:var(--pinkd)">과제 핑계로</span><br>꺼내게 돼요</div>
+      <div class="d">돈 얘기, 먼저 꺼내기 어렵잖아요.<br>근데 과제가 있으면 "이거 해야 해서" 하고<br>자연스럽게 꺼내게 되더라고요.<br><br>써서 내는 건 몇 줄이에요.<br>근데 그 몇 줄 채우려고<br>둘이 며칠을 얘기하게 되고요.</div>
+      <div class="q">"가장 민감하면서도 중요한, 하지만 어떻게 얘기를 꺼내야 할지 모르겠던 막막한 주제들을 <b>과제를 핑계로</b> 얘기를 나누며 그림을 하나씩 그려나갈&nbsp;수&nbsp;있었습니다."<span>eun**** · 26.08.03 · ★5</span></div>
+    </div>
+    <div class="it">
+      <div class="n">POINT 2</div>
+      <div class="t">올린 글에<br><span style="color:var(--pinkd)">피드백이 달려요</span></div>
+      <div class="d">먼저 완주한 선배 부부가 조장으로 붙어요.<br>정답을 던져드리진 않아요.<br>다음에 뭘 하면 될지 하나씩 알려드릴게요.</div>
+      <div class="q">"우리 부부의 상황에 맞춰 피드백을 주시고, 이를 통해 <b>맞춤 컨설팅처럼</b> 명확한 방향성을 잡아주셔서 큰 도움이 되었습니다."<span>hae**** · 26.06.19 · ★5</span></div>
+    </div>
+    <div class="it">
+      <div class="n">POINT 3</div>
+      <div class="t">못 따라와도<br><span style="color:var(--pinkd)">낙오 없어요</span></div>
+      <div class="d">과제 못 했어도 회고만 남기면 인증으로 쳐드려요.<br>기한 놓쳐도 늦게 내시면 돼요.<br>안 빠지고 남아 계시는 게 제일 중요하거든요.</div>
+    </div>
+    <div class="it">
+      <div class="n">POINT 4</div>
+      <div class="t"><span style="color:var(--pinkd)">같이 하는 부부들</span>이<br>있어요</div>
+      <div class="d">원팀 전용 과제방에서 진행해요.<br>다른 부부들 과제랑 피드백 보면서 배우게 되고요.<br>4주 뒤엔 우리집 포트폴리오가 통째로 남아요.<br>끝까지 하신 부부는 졸업방으로 이어져요.</div>
+      <div class="q">"카페에 글을 올리면서 <b>함께 참여한 부부들의 생각을 들을 수 있던 것</b>도 좋았어요. 그 책의 내용을 정리하고 다른 부부가 어떤 생각을 하는지 서로 공유하는 게 좋았습니다."<span>hyb**** · 26.08.02 · ★5</span></div>
+    </div>
+    <div class="it">
+      <div class="n">POINT 5</div>
+      <div class="t">둘이 들어도<br><span style="color:var(--pinkd)">추가 비용 없어요</span></div>
+      <div class="d">한 분 가격으로 둘이 같이 들어요.<br>녹화본은 한 달간 보실 수 있고요.</div>
+    </div>
+  </div>
+
+  <!-- ⑩ 이런 분께 -->
+  <section class="sl cr">
+    <div class="lt">원팀은</div>
+    <div class="bx dk">이런 부부를 찾아요</div>
+    <div class="ck">
+      <div><i>✓</i><span>집도 노후도, 아직 둘이 안 정해본 부부</span></div>
+      <div><i>✓</i><span>결혼을 앞뒀든 한참 됐든, 아직 둘이 돈 얘기를 안&nbsp;해본&nbsp;부부</span></div>
+      <div><i>✓</i><span>아이 키우면서 돈 모을 방법을 찾는 부부<small>한 명이 쉬어야 할 때를 미리 계산해두고 싶은 분</small></span></div>
+      <div><i>✓</i><span>맞벌이인데 돈이 어디로 새는지 모르는 부부</span></div>
+      <div><i>✓</i><span>완벽하진 않아도 하나씩 시도할 용기가 있는&nbsp;분</span></div>
+    </div>
+  </section>
+  <section class="sl wh">
+    <p class="qt">"서로 다른 두 사람이 만나<br><span class="m">하나의 팀이 되기 위해서는</span><br><span class="m">끊임없는 소통이 필요</span>하며,<br>그 대화가 부부 관계에 얼마나<br>중요한지 깊이 깨달았습니다"</p>
+    <div class="who">★★★★★ · rla**** · 26.06.20</div>
+    <div class="arw"></div>
+    <div class="lt"><b>이런 분은 살짝 사양할게요</b></div>
+    <div class="ck no">
+      <div><i>✕</i><span>종목·매물 찍어주기만 바라는 분<small>→ 대신 안목을 키워드려요</small></span></div>
+      <div><i>✕</i><span>배우자가 완강히 반대하는 부부<small>→ 나중에 합류하셔도 괜찮아요 :)</small></span></div>
+    </div>
+  </section>
+
+  <!-- ⑪ 자료 -->
+  <section class="sl cr">
+    <div class="lt">함께하는 부부 전원에게</div>
+    <div class="bx dk">이 자료를 다 드려요</div>
+    <div class="mat">
+      <div class="g"><div class="h">돈관리 3종</div><ul><li>모아불리 가계부</li><li>주차별 과제 안내</li><li>추천도서 +&nbsp;유튜브&nbsp;큐레이션</li></ul></div>
+      <div class="g"><div class="h">내집마련 3종</div><ul><li>주식·ETF 용어집</li><li>부동산 청약 용어집</li><li>대출 용어집</li></ul></div>
+      <div class="g" style="grid-column:1 / -1"><div class="h">SNS 부수입 4종</div><ul><li>릴스 시작 원데이 워크북 — 주제·타깃·대본까지 한&nbsp;번에</li><li>터지는 후킹 가이드</li><li>영상편집 기초 가이드</li><li>AI 콘텐츠 분석 가이드</li></ul></div>
+    </div>
+    <p class="bd">＋ 강의 녹화본은 한 달간 보실&nbsp;수&nbsp;있어요.</p>
+  </section>
+
+  <!-- ⑪-2 졸업반 -->
+  <section class="sl wh tall">
+    <div class="lt">4주가 끝나면</div>
+    <div class="bx">그때부터<br>진짜 시작이에요</div>
+    <div class="lt" style="margin-top:22px;font-size:20px"><b>원팀 프로젝트 졸업반 운영</b></div>
+    <div class="gsm">정규 강의 과제 완료자 한정</div>
+    <p class="bd">완주한 부부는 <b>졸업반</b>으로 이어져요.<br>따로 돈 받지 않아요.<br>4주는 짧지만, 집 사는 데까지는 몇 년이 걸리니까요.</p>
+    <div class="grd">
+      <div class="r"><div class="k">월 1</div><div><div class="t">부동산 입지 스터디</div><div class="d">관심 지역을 한 곳씩 맡아와 부부가 같이&nbsp;발표해요</div></div></div>
+      <div class="r"><div class="k">분기</div><div><div class="t">외부 강사 특강</div><div class="d">저희가 섭외해서 분기마다 한 번씩 열어요</div></div></div>
+      <div class="r"><div class="k">수시</div><div><div class="t">새로운 스터디</div><div class="d">멤버가 하고 싶은 게 생기면 그때그때 열려요</div></div></div>
+      <div class="r"><div class="k">계속</div><div><div class="t">먼저 간 부부들</div><div class="d">잔금 치른 부부, 이사 간 부부가 그&nbsp;방에 있어요</div></div></div>
+    </div>
+    <div class="free">
+      <div class="t">특강은 원팀 멤버 전부 무료예요</div>
+      <div class="d">4주 듣는 동안에도, 끝나고 졸업반에서도요.<br>톡방에서는 유료로 여는 자리예요.</div>
+      <ul>
+        <li><i>지난</i>주린이 주식 특강 · 머니그랩</li>
+        <li><i>지난</i>블로그 원고 작가 특강</li>
+        <li><i>예정</i>무인 아이스크림 가게 · 에어비앤비</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ⑪-3 혼자 시작해도 돼요 -->
+  <section class="sl wh tall">
+    <div class="lt">지금 혼자 보고 계시죠</div>
+    <div class="bx dk">혼자 신청하셔도 돼요</div>
+    <p class="bd">저희도 둘이 같이 시작한 게 아니에요.<br><b>남편이 먼저 하고 있었고, 저는 한참 구경만 했어요.</b><br>근데 옆에서 계속 보다 보니까<br>저도 따라 하게 되더라고요.</p>
+    <div class="arw"></div>
+    <div class="lt" style="font-size:21px">설득당해서가 아니라,<br><b>하는 걸 봐서요</b></div>
+    <p class="bd">두 분 중에 먼저 움직이는 사람이 있으면<br>나머지 한 명은 따라와요.<br>저희 집이 그랬고, 지난 기수 부부들도 그랬어요.</p>
+  </section>
+
+
+  <div class="nextp"><button type="button" data-next="apply">다음 · 신청 <span>→</span></button></div>
+  </div>
+
+  <div class="pane" data-pane="apply">
+
+  <!-- ⑫ 7기 신청 -->
+  <section class="sl cr tall" id="apply">
+    <div class="lt">7기는</div>
+    <div class="bx dk" style="font-size:30px">딱 20팀만 함께해요</div>
+    <p class="bd">1기부터 6기까지 <b>100팀</b> 부부가 함께했어요.<br>7기는 <b>1월 7일</b> OT로 시작해요.<br>4주 강의에 1주 점검까지 <b>총 5주</b>예요.<br>신청하기를 누르면 결제창에서 금액을 보실&nbsp;수&nbsp;있어요.</p>
+    <div class="ap">
+      <div><span>개강</span><b>1월 7일<br>목요일</b></div>
+      <div><span>모집 정원</span><b>20팀<br>부부 2인 1팀</b></div>
+      <div><span>라이브</span><b>화·목 밤&nbsp;9시<br>각 90분</b></div>
+    </div>
+    <p class="fine" style="margin-top:12px">한 트랙만 들으셔도 돼요 · 녹화본은 한 달간 보실&nbsp;수&nbsp;있어요</p>
+    <div class="bn">
+      <div class="r"><div class="k">01</div><div><div class="t">부부 2인이 한 팀이에요</div><div class="d">한 분 가격으로 두 분이 같이 들으세요. 추가 비용은&nbsp;없어요</div></div></div>
+      <div class="r"><div class="k">02</div><div><div class="t">결제는 그로블 결제창에서</div><div class="d">아래 버튼을 누르면 금액을 보고 바로 결제하실&nbsp;수&nbsp;있어요</div></div></div>
+      <div class="r"><div class="k">03</div><div><div class="t">환불 규정</div><div class="d">개강 전 : 전액 환불<br>개강 후 전체 일정의 1/3 지나기 전 : 2/3 환불<br>1/2 지나기 전 : 1/2 환불<br>1/2 지난 뒤 : 환불이 어려워요<br>카카오톡 채널로 말씀해 주시면 3영업일 안에 처리해&nbsp;드려요</div></div></div>
+    </div>
+    <a class="cta" href="https://www.groble.im/payment/AHvm6y">7기 신청하기</a>
+  </section>
+
+  <!-- ⑬ FAQ -->
+  <section class="sl wh short">
+    <div class="bx dk sm">자주 묻는 질문</div>
+  </section>
+  <div class="faq">
+    <details><summary>재테크 왕초보인데 따라갈 수 있나요?</summary><div class="a">네! 왕초보 눈높이로 만들었어요. OT에서 기초 통장 분리부터 가볍게 시작해요.</div></details>
+    <details><summary>과제가 많다던데, 직장 다니면서 가능한가요?</summary><div class="a">부부가 한 주에 할 수 있는 정도의 양이에요. 완벽하게 못 해도 괜찮고요. 회고만 남기면 인증으로 쳐드려요.</div></details>
+    <details><summary>꼭 부부가 같이 들어야 하나요?</summary><div class="a">함께를 권하지만 한 분이 먼저 시작해도 돼요. 배우자는 중간에 합류해도 괜찮아요. 실제로 먼저 시작한 분을 보고 배우자가 중간에 합류한 경우가 많았어요.</div></details>
+    <details><summary>결혼 전인데, 또는 결혼한 지 오래됐는데 들어도&nbsp;되나요?</summary><div class="a">둘 다 괜찮아요.<br><br>결혼 전이면 오히려 좋아요. 지난 기수에도 예비부부가 많았고, 결혼 후에 맞추는 것보다 미리 기준을 맞춰두는 게 훨씬 수월하거든요.<br><br>결혼한 지 한참 됐거나 아이를 키우고 계셔도 괜찮아요. 저희도 아이 키우면서 하고 있어요. 혼인신고 전에만 해당하는 내용은 따로 표시해뒀으니 그 부분만 넘기시면 돼요.</div></details>
+    <details><summary>강의를 실시간으로 못 들으면요?</summary><div class="a">모든 강의는 한 달간 녹화본이 제공돼요. 시간이 안 맞아도 걱정 마세요.</div></details>
+    <details><summary>종목이나 매물을 찍어주나요?</summary><div class="a">아니요. 대신 두 분이 직접 보는 눈을 키워드려요. 누가 찍어준 종목은 한 번 사고 끝이지만, 직접 보는 눈은 계속 남아요.</div></details>
+    <details><summary>7기는 언제 시작하나요?</summary><div class="a"><b>1월 7일 목요일 OT</b>로 시작해요.<br>이후 4주는 <b>화요일 밤 9시 내집마련</b>, <b>목요일 밤 9시 SNS</b>로 각각 90분이에요. 끝나고 1주는 점검&nbsp;기간이고요.<br><br>한쪽만 들으셔도 괜찮아요. 녹화본은 한 달간 보실&nbsp;수&nbsp;있어요.<br><br>신청 순서대로 20팀이 차면 마감돼요.</div></details>
+  </div>
+
+  <!-- ⑭ 클로징 -->
+  <section class="sl nv tall">
+    <div class="bx">딱 4주만,<br>같이 해봐요</div>
+    <p class="bd">함부로 통장 합치기 전에, 덜컥 집 사기 전에요.<br>둘이 <b>같은 데</b>를 보기 시작하면<br>그때부터 달라지거든요.<br><b>저희가 그랬어요.</b></p>
+    <div class="arw"></div>
+    <p class="qt" style="color:#fff">"우리만 뒤처지고 있는 느낌이었다면,<br>이제는 <span class="m">함께 뛰고 있는 부부</span>가<br>된 것 같아요"</p>
+    <div class="who">bus**** · 26.06.19 · ★5</div>
+    <a class="cta" href="https://www.groble.im/payment/AHvm6y">7기 신청하기</a>
+    <p class="fine" style="color:#97A0AE">결제창에서 금액을 보고 바로 결제하실&nbsp;수&nbsp;있어요</p>
+  </section>
+  </div>
+
+  <div class="foot">결영이네 원팀 프로젝트<br>문의: <a href="https://open.kakao.com/me/weddingreceipt" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">카카오톡 채널</a></div>
+
+</div>
+
+<script>
+/* 카드마다 '전체 펼치기'. ?full=1 로 들어오면 처음부터 다 펼친다 — 상세 이미지는 접힌 채로 찍히면 안 되니까 */
+(function(){
+  var every=[].slice.call(document.querySelectorAll('details.wk'));
+  if(/[?&]full=1/.test(location.search)){
+    document.documentElement.setAttribute('data-full','1');
+    every.forEach(function(d){d.open=true});
+  }
+  [].forEach.call(document.querySelectorAll('.ccard'),function(card){
+    var b=card.querySelector('.chead button');
+    var ds=[].slice.call(card.querySelectorAll('details.wk'));
+    if(!b||!ds.length)return;
+    function allOpen(){return ds.every(function(d){return d.open})}
+    function sync(){var a=allOpen();b.textContent=a?'전체 접기':'전체 펼치기';b.classList.toggle('on',a)}
+    b.addEventListener('click',function(){var a=allOpen();ds.forEach(function(d){d.open=!a});sync()});
+    ds.forEach(function(d){d.addEventListener('toggle',sync)});
+    sync();
+  });
+})();
+/* 상단 탭 — 누르면 아래로 내려가는 게 아니라 그 탭만 보여준다 */
+(function(){
+  var nav=document.querySelector('.nav'), page=document.querySelector('.page');
+  if(!nav||!page)return;
+  if(document.documentElement.hasAttribute('data-full'))return;  /* 상세 이미지는 전부 펼쳐 둔다 */
+
+  var links=[].slice.call(nav.querySelectorAll('a'));
+  var keys=links.map(function(a){return a.getAttribute('href').slice(1)});
+  var panes={};
+  [].forEach.call(document.querySelectorAll('.pane'),function(el){panes[el.getAttribute('data-pane')]=el});
+  if(keys.some(function(k){return !panes[k]}))return;             /* 짝이 안 맞으면 긴 한 장 그대로 */
+
+  var anchor=document.getElementById('navtop');
+
+  /* 데려다 놓을 자리. 'top' = 맨 위(오프닝 편지), 'nav' = 탭 줄이 화면 맨 위에 오게 */
+  var mode='top', want=null;
+  function target(m){return m==='top'?0:anchor.getBoundingClientRect().top+window.scrollY}
+  function place(m){mode=m;want=target(m);window.scrollTo(0,want)}
+  /* 사진이 늦게 뜨면 아래 내용이 밀려서 자리가 어긋난다.
+     사용자가 우리가 놓아둔 자리에 그대로 있을 때만 다시 맞춘다 */
+  function resettle(){if(want!==null&&Math.abs(window.scrollY-want)<3)place(mode)}
+  addEventListener('load',resettle);
+  addEventListener('resize',resettle);
+  /* 웹폰트가 늦게 들어오면 글 높이가 통째로 늘어나서 자리가 1,000px 가까이 밀린다 */
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(resettle);
+  if(window.ResizeObserver)new ResizeObserver(resettle).observe(document.body);
+  [].forEach.call(document.images,function(im){
+    if(!im.complete)im.addEventListener('load',resettle,{once:true});
+  });
+
+  function show(key,jump){
+    keys.forEach(function(k){panes[k].classList.toggle('on',k===key)});
+    links.forEach(function(a,i){a.classList.toggle('on',keys[i]===key)});
+    if(!jump)return;
+    place('nav');
+    /* 첫 탭은 주소에 #을 남기지 않는다 — 남기면 새로고침했을 때
+       브라우저가 오프닝 편지를 건너뛰고 거기부터 띄운다 */
+    if(history.replaceState)
+      history.replaceState(null,'',key===keys[0]?location.pathname+location.search:'#'+key);
+  }
+
+  links.forEach(function(a,i){
+    a.addEventListener('click',function(e){e.preventDefault();show(keys[i],true)});
+  });
+  [].forEach.call(document.querySelectorAll('.nextp button'),function(b){
+    b.addEventListener('click',function(){show(b.getAttribute('data-next'),true)});
+  });
+  /* 이미 페이지를 보고 있는데 #커리큘럼 같은 링크를 누른 경우 */
+  addEventListener('hashchange',function(){
+    var i=keys.indexOf(location.hash.replace('#',''));
+    if(i>=0)show(keys[i],true);
+  });
+
+  page.classList.add('tabs');
+
+  /* 들어올 때는 무조건 맨 위(오프닝 편지)부터. 남이 보낸 #커리큘럼 같은 링크만 예외 */
+  if(history.scrollRestoration)history.scrollRestoration='manual';
+  var first=location.hash.replace('#',''), deep=keys.indexOf(first)>0;
+  show(deep?first:keys[0],false);
+  if(deep){
+    place('nav');
+  }else{
+    if(location.hash&&history.replaceState)
+      history.replaceState(null,'',location.pathname+location.search);
+    place('top');
+  }
+})();
+</script>
+</body>
+</html>
