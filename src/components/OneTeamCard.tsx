@@ -85,8 +85,11 @@ function Gold({ text }: { text: string }) {
 export default function OneTeamCard({
   onStory,
   variant: fixed,
+  square,
 }: {
   onStory: () => void
+  /** 칼럼·자료 글 아래 — 전자책 배너와 맞춰 각진 직사각형 (2026-12-15 결영) */
+  square?: boolean
   /** 테스트·미리보기용 — 없으면 랜덤 */
   variant?: OneTeamVariant
 }) {
@@ -110,12 +113,12 @@ export default function OneTeamCard({
   return (
     <section
       aria-label="원팀프로젝트"
-      className="relative overflow-hidden rounded-card bg-ink px-5 pb-5 pt-4 text-white shadow-card"
+      className={`relative overflow-hidden bg-ink px-5 pb-5 pt-4 text-white ${square ? 'rounded-[4px]' : 'rounded-card shadow-card'}`}
     >
       {/* 큰 따옴표 — 이 문장들이 '누군가의 말'이라는 느낌 */}
       <span
         aria-hidden
-        className="pointer-events-none absolute -right-1 -top-6 font-serif text-[140px] leading-none text-white/[0.06]"
+        className="pointer-events-none absolute right-3 top-9 font-serif text-[110px] leading-[0.8] text-white/[0.06]"
       >
         ”
       </span>
@@ -200,7 +203,7 @@ export default function OneTeamCard({
         href={ONETEAM_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-4 flex w-full items-center justify-center gap-1 rounded-btn bg-white py-3.5 text-[15px] font-bold text-ink active:bg-white/90"
+        className={`mt-4 flex w-full items-center justify-center gap-1 bg-white py-3.5 text-[15px] font-bold text-ink active:bg-white/90 ${square ? 'rounded-[3px]' : 'rounded-btn'}`}
       >
         원팀프로젝트 보러가기
         <ChevronRight size={17} />

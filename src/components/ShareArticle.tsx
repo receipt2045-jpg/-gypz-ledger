@@ -65,7 +65,7 @@ export default function ShareArticle({
           <div className="lg:pt-6">
             <ShareMore wide />
           </div>
-          <OneTeamCard onStory={() => navigate('/story')} />
+          <OneTeamCard square onStory={() => navigate('/story')} />
           <div className="px-1 pt-2 text-[12px] leading-relaxed text-cap lg:max-w-[760px]">
             {sources}
           </div>

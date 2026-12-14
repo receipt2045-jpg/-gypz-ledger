@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
-import { ExternalLink } from 'lucide-react'
+import { ArrowRight, ExternalLink } from 'lucide-react'
 import ShareArticle, { ShareHero, ShareSection } from '../components/ShareArticle'
 import {
   cafeArticleUrl,
@@ -341,6 +341,7 @@ function Block({ b }: { b: ColumnBlock }): ReactNode {
         </div>
       )
     case 'link':
+      if (b.url.includes(EBOOK_FILE)) return <EbookBanner url={b.url} title={b.title} />
       return (
         <a
           href={b.url}
@@ -379,5 +380,50 @@ function SumBox({ title, items, m }: { title: string; items: Segs[]; m?: Marks }
         ))}
       </ol>
     </section>
+  )
+}
+
+/** 무료 전자책 「통장 합치지 마세요, 돈관리는 함께 하세요」 구글 드라이브 파일 */
+const EBOOK_FILE = '1j_ylYjleIsb6Dsvu3LoAzkDEHJixVDJ8'
+
+/** 무료 전자책 배너 (2026-12-15 결영: "더 큰 배너로", "직사각형으로", 문구 "부부 통장 관리의 모든 것 한번에 보기") */
+function EbookBanner({ url, title }: { url: string; title: string }) {
+  const name = title.replace(/\s*\(무료 전자책\)\s*$/, '')
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group flex items-center gap-4 rounded-[4px] bg-gradient-to-r from-brand to-[#1B64DA] px-5 py-5 text-white transition hover:brightness-105 lg:gap-6 lg:px-7"
+    >
+      <span
+        aria-hidden
+        className="flex h-[78px] w-[58px] shrink-0 flex-col justify-between rounded-[2px] bg-white px-2 py-2.5 shadow-[3px_4px_0_rgba(0,0,0,0.18)] lg:h-[88px] lg:w-[66px]"
+      >
+        <span className="h-1 w-6 bg-brand" />
+        <span className="text-[10px] font-extrabold leading-[1.3] text-ink lg:text-[11px]">
+          통장
+          <br />
+          합치지
+          <br />
+          마세요
+        </span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="text-[12px] font-bold text-white/85">무료 전자책</span>
+        <span className="mt-0.5 block break-keep text-[17px] font-extrabold leading-[1.35] sm:text-[18px] lg:text-[20px]">
+          부부 통장 관리의 모든 것<br />
+          한번에 보기
+        </span>
+        <span className="mt-1 block truncate text-[12.5px] text-white/75 lg:text-[13.5px]">
+          {name}
+        </span>
+      </span>
+      <span className="hidden shrink-0 items-center gap-1 rounded-[3px] bg-white px-4 py-2.5 text-[14px] font-bold text-brand sm:inline-flex">
+        무료로 받기
+        <ArrowRight size={15} className="transition group-hover:translate-x-0.5" />
+      </span>
+      <ArrowRight size={20} className="shrink-0 sm:hidden" />
+    </a>
   )
 }
