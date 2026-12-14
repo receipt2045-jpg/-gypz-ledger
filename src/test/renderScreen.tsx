@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import type { ReactElement } from 'react'
 import { useLedgerStore } from '../lib/store'
+import { resetLocalStocks } from '../lib/useStocks'
 import { DEFAULT_CATEGORIES } from '../lib/constants'
 import type { AppData, AssetSnapshot, Confession, MonthlyLedger } from '../types'
 
@@ -30,6 +31,7 @@ interface Seed {
  * 건너뛰기 때문에, 테스트가 네트워크를 타지 않고 저장 결과를 로컬에서 볼 수 있다.
  */
 export function seedStore({ ledgers = [], snapshots = [], confessions = [], memberNo = 2 }: Seed) {
+  resetLocalStocks()
   useLedgerStore.setState({
     status: 'ready',
     householdId: null,

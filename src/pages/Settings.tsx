@@ -21,6 +21,7 @@ import Card from '../components/Card'
 import PasswordInput, { hasHangul } from '../components/PasswordInput'
 import FeedbackCard from '../components/FeedbackCard'
 import { shareInvite } from '../lib/invite'
+import InviteQr from '../components/InviteQr'
 import { saveFile } from '../lib/native'
 import { marketingConsentOf, setMarketingConsent } from '../lib/marketing'
 import { listRequests } from '../lib/reportAdmin'
@@ -128,6 +129,10 @@ export default function Settings() {
       alert(`초대 코드: ${inviteCode}`)
     }
   }
+
+  // 초대 카드 제목에 부를 이름 — 내가 구성원 1이면 2의 이름 (2026-12-14)
+  const spouseName =
+    (memberNo === 2 ? profile.member1Name : memberNo === 1 ? profile.member2Name : '') || '배우자'
 
   // 코드만 복사하면 사용자가 안내 문구를 직접 써야 한다. 문구까지 담아 보낸다.
   const [invited, setInvited] = useState(false)
@@ -239,29 +244,41 @@ export default function Settings() {
           <>
             {/* 부부 연결 */}
             <Card>
-              <h2 className="mb-1 text-[15px] font-bold text-ink">부부 연결</h2>
-              <p className="text-[13px] text-sub">
+              <h2 className="text-[13px] font-bold text-sub">부부 연결</h2>
+              {/* 초대 화면은 '무엇을 해야 하는지'가 한눈에 — 제목 한 줄, 코드, 옆에 있으면 QR (2026-12-14) */}
+              <p className="mt-1 text-[19px] font-extrabold text-ink">
+                {spouseName}도 함께 쓸까요?
+              </p>
+              <p className="mt-1 text-[13px] leading-relaxed text-sub">
                 {/* 예시에선 계정도 초대 코드도 없다 — 눌러도 아무 일 없던 버튼 대신 안내 (2026-11-19 점검) */}
                 {!inviteCode
                   ? '가입하면 초대 코드가 생겨요. 배우자에게 보내면 같은 가계부를 함께 써요.'
-                  : `${
+                  : `같은 가계부를 같이 보고, 월말 정산도 둘이 함께 해요.${
                       memberNo
-                        ? `내 계정은 구성원 ${memberNo}(${memberNo === 1 ? profile.member1Name : profile.member2Name})이에요. `
+                        ? ` 내 계정은 구성원 ${memberNo}(${memberNo === 1 ? profile.member1Name : profile.member2Name})이에요.`
                         : ''
-                    }배우자에게 아래 초대 코드를 알려주면 함께 쓸 수 있어요.`}
+                    }`}
               </p>
-              <div className="mt-3 flex items-center gap-2">
-                <span className="tnum flex-1 rounded-btn bg-bg px-4 py-3 text-center text-[18px] font-extrabold tracking-[0.25em] text-ink">
-                  {inviteCode ?? '—'}
-                </span>
-                <button
-                  onClick={copyInvite}
-                  disabled={!inviteCode}
-                  className="flex h-12 w-12 disabled:opacity-40 shrink-0 items-center justify-center rounded-btn bg-bg text-sub active:bg-line"
-                  aria-label="초대 코드 복사"
-                >
-                  {copied ? <Check size={19} /> : <Copy size={19} />}
-                </button>
+              <div className="mt-3 rounded-btn bg-bg px-4 pb-4 pt-3 text-center">
+                <p className="text-[12.5px] font-bold text-sub">초대 코드</p>
+                <div className="mt-1 flex items-center justify-center gap-2">
+                  <span className="tnum text-[24px] font-extrabold tracking-[0.25em] text-ink">
+                    {inviteCode ?? '—'}
+                  </span>
+                  <button
+                    onClick={copyInvite}
+                    disabled={!inviteCode}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-btn text-sub active:bg-line disabled:opacity-40"
+                    aria-label="초대 코드 복사"
+                  >
+                    {copied ? <Check size={18} /> : <Copy size={18} />}
+                  </button>
+                </div>
+                {inviteCode && (
+                  <p className="mt-1 text-[12.5px] leading-relaxed text-sub">
+                    받는 분이 앱에서 이 코드를 넣으면 바로 연결돼요
+                  </p>
+                )}
               </div>
               <button
                 onClick={sendInvite}
@@ -269,8 +286,19 @@ export default function Settings() {
                 className="mt-2 flex h-12 disabled:opacity-40 w-full items-center justify-center gap-1.5 rounded-btn bg-brand text-[15px] font-bold text-white shadow-cta active:bg-brand-dark"
               >
                 <Share2 size={17} />
-                {invited ? '보냈어요' : '배우자에게 초대 보내기'}
+                {invited ? '보냈어요' : '카톡·문자로 초대 보내기'}
               </button>
+              {inviteCode && (
+                <div className="mt-4 flex flex-col items-center border-t border-line pt-4">
+                  <p className="text-[14px] font-bold text-ink">
+                    옆에 있다면 휴대폰 카메라로 찍게 해 주세요
+                  </p>
+                  <p className="mb-3 mt-0.5 text-[12.5px] text-sub">
+                    코드 없이 바로 참여 화면이 열려요
+                  </p>
+                  <InviteQr code={inviteCode} />
+                </div>
+              )}
             </Card>
 
             <SwitchHousehold />

@@ -155,6 +155,20 @@ export function unseenBySpouse(entries: StockEntry[], me: 1 | 2): Record<string,
   return out
 }
 
+// 둘러보기 일지는 화면끼리 같이 쓴다 — 목록에서 추가한 종목을 일지 화면에서도 찾아야 해서
+let sampleApi: StockApi | null = null
+let guestApi: StockApi | null = null
+function localApi(guest: boolean): StockApi {
+  if (guest) return (guestApi ??= localStocks({ stocks: [], entries: [] }))
+  return (sampleApi ??= localStocks(SAMPLE_STOCKS))
+}
+
+/** 테스트용 — 둘러보기 일지를 처음 예시로 되돌린다 */
+export function resetLocalStocks() {
+  sampleApi = null
+  guestApi = null
+}
+
 /**
  * 주식 일지 데이터 — 로그인했으면 서버, 둘러보기면 예시(메모리).
  * 고칠 때마다 다시 불러온다 — 부부 둘이 동시에 쓰는 화면이라 남이 바꾼 것도 같이 보이게.
@@ -162,13 +176,10 @@ export function unseenBySpouse(entries: StockEntry[], me: 1 | 2): Record<string,
 export function useStocks() {
   const householdId = useLedgerStore((s) => s.householdId)
   const memberNo = useLedgerStore((s) => s.memberNo) ?? 1
-  // 로그인 없이 쓰는 중이면 빈 일지에서 (이 화면을 나가면 사라진다 — 저장은 로그인해야)
+  // 로그인 없이 쓰는 중이면 빈 일지에서 (새로고침하면 사라진다 — 저장은 로그인해야)
   const guest = useLedgerStore((s) => s.guest)
   const api: StockApi = useMemo(
-    () =>
-      householdId
-        ? remoteStocks(householdId, memberNo)
-        : localStocks(guest ? { stocks: [], entries: [] } : SAMPLE_STOCKS),
+    () => (householdId ? remoteStocks(householdId, memberNo) : localApi(guest)),
     [householdId, memberNo, guest],
   )
   const [stocks, setStocks] = useState<Stock[]>([])
