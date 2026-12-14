@@ -1,7 +1,7 @@
-import { useEffect } from 'react'
-import { Link } from 'react-router-dom'
-import SiteFooter from '../components/SiteFooter'
-import { GROBLE_PAY } from '../lib/groble'
+import { useEffect } from "react";
+import { Link } from "react-router-dom";
+import SiteFooter from "../components/SiteFooter";
+import { GROBLE_PAY } from "../lib/groble";
 
 /**
  * 1:1 상담 상세페이지 (2026-12-15).
@@ -69,17 +69,75 @@ const CSS = `
 .ci .story { margin-top:22px; font-size:16px; }
 .ci .cta { text-align:center; padding:52px 28px 40px; }
 .ci .top { display:flex; justify-content:space-between; align-items:center; padding:16px 28px 0; font-size:14px; font-weight:700; color:var(--sub); }
+/* PC(900px 이상)는 따로 배치 — 결영: "모든 화면 PC랑 모바일 버전 따로" (12-15). 폰 화면은 위 그대로 */
+@media (min-width:900px) {
+  .ci { max-width:none; }
+  .ci section, .ci .top { padding-left:max(56px, calc((100% - 1080px) / 2)); padding-right:max(56px, calc((100% - 1080px) / 2)); }
+  .ci section { padding-top:96px; padding-bottom:96px; }
+  .ci .top { padding-top:24px; font-size:15px; }
+  .ci .label { font-size:14.5px; }
+  .ci h1 { font-size:54px; line-height:1.25; }
+  .ci h2 { font-size:38px; line-height:1.3; }
+  .ci p.lead { font-size:18.5px; }
+  .ci .hero { display:grid; grid-template-columns:1.1fr 1fr; column-gap:72px; align-items:end; padding-top:72px; padding-bottom:104px; }
+  .ci .hero .label, .ci .hero h1, .ci .hero .l1 { grid-column:1; }
+  .ci .hero .route { grid-column:2; grid-row:1 / span 3; align-self:end; margin-top:0; }
+  .ci .hero .l2 { grid-column:2; margin-top:14px; }
+  .ci .route div { padding:22px 4px; }
+  .ci .route span { font-size:16px; }
+  .ci .route b { font-size:24px; }
+  .ci .worry { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:36px; }
+  .ci .worry div { margin:0; padding:26px 28px; font-size:20px; }
+  .ci .after { font-size:19px; margin-top:32px; }
+  .ci section:has(.steps) { display:grid; grid-template-columns:380px 1fr; column-gap:80px; grid-template-rows:auto auto 1fr; }
+  .ci section:has(.steps) > .label, .ci .h2s, .ci section:has(.steps) > .quote { grid-column:1; }
+  .ci .steps { grid-column:2; grid-row:1 / span 3; margin-top:0 !important; }
+  .ci section:has(.steps) > .quote { align-self:start; margin-top:32px; font-size:17px; }
+  .ci .step { padding:24px 0; gap:22px; }
+  .ci .num { flex-basis:42px; height:42px; font-size:17px; }
+  .ci .step b { font-size:19.5px; }
+  .ci .step span { font-size:16px; }
+  .ci .plans { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:12px; }
+  .ci .plan { display:flex; flex-direction:column; padding:34px 32px; }
+  .ci .plan .pay { margin-top:auto; }
+  .ci .plan .fit { margin-bottom:22px; font-size:15.5px; }
+  .ci .plan h3 { font-size:26px; }
+  .ci .plan .price { font-size:36px; }
+  .ci .plan li { font-size:16.5px; }
+  .ci .note { font-size:15px; }
+  .ci section:has(.people) { display:grid; grid-template-columns:1fr 1fr; column-gap:64px; }
+  .ci section:has(.people) > .label, .ci .review { grid-column:1 / span 2; }
+  .ci .review { font-size:21px; line-height:1.7; padding-top:30px; }
+  .ci .h2p { grid-column:1; margin-top:72px !important; }
+  .ci .people { grid-column:1; }
+  .ci .people b { font-size:21px; }
+  .ci .people span { font-size:15.5px; }
+  .ci .story { grid-column:2; grid-row:3 / span 2; align-self:end; font-size:18px; margin:0; }
+  .ci .flow { display:grid; grid-template-columns:repeat(4, 1fr); gap:28px; margin-top:40px; }
+  .ci .flow div { padding:52px 0 0; font-size:16px; }
+  .ci .flow div i { width:38px; height:38px; font-size:16px; }
+  .ci .flow div::after { left:48px; right:-20px; top:18px; bottom:auto; width:auto; height:2px; }
+  .ci .flow b { font-size:19px; margin-bottom:6px; }
+  .ci .flow span { font-size:15.5px; }
+  .ci section:has(.flow) .note { display:grid; grid-template-columns:1fr 1fr; column-gap:40px; margin-top:44px; }
+  .ci .cta { padding-top:110px; padding-bottom:80px; }
+  .ci .cta h2 { font-size:42px; }
+  .ci .btns { display:flex; gap:16px; justify-content:center; margin-top:30px; }
+  .ci .btns .pay { flex:0 0 300px; margin-top:0 !important; }
+  .ci .applied { margin-top:22px; font-size:15px; }
+  .ci > div:last-child { max-width:1080px; margin:0 auto; }
+}
 .ci .applied { display:block; margin-top:12px; font-size:13.5px; color:var(--sub); text-decoration:underline; text-underline-offset:3px; }
-`
+`;
 
 export default function ConsultInfo() {
   useEffect(() => {
-    const prev = document.title
-    document.title = '결영이네 내집마련 1:1 상담 | 모아불리'
+    const prev = document.title;
+    document.title = "결영이네 내집마련 1:1 상담 | 모아불리";
     return () => {
-      document.title = prev
-    }
-  }, [])
+      document.title = prev;
+    };
+  }, []);
 
   return (
     <div className="min-h-screen bg-white">
@@ -99,7 +157,7 @@ export default function ConsultInfo() {
             <br />
             <span className="pk">숫자로</span> 같이 봐요
           </h1>
-          <p className="lead">
+          <p className="lead l1">
             대출은 얼마까지, 지금 살지 더 모을지,
             <br />
             봐둔 단지가 괜찮은지.
@@ -119,7 +177,7 @@ export default function ConsultInfo() {
               <b>부동산 사고팔기 10번</b>
             </div>
           </div>
-          <p className="lead" style={{ fontSize: 14.5 }}>
+          <p className="lead l2" style={{ fontSize: 14.5 }}>
             부모님 도움 없이, 청약 당첨 없이 저희 부부가 지나온 길이에요.
           </p>
         </section>
@@ -152,18 +210,19 @@ export default function ConsultInfo() {
           </div>
           <p className="after">
             유튜브로 공부할수록 더 헷갈리는 이유가 있어요.
-            <br />다 맞는 말인데 <b className="hl">우리집 숫자</b>가 빠져 있거든요.
+            <br />다 맞는 말인데 <b className="hl">우리집 숫자</b>가 빠져
+            있거든요.
           </p>
         </section>
 
         <section>
           <span className="label">상담 60분</span>
-          <h2 style={{ marginTop: 8 }}>
+          <h2 className="h2s" style={{ marginTop: 8 }}>
             한 시간은
             <br />
             이렇게 흘러가요
           </h2>
-          <div style={{ marginTop: 20 }}>
+          <div className="steps" style={{ marginTop: 20 }}>
             {STEPS.map(([t, d], i) => (
               <div className="step" key={t}>
                 <div className="num">{i + 1}</div>
@@ -189,53 +248,56 @@ export default function ConsultInfo() {
             상담은
             <br />두 가지예요
           </h2>
-          <div className="plan">
-            <span className="tag">한 번에 방향 잡기</span>
-            <h3>기본 상담</h3>
-            <div className="price">
-              30만 원<small>1시간 온라인</small>
+          <div className="plans">
+            <div className="plan">
+              <span className="tag">한 번에 방향 잡기</span>
+              <h3>기본 상담</h3>
+              <div className="price">
+                30만 원<small>1시간 온라인</small>
+              </div>
+              <ul>
+                <li>상담 전 신청서로 우리집 숫자 받기</li>
+                <li>화면 공유로 60분 같이 보기</li>
+                <li>대안 단지 1, 2, 3순위</li>
+                <li>다음 할 일 순서 정리</li>
+              </ul>
+              <div className="fit">
+                이런 집에 맞아요
+                <br />
+                <b style={{ color: "var(--navy)" }}>
+                  대출, 청약, 매매 중 뭘 먼저 할지 순서부터 잡고 싶은 집
+                </b>
+              </div>
+              <a className="pay" href={GROBLE_PAY.consultBasic}>
+                기본 상담 결제하기
+              </a>
             </div>
-            <ul>
-              <li>상담 전 신청서로 우리집 숫자 받기</li>
-              <li>화면 공유로 60분 같이 보기</li>
-              <li>대안 단지 1, 2, 3순위</li>
-              <li>다음 할 일 순서 정리</li>
-            </ul>
-            <div className="fit">
-              이런 집에 맞아요
-              <br />
-              <b style={{ color: 'var(--navy)' }}>
-                대출, 청약, 매매 중 뭘 먼저 할지 순서부터 잡고 싶은 집
-              </b>
+            <div className="plan best">
+              <span className="tag" style={{ color: "var(--pink)" }}>
+                계약할 때까지
+              </span>
+              <h3>프리미엄 상담</h3>
+              <div className="price">
+                100만 원<small>3개월</small>
+              </div>
+              <ul>
+                <li>기본 상담 60분 전부</li>
+                <li>3개월 동안 자금 계획부터 같이</li>
+                <li>임장 다녀온 단지 같이 보기</li>
+                <li>계약 전 마지막 점검</li>
+              </ul>
+              <div className="fit">
+                이런 집에 맞아요
+                <br />
+                <b style={{ color: "var(--navy)" }}>
+                  몇 달 안에 집을 사려고, 자금 계획부터 계약 전 점검까지 같이
+                  보고 싶은 집
+                </b>
+              </div>
+              <a className="pay" href={GROBLE_PAY.consultPremium}>
+                프리미엄 상담 결제하기
+              </a>
             </div>
-            <a className="pay" href={GROBLE_PAY.consultBasic}>
-              기본 상담 결제하기
-            </a>
-          </div>
-          <div className="plan best">
-            <span className="tag" style={{ color: 'var(--pink)' }}>
-              계약할 때까지
-            </span>
-            <h3>프리미엄 상담</h3>
-            <div className="price">
-              100만 원<small>3개월</small>
-            </div>
-            <ul>
-              <li>기본 상담 60분 전부</li>
-              <li>3개월 동안 자금 계획부터 같이</li>
-              <li>임장 다녀온 단지 같이 보기</li>
-              <li>계약 전 마지막 점검</li>
-            </ul>
-            <div className="fit">
-              이런 집에 맞아요
-              <br />
-              <b style={{ color: 'var(--navy)' }}>
-                몇 달 안에 집을 사려고, 자금 계획부터 계약 전 점검까지 같이 보고 싶은 집
-              </b>
-            </div>
-            <a className="pay" href={GROBLE_PAY.consultPremium}>
-              프리미엄 상담 결제하기
-            </a>
           </div>
           <p className="note">부부 두 분이 같이 들어오셔도 금액은 같아요.</p>
         </section>
@@ -243,12 +305,13 @@ export default function ConsultInfo() {
         <section>
           <span className="label">원팀 프로젝트에서 상담 받은 부부</span>
           <div className="review">
-            "강의들도 좋았지만 내집마련 1대1 상담이 크게 도움이 된 것 같아요!! 사실 좀 많이
-            꼬여있어서 막막했는데 여러 조언을 해주시면서{' '}
-            <b className="hl">풀 수 있는 방법이 있다는게</b> 막힌 곳을 뻥 뚫어주는 상담이였어요"
+            "강의들도 좋았지만 내집마련 1대1 상담이 크게 도움이 된 것 같아요!!
+            사실 좀 많이 꼬여있어서 막막했는데 여러 조언을 해주시면서{" "}
+            <b className="hl">풀 수 있는 방법이 있다는게</b> 막힌 곳을 뻥
+            뚫어주는 상담이였어요"
             <small>원팀 프로젝트 수강 후기 그대로 옮겼어요</small>
           </div>
-          <h2 style={{ marginTop: 52 }}>
+          <h2 className="h2p" style={{ marginTop: 52 }}>
             상담하는
             <br />
             저희 부부
@@ -280,8 +343,8 @@ export default function ConsultInfo() {
           <p className="story">
             저희도 처음엔 순서를 몰랐어요.
             <br />
-            통장부터 합쳤다가 집 살 때 자금 소명 안내문을 받았는데요. 서류만 100장, 세무
-            상담비로 70만 원을 쓰고 나서야 겨우 끝났어요.
+            통장부터 합쳤다가 집 살 때 자금 소명 안내문을 받았는데요. 서류만
+            100장, 세무 상담비로 70만 원을 쓰고 나서야 겨우 끝났어요.
             <br />
             <br />
             그때 배운 순서를 두 분 숫자에 맞춰 같이 짚어드릴게요.
@@ -305,12 +368,18 @@ export default function ConsultInfo() {
           </div>
           <div className="note">
             <p>
-              주로 보는 지역은 서울, 경기, 인천, 천안, 청주, 대전, 세종이에요. 그 밖의 지역은
-              신청서에 적어주시면 먼저 말씀드릴게요.
+              주로 보는 지역은 서울, 경기, 인천, 천안, 청주, 대전, 세종이에요.
+              그 밖의 지역은 신청서에 적어주시면 먼저 말씀드릴게요.
             </p>
-            <p>상담 내용은 판단을 돕는 참고 자료예요. 사고파는 결정과 결과의 책임은 두 분께 있어요.</p>
+            <p>
+              상담 내용은 판단을 돕는 참고 자료예요. 사고파는 결정과 결과의
+              책임은 두 분께 있어요.
+            </p>
             <p>주식이나 종목 상담은 하지 않아요.</p>
-            <p>상담 날짜 전에 취소하시면 전액 돌려드려요. 상담을 시작한 뒤에는 환불이 어려워요.</p>
+            <p>
+              상담 날짜 전에 취소하시면 전액 돌려드려요. 상담을 시작한 뒤에는
+              환불이 어려워요.
+            </p>
           </div>
         </section>
 
@@ -322,48 +391,63 @@ export default function ConsultInfo() {
             <br />
             정할 차례예요
           </h2>
-          <a className="pay main" href={GROBLE_PAY.consultBasic} style={{ marginTop: 22 }}>
-            기본 상담 결제하기
-          </a>
-          <a className="pay" href={GROBLE_PAY.consultPremium}>
-            프리미엄 상담 결제하기
-          </a>
+          <div className="btns">
+            <a
+              className="pay main"
+              href={GROBLE_PAY.consultBasic}
+              style={{ marginTop: 22 }}
+            >
+              기본 상담 결제하기
+            </a>
+            <a className="pay" href={GROBLE_PAY.consultPremium}>
+              프리미엄 상담 결제하기
+            </a>
+          </div>
           <Link className="applied" to="/consult/apply">
             이미 결제하셨으면 신청서 쓰러 가기
           </Link>
-          <p style={{ marginTop: 14, fontSize: 13.5, color: 'var(--sub)' }}>
+          <p style={{ marginTop: 14, fontSize: 13.5, color: "var(--sub)" }}>
             결영이네, 문의는 카카오톡 채널로 주세요
           </p>
         </section>
-        <div style={{ padding: '0 20px' }}>
+        <div style={{ padding: "0 20px" }}>
           <SiteFooter />
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 const STEPS: [string, string][] = [
   [
-    '신청서 숫자부터 되짚어요',
-    '현금, 월 실수령액, 한 달에 낼 수 있는 이자. 이 숫자를 왜 이렇게 적으셨는지부터 여쭤봐요.',
+    "신청서 숫자부터 되짚어요",
+    "현금, 월 실수령액, 한 달에 낼 수 있는 이자. 이 숫자를 왜 이렇게 적으셨는지부터 여쭤봐요.",
   ],
   [
-    '빠진 네 가지를 채워요',
-    '청약 현황, 지금 집 만기, 혼인신고 시점, 집 가져본 적 있는지. 이걸 모르면 예산 계산이 통째로 틀어져요.',
+    "빠진 네 가지를 채워요",
+    "청약 현황, 지금 집 만기, 혼인신고 시점, 집 가져본 적 있는지. 이걸 모르면 예산 계산이 통째로 틀어져요.",
   ],
-  ['1년에 얼마 모을 수 있는지 물어요', "이 답이 마지막에 '지금 살까, 모을까'를 가르는 기준이 돼요."],
   [
-    '봐두신 단지부터 지도로 열어요',
-    '찍어두신 곳부터 같이 봐요. 그다음 예산 안에서 대안 단지를 1, 2, 3순위로 보여드려요.',
+    "1년에 얼마 모을 수 있는지 물어요",
+    "이 답이 마지막에 '지금 살까, 모을까'를 가르는 기준이 돼요.",
   ],
-  ['지금 살지, 모을지 정해요', '단지를 눈으로 본 다음에 판단해야 와닿거든요.'],
-  ['다음에 할 일을 적고 끝내요', '대출 한도 조회, 임장 갈 곳, 잔금 시기까지 순서대로요.'],
-]
+  [
+    "봐두신 단지부터 지도로 열어요",
+    "찍어두신 곳부터 같이 봐요. 그다음 예산 안에서 대안 단지를 1, 2, 3순위로 보여드려요.",
+  ],
+  ["지금 살지, 모을지 정해요", "단지를 눈으로 본 다음에 판단해야 와닿거든요."],
+  [
+    "다음에 할 일을 적고 끝내요",
+    "대출 한도 조회, 임장 갈 곳, 잔금 시기까지 순서대로요.",
+  ],
+];
 
 const FLOW: [string, string][] = [
-  ['여기서 결제', '기본 상담, 프리미엄 상담 중 골라서 결제해 주세요'],
-  ['상담 신청서 작성', '결제가 끝나면 바로 신청서 화면으로 넘어가요. 현금, 월급, 관심 지역, 봐둔 단지를 적어주세요'],
-  ['일정 연락', '신청서를 보고 적어주신 연락처로 날짜를 맞춰요'],
-  ['온라인 상담', '화면 공유로 지도를 같이 보면서 진행해요'],
-]
+  ["여기서 결제", "기본 상담, 프리미엄 상담 중 골라서 결제해 주세요"],
+  [
+    "상담 신청서 작성",
+    "결제가 끝나면 바로 신청서 화면으로 넘어가요. 현금, 월급, 관심 지역, 봐둔 단지를 적어주세요",
+  ],
+  ["일정 연락", "신청서를 보고 적어주신 연락처로 날짜를 맞춰요"],
+  ["온라인 상담", "화면 공유로 지도를 같이 보면서 진행해요"],
+];
