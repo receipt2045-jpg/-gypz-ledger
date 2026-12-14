@@ -8,6 +8,7 @@ import {
   fetchColumn,
   type ColumnBlock,
   type ColumnBody,
+  type Marks,
   type Segs,
 } from '../lib/columns'
 import { shareFullDay } from '../lib/shares'
@@ -113,7 +114,7 @@ export default function Column() {
             </ShareSection>
           ))}
           {sum.map((b, i) => (
-            <SumBox key={i} title={b.title} items={b.items} />
+            <SumBox key={i} title={b.title} items={b.items} m={b} />
           ))}
         </>
       )}
@@ -161,21 +162,61 @@ export function dropLead(intro: ColumnBlock[], sub: string): ColumnBlock[] {
   return k > 0 && acc === target ? intro.slice(k) : intro
 }
 
-/** 짝수 칸 보통, 홀수 칸 굵게 */
-function Rich({ s }: { s: Segs }) {
+/** 짝수 칸 보통, 홀수 칸 굵게 + 빨간펜·형광펜(m) */
+function Rich({ s, m }: { s: Segs; m?: Marks }) {
   return (
     <>
       {s.map((t, i) =>
         i % 2 ? (
           <b key={i} className="font-bold text-ink">
-            {t}
+            {paint(t, m)}
           </b>
         ) : (
-          <Fragment key={i}>{t}</Fragment>
+          <Fragment key={i}>{paint(t, m)}</Fragment>
         ),
       )}
     </>
   )
+}
+
+const HL = { background: 'linear-gradient(transparent 55%, #FFE666 55%)' }
+
+/** 글귀가 나오는 자리만 빨간 글씨(red)·노란 형광펜(hl)으로 칠한다 — 앞에서부터, 같은 자리면 긴 글귀 먼저 */
+function paint(t: string, m?: Marks): ReactNode {
+  const all: [string, 'red' | 'hl'][] = [
+    ...(m?.red ?? []).map((p) => [p, 'red'] as [string, 'red']),
+    ...(m?.hl ?? []).map((p) => [p, 'hl'] as [string, 'hl']),
+  ].filter(([p]) => p)
+  if (!all.length) return t
+  const out: ReactNode[] = []
+  let rest = t
+  while (rest) {
+    let best: [number, string, 'red' | 'hl'] | null = null
+    for (const [p, kind] of all) {
+      const at = rest.indexOf(p)
+      if (at >= 0 && (!best || at < best[0] || (at === best[0] && p.length > best[1].length)))
+        best = [at, p, kind]
+    }
+    if (!best) {
+      out.push(rest)
+      break
+    }
+    const [at, p, kind] = best
+    if (at) out.push(rest.slice(0, at))
+    out.push(
+      kind === 'red' ? (
+        <span key={out.length} className="font-bold text-[#E03131]">
+          {p}
+        </span>
+      ) : (
+        <mark key={out.length} className="rounded-[2px] bg-transparent text-inherit" style={HL}>
+          {p}
+        </mark>
+      ),
+    )
+    rest = rest.slice(at + p.length)
+  }
+  return <>{out}</>
 }
 
 const BODY = 'text-[16.5px] leading-[1.85] text-[#333D4B] lg:text-[17px]'
@@ -199,7 +240,7 @@ function Block({ b }: { b: ColumnBlock }): ReactNode {
         </p>
       ) : (
         <p className={`break-words ${BODY}`}>
-          <Rich s={b.s} />
+          <Rich s={b.s} m={b} />
         </p>
       )
     case 'list':
@@ -211,7 +252,7 @@ function Block({ b }: { b: ColumnBlock }): ReactNode {
                 {i + 1}
               </span>
               <span className="min-w-0">
-                <Rich s={s} />
+                <Rich s={s} m={b} />
               </span>
             </li>
           ))}
@@ -316,7 +357,7 @@ function Block({ b }: { b: ColumnBlock }): ReactNode {
   }
 }
 
-function SumBox({ title, items }: { title: string; items: Segs[] }) {
+function SumBox({ title, items, m }: { title: string; items: Segs[]; m?: Marks }) {
   return (
     <section className="rounded-card bg-[#F2F7FF] px-5 py-6 lg:px-8 lg:py-7">
       <h2 className="text-[19px] font-extrabold text-ink lg:text-[21px]">
@@ -332,7 +373,7 @@ function SumBox({ title, items }: { title: string; items: Segs[] }) {
               {i + 1}
             </span>
             <span className="min-w-0">
-              <Rich s={s} />
+              <Rich s={s} m={m} />
             </span>
           </li>
         ))}

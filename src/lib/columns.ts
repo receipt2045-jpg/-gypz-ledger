@@ -38,11 +38,20 @@ export interface ColumnMeta {
 /** 문단 조각 — 짝수 칸 보통, 홀수 칸 굵게 */
 export type Segs = string[]
 
+/**
+ * 빨간펜·형광펜 (2026-12-15 결영 "카페글처럼 볼드·하이라이트·빨간펜") — 글귀를 적어 두면
+ * 화면에서 그 글귀가 나오는 자리만 칠한다. 본문 글자(s·items)는 그대로라 검색·요약에 섞이지 않는다.
+ */
+export interface Marks {
+  red?: string[]
+  hl?: string[]
+}
+
 export type ColumnBlock =
   | { t: 'h'; no?: number; text: string }
-  | { t: 'p'; s: Segs; em?: boolean }
-  | { t: 'list'; items: Segs[] }
-  | { t: 'sum'; title: string; items: Segs[] }
+  | ({ t: 'p'; s: Segs; em?: boolean } & Marks)
+  | ({ t: 'list'; items: Segs[] } & Marks)
+  | ({ t: 'sum'; title: string; items: Segs[] } & Marks)
   | { t: 'box'; lines: string[] }
   | { t: 'table'; rows: string[][] }
   | { t: 'img'; src: string; cap?: string }

@@ -78,3 +78,34 @@ describe('칼럼마다 다른 그림 (2026-12-01 결영: "매 칼럼마다 내�
     expect(columnEmoji({ title: '주식 폭락하면 집값도 떨어질까?', board: '부동산' })).toBe('🏠')
   })
 })
+
+describe('빨간펜·형광펜 (2026-12-15 결영 "카페글처럼 볼드·하이라이트·빨간펜")', () => {
+  it('칠할 글귀는 그 칸 본문에 그대로 있다 — 오타면 아무것도 안 칠해진다', () => {
+    for (const c of COLUMNS) {
+      for (const b of body(c.id).blocks) {
+        if (b.t !== 'p' && b.t !== 'list' && b.t !== 'sum') continue
+        const text = b.t === 'p' ? b.s.join('') : b.items.map((x) => x.join('')).join('\n')
+        for (const p of [...(b.red ?? []), ...(b.hl ?? [])])
+          expect(text, `${c.id}: ${p}`).toContain(p)
+      }
+    }
+  })
+
+  it('돈관리 시리즈는 굵게·빨간펜·형광펜이 다 들어 있다', () => {
+    for (let id = 100003; id <= 100014; id++) {
+      const bs = body(id).blocks
+      expect(
+        bs.some((b) => b.t === 'p' && b.s.length > 1),
+        `${id} 굵게`,
+      ).toBe(true)
+      expect(
+        bs.some((b) => (b.t === 'p' || b.t === 'list' || b.t === 'sum') && b.red?.length),
+        `${id} 빨간펜`,
+      ).toBe(true)
+      expect(
+        bs.some((b) => (b.t === 'p' || b.t === 'list' || b.t === 'sum') && b.hl?.length),
+        `${id} 형광펜`,
+      ).toBe(true)
+    }
+  })
+})
