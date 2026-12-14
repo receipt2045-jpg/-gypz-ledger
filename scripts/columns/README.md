@@ -78,7 +78,8 @@ node scripts/columns/og-cards.cjs 1648   # 새 글 미리보기 그림
    - **원고 문장은 고치지 않는다.** 인사말·"렛츠고"·해시태그·이모지 줄만 뺀다. 맞춤법을 고쳤으면 메모에 적는다.
    - date는 올리는 날(한국 시간), minutes는 글자 수 ÷ 500 올림.
 6. `scripts/columns/thumb-photos.json`의 `tags`에 `"<번호>": ["목록 한 줄", "파란 단어"]`.
-7. `COLUMN_OG_LATER=1 npx vitest run src/lib/columns.test.ts` 통과 확인. 실패하면 고치지 말고 **확인 필요** + 메모에 실패 이유 한 줄.
+7. `COLUMN_OG_LATER=1 npx vitest run src/lib/columns.test.ts` 통과 확인. vitest가 없다고 나오면 먼저
+   `npm ci --include=dev`(클라우드는 개발용 도구를 빼고 설치할 때가 있다). 실패하면 고치지 말고 **확인 필요** + 메모에 실패 이유 한 줄.
 8. 칼럼 파일만 커밋해 `claude/column-<번호>` 브랜치로 푸시한다(main에 직접 푸시하지 않는다). GitHub `column-publish`가 그림을 만들고 main에 합친다.
    커밋 메시지: `칼럼: <제목> (<쓴 사람>, 노션 원고함)`
 9. 1분마다 `git fetch -q origin main` 해서 `git cat-file -e origin/main:public/og/column/<번호>.jpg`가 되면(그림까지 만들어 main에 합쳐진 것) 노션 줄을 고친다:
