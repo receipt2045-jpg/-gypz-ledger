@@ -58,6 +58,19 @@ jobs:
         if: steps.scope.outputs.ok == 'true'
         run: npm ci --no-audit --no-fund
 
+      - name: 본문 사진 받기 (노션 원고함 사진·무료 사진)
+        if: steps.scope.outputs.ok == 'true'
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+        run: |
+          # 2026-12-14~ 클라우드가 남긴 public/columns/img/<번호>/_fetch.json 목록대로 받는다
+          if ls public/columns/img/*/_fetch.json >/dev/null 2>&1; then
+            command -v convert >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
+            node scripts/columns/fetch-photos.cjs
+          else
+            echo "받을 사진 없음"
+          fi
+
       - name: 썸네일·링크 미리보기 그림 만들기 (없는 칼럼만)
         if: steps.scope.outputs.ok == 'true'
         run: |
@@ -78,7 +91,7 @@ jobs:
       - name: main에 올리기
         if: steps.scope.outputs.ok == 'true'
         run: |
-          git add public/og/column public/thumbs
-          git diff --cached --quiet || git commit -q -m "칼럼 링크 미리보기 그림 (자동)"
+          git add public/og/column public/thumbs public/columns/img
+          git diff --cached --quiet || git commit -q -m "칼럼 사진·링크 미리보기 그림 (자동)"
           git push origin HEAD:main
           echo "### 올렸어요 — 1~2분 뒤 moabuli.com/column 에서 확인" >> "$GITHUB_STEP_SUMMARY"
