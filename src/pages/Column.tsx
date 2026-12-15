@@ -116,6 +116,12 @@ export default function Column() {
           {sum.map((b, i) => (
             <SumBox key={i} title={b.title} items={b.items} m={b} />
           ))}
+          {/* 본문에 전자책 링크가 없는 칼럼도 글 끝에 무료 전자책 배너 (2026-12-15 결영) */}
+          {!body.blocks.some((b) => b.t === 'link' && b.url.includes(EBOOK_FILE)) && (
+            <div className="lg:max-w-[760px]">
+              <EbookBanner url={EBOOK_URL} title={EBOOK_TITLE} />
+            </div>
+          )}
         </>
       )}
     </ShareArticle>
@@ -385,6 +391,8 @@ function SumBox({ title, items, m }: { title: string; items: Segs[]; m?: Marks }
 
 /** 무료 전자책 「통장 합치지 마세요, 돈관리는 함께 하세요」 구글 드라이브 파일 */
 const EBOOK_FILE = '1j_ylYjleIsb6Dsvu3LoAzkDEHJixVDJ8'
+const EBOOK_URL = `https://drive.google.com/file/d/${EBOOK_FILE}/view`
+const EBOOK_TITLE = '통장 합치지 마세요, 돈관리는 함께 하세요'
 
 /** 무료 전자책 배너 (2026-12-15 결영: "더 큰 배너로", "직사각형으로", 문구 "부부 통장 관리의 모든 것 한번에 보기") */
 function EbookBanner({ url, title }: { url: string; title: string }) {

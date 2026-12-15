@@ -28,13 +28,14 @@ export default function ShareOffer() {
   return null
 }
 
+/** 상담 광고 — 전자책 배너·원팀 카드와 맞춰 각진 직사각형 (2026-12-15 결영) */
 export function ConsultOffer() {
   const navigate = useNavigate()
   const ad = AD_SLOTS.find((a) => a.id === 'consult')!
   return (
     <section
       aria-label="1:1 상담"
-      className="rounded-card bg-card px-5 py-6 shadow-card lg:flex lg:items-center lg:justify-between lg:gap-8 lg:px-8"
+      className="rounded-[4px] border border-line bg-card px-5 py-6 lg:flex lg:items-center lg:justify-between lg:gap-8 lg:px-8"
     >
       <div>
         <p className="text-[13px] font-bold text-brand">{ad.kicker}</p>
@@ -46,7 +47,7 @@ export function ConsultOffer() {
           navigate('/consult')
           window.scrollTo(0, 0)
         }}
-        className="mt-4 flex w-full shrink-0 items-center justify-center gap-0.5 rounded-btn bg-brand py-3.5 text-[15px] font-bold text-white active:bg-brand-dark lg:mt-0 lg:w-auto lg:px-7"
+        className="mt-4 flex w-full shrink-0 items-center justify-center gap-0.5 rounded-[3px] bg-brand py-3.5 text-[15px] font-bold text-white active:bg-brand-dark lg:mt-0 lg:w-auto lg:px-7"
       >
         {ad.cta}
         <ChevronRight size={17} />
