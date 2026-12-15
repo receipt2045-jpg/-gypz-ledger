@@ -2,17 +2,27 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronRight, ExternalLink } from 'lucide-react'
 import { shareOfPath } from '../lib/shareViews'
 import { AD_SLOTS, COUPANG_DISCLOSURE, offerFor, picksFor } from '../lib/shareOffers'
-import type { ShareItem } from '../lib/shares'
+import { shareFormat, type ShareItem } from '../lib/shares'
 
 /**
  * 자료 글 맨 끝 수익 칸 (2026-11-30, 결영: 원팀·쿠팡·광고칸·상담).
  * 내집마련 → 1:1 상담 / 재테크 → 아무것도 안 붙인다(바로 아래 원팀 카드가 있다) / 그 밖 → 쿠팡 상품
+ * 칼럼은 늘 1:1 상담 + (쿠팡 분류면) 쿠팡 상품
  */
 export default function ShareOffer() {
   const { pathname } = useLocation()
   const item = shareOfPath(pathname)
   if (!item) return null
   const offer = offerFor(item)
+  // 칼럼은 분류와 상관없이 늘 1:1 상담 홍보를 붙인다 — 재테크·절약 칼럼엔 아무 광고가 없었다
+  // (2026-12-15 결영: "오늘 올라간 칼럼에는 광고 문구가 안 보이던데"). 쿠팡 상품이 있으면 그 아래에.
+  if (shareFormat(item) === '칼럼')
+    return (
+      <div className="space-y-4 lg:space-y-6">
+        <ConsultOffer />
+        {offer === 'coupang' && <CoupangPicks item={item} />}
+      </div>
+    )
   if (offer === 'consult') return <ConsultOffer />
   if (offer === 'coupang') return <CoupangPicks item={item} />
   return null

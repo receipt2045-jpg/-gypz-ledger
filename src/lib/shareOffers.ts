@@ -96,9 +96,9 @@ export interface AdSlot {
 export const AD_SLOTS: AdSlot[] = [
   {
     id: 'consult',
-    kicker: '결영이네 1:1 상담',
-    title: '우리집 숫자로 내집마련 순서 짜기',
-    sub: '대출·청약·매매, 뭘 먼저 할지 1:1로 같이 봐요',
+    kicker: '결영이네 상담',
+    title: '내집마련 대출·청약·매매 1:1 상담',
+    sub: '우리집 숫자로 뭘 먼저 할지 같이 순서를 짜요',
     cta: '상담 신청하기',
     to: '/consult',
   },
