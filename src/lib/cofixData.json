@@ -2,6 +2,11 @@
   "source": "naver:KRCOFIXMANF",
   "months": [
     {
+      "published": "2026-12-15",
+      "rate": 3.74,
+      "change": 0.12
+    },
+    {
       "published": "2026-11-16",
       "rate": 3.62,
       "change": 0.19
@@ -60,11 +65,6 @@
       "published": "2025-12-15",
       "rate": 2.81,
       "change": 0.24
-    },
-    {
-      "published": "2025-11-17",
-      "rate": 2.57,
-      "change": 0.05
     }
   ]
 }
