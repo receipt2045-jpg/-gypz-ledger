@@ -105,6 +105,8 @@ h3{font-size:19px;font-weight:800;letter-spacing:-.02em}
 
 /* 오픈 이벤트(배송비만): body.ev 일 때만 보임 */
 body:not(.ev) .ev-only{display:none!important}
+body:not(.ltd) .ltd-only{display:none!important}
+body.ltd .ltd-hide{display:none!important}
 body.evmsg .ev-strip.ev-only{display:flex!important}
 body.ev .pub-only{display:none!important}
 a.ev-strip{color:var(--ink);text-decoration:none}

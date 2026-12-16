@@ -126,7 +126,9 @@
     // 버튼: 상품 하나에 옵션 두 개라 링크는 하나. 이벤트 중엔 이벤트 상품으로.
     var store = data.store || {}
     var url = (evOn ? store.event : store.main) || ''
-    // 친필 한정판: 따로 있는 상품, 이벤트와 상관없이 같은 값
+    // 친필 한정판: 따로 있는 상품, 이벤트와 상관없이 같은 값. ?e=<limited.code> 링크로 온 사람에게만 보임
+    var ltdCode = (data.limited || {}).code
+    document.body.classList.toggle('ltd', !!ltdCode && new URLSearchParams(location.search).getAll('e').concat(new URLSearchParams(location.search).getAll('l')).indexOf(ltdCode) >= 0)
     var ltdLimit = +(data.limited || {}).limit || 0, ltdLeft = Math.max(ltdLimit - ltdSold, 0)
     put('price-limited', won(+data.price.limited || 0)); put('ltd-limit', won(ltdLimit))
     var ltdEl = document.querySelector('[data-f="ltd-left"]')
