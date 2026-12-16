@@ -71,7 +71,7 @@ node scripts/columns/og-cards.cjs 1648   # 새 글 미리보기 그림
      `scripts/columns/fetch-photos.cjs`로 받아 1200px jpg로 줄이고(위치 정보 지움) 목록을 지운다.
      목록 모양: `[{ "file": "1.jpg", "notion": "<사진 블록 id>" }, { "file": "2.jpg", "unsplash": "photo-…" }]`
      본문에는 그 자리에 `{ t: 'img', src: '/columns/img/<번호>/<n>.jpg', cap? }` 블록을 넣는다(번호는 1부터 본문 순서).
-     - 노션에 붙인 사진 → `notion`: fetch 결과의 `notion-file-block://<페이지>/<블록 id>?…`에서 블록 id.
+     - 노션에 붙인 사진 → `notion`: fetch 결과의 `notion-file-block://<블록 id>/<파일 id>?…`에서 **앞쪽**(블록 id). 뒤쪽 파일 id를 쓰면 노션이 404를 준다 (2026-12-16 칼럼 100015).
        `[사진 N: …]`·`[사진: …]` 줄 바로 아래 사진(대개 지피티가 만든 그림)이면 `cap`은 넣지 않는다.
        `[내 사진: …]` 줄 바로 아래 사진이면 그 줄의 설명을 `cap`으로(짧게, 원고 말 그대로).
      - `[사진 N: 설명]`·`[사진: 설명]` 줄인데 아래에 붙인 사진이 없으면 → `unsplash`: `thumb-photos.json`의 `topics`에서 설명에 가장 맞는 묶음의 사진 하나.
