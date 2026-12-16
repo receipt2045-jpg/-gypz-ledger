@@ -137,7 +137,7 @@ for (const c of existsSync(COLUMN_INDEX)
     title: ogText(c.title),
     description: ogText(c.sub),
     // 칼럼마다 사진 + 짧은 한 줄 제목 (public/og/column/<id>.jpg, 2026-12-08 결영 확정: 페이퍼로지 · 파란 단어)
-    image: `https://moabuli.com/og/column/${c.id}.jpg?v=3`,
+    image: `https://moabuli.com/og/column/${c.id}.jpg?v=4`,
     published: c.date,
   })
 }
