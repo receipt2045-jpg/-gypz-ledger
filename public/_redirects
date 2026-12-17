@@ -3,6 +3,8 @@
 /news/*    /news/   200
 # 원팀 상세 (2026-12-15, oneteamm.netlify.app 에서 옮김) — 끝 / 없이 와도 그림 주소가 맞게
 /oneteam    /oneteam/   301
+# 원팀 선물권 (2026-12-18)
+/oneteam/gift    /oneteam/gift/   301
 # 2027 달력 펀딩 (2026-12-17)
 /calendar    /calendar/   301
 /*    /index.html   200

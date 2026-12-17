@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>원팀 프로젝트 선물 카드 만들기</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/oneteam/favicon.ico" sizes="any">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css">
+<link rel="stylesheet" href="style.css">
+<script src="card.js" defer></script>
+</head>
+<body>
+<!-- 그로블 선물권 결제가 끝나면 이 페이지로 온다 (?plan=lecture / ?plan=feedback) -->
+<div class="page">
+  <div class="mk">
+    <span class="tag">원팀 프로젝트 선물권</span>
+    <h1>결제 고마워요<br><span class="m">선물 카드</span>를 만들어요</h1>
+    <p class="sub">이름과 편지를 적으면 카드가 사진으로 나와요.<br>금액은 카드에 안 적혀요.</p>
+
+    <div class="form">
+      <label>선물권<span>결제한 걸로 골라주세요</span></label>
+      <div class="seg" id="plan">
+        <button type="button" data-plan="lecture" aria-pressed="true">강의반</button>
+        <button type="button" data-plan="feedback" aria-pressed="false">피드백반</button>
+      </div>
+      <label for="to">받는 부부<span>카드 맨 위에 들어가요</span></label>
+      <input id="to" type="text" maxlength="16" placeholder="민지, 준호" autocomplete="off">
+      <label for="msg">한 줄 편지<span>60자까지</span></label>
+      <textarea id="msg" maxlength="60" placeholder="결혼 축하해. 둘이 재밌게 들어봐"></textarea>
+      <label for="from">보내는 사람</label>
+      <input id="from" type="text" maxlength="16" placeholder="엄마 아빠" autocomplete="off">
+    </div>
+
+    <div class="side">
+      <div class="pv">
+        <div class="cap">이렇게 나와요</div>
+        <canvas id="cv" width="1080" height="1350" role="img" aria-label="선물 카드 미리보기"></canvas>
+      </div>
+      <button class="cta" id="save" type="button">카드 사진으로 저장하기</button>
+      <button class="cta ln" id="share" type="button" hidden>카톡으로 바로 보내기</button>
+      <p class="fine" id="hint">저장이 안 되면 화면을 캡처해서 보내셔도 돼요.</p>
+    </div>
+
+    <ol class="how">
+      <li><div class="n">1</div><div><b>카드를 받는 부부에게 보내주세요</b>카톡으로 보내도 되고, 인쇄해서 봉투에 넣어도 좋아요.</div></li>
+      <li><div class="n">2</div><div><b>받는 부부가 카카오톡 채널에 카드를 보내요</b>채널 「결영이네」에서 결제하신 분 성함을 확인하고 기수를 등록해드려요.</div></li>
+      <li><div class="n">3</div><div><b>결제한 날부터 1년 안에 쓰면 돼요</b>7기로 쓰려면 1월 5일까지 등록해주세요.</div></li>
+    </ol>
+    <p class="fine">궁금한 건 <a href="https://open.kakao.com/me/weddingreceipt" target="_blank" rel="noopener">카카오톡 채널 「결영이네」</a>로 말씀해주세요.</p>
+  </div>
+</div>
+</body>
+</html>
