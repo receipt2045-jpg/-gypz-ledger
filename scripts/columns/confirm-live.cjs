@@ -91,7 +91,14 @@ async function mark(id, ok, memo) {
       메모: { rich_text: [{ text: { content: memo } }] },
     }
     if (ok) properties['링크'] = { url: `${SITE}/column/${id}` }
-    await notion(`pages/${row.id}`, 'PATCH', { properties })
+    try {
+      await notion(`pages/${row.id}`, 'PATCH', { properties })
+    } catch (e) {
+      // 칼럼은 이미 사이트에 올라갔으니 실패로 끝내지 않는다. 노션 줄은 '올리는 중'에 머문다(링크가 먼저 나가는 일은 없음).
+      return console.log(
+        `::warning::노션 ${id} 표시를 못 했어요(${e.message}). 노션 연결 「모아불리 칼럼」에 '콘텐츠 업데이트' 기능이 켜져 있는지 확인`,
+      )
+    }
   }
   console.log(`노션 ${id}: ${ok ? '올라감' : '확인 필요'} — ${memo}`)
 }
