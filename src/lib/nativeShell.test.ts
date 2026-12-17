@@ -74,4 +74,32 @@ describe('installNativeShell (앱)', () => {
     expect(window.open('https://open.kakao.com/o/x')).toBeNull()
     expect(Browser.open).toHaveBeenCalledTimes(2)
   })
+
+  // 테스트 화면 주소는 localhost라 '화면을 앱에 담은 앱'(아이폰)과 같다 (2026-12-18)
+  it('앱에 담긴 화면: moabuli.com 링크는 앱 안 화면으로, 원팀 같은 따로 만든 페이지는 앱 밖으로', async () => {
+    const { Browser } = await import('@capacitor/browser')
+    const { installNativeShell } = await import('./nativeShell')
+    installNativeShell()
+    const click = (href: string) => {
+      const a = document.createElement('a')
+      a.href = href
+      document.body.appendChild(a)
+      const ev = new MouseEvent('click', { bubbles: true, cancelable: true })
+      a.dispatchEvent(ev)
+      return ev.defaultPrevented
+    }
+    expect(click('https://moabuli.com/column/100016')).toBe(true)
+    expect(window.location.hash).toBe('#/column/100016')
+    expect(Browser.open).not.toHaveBeenCalled()
+
+    expect(click('https://moabuli.com/oneteam/')).toBe(true)
+    expect(Browser.open).toHaveBeenCalledWith({ url: 'https://moabuli.com/oneteam/' })
+    expect(click('https://moabuli.com/calendar/')).toBe(true)
+    expect(Browser.open).toHaveBeenCalledTimes(2)
+
+    expect(window.open('https://moabuli.com/#/money/billa')).toBeNull()
+    expect(window.location.hash).toBe('#/money/billa')
+    expect(Browser.open).toHaveBeenCalledTimes(2)
+    window.location.hash = ''
+  })
 })

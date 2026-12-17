@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { CheckCircle2, ChevronLeft } from "lucide-react";
 import AmountInput from "../components/AmountInput";
 import SiteFooter from "../components/SiteFooter";
@@ -373,12 +373,12 @@ export default function Consult() {
               </button>
               <p className="px-1 text-[12px] leading-relaxed text-cap">
                 아직 결제 전이면{" "}
-                <a
-                  href="/consult#plans"
+                <Link
+                  to="/consult?to=plans"
                   className="underline underline-offset-2"
                 >
                   상담 안내
-                </a>
+                </Link>
                 에서 먼저 결제해 주세요. 상담은 우리집 상황에 맞춘 의견이고,
                 결과를 보장하지 않아요.
               </p>

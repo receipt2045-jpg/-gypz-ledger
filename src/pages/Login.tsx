@@ -3,13 +3,14 @@ import { Wallet } from 'lucide-react'
 import InAppBrowserNotice from '../components/InAppBrowserNotice'
 import PasswordInput, { hasHangul } from '../components/PasswordInput'
 import { supabase } from '../lib/supabase'
+import { publicOrigin } from '../lib/site'
 import { pendingInvite } from '../lib/invite'
 import { stashMarketingChoice } from '../lib/marketing'
 import { loginWithGoogle as googleSignIn } from '../lib/googleLogin'
 import { kakaoLoginEnabled, loginWithKakao as kakaoSignIn } from '../lib/kakaoLogin'
 
-// OAuth 로그인 후 돌아올 주소 (배포 주소가 바뀌어도 자동 대응)
-const redirectTo = window.location.origin + import.meta.env.BASE_URL
+// OAuth 로그인·메일 인증 후 돌아올 주소 (배포 주소가 바뀌어도 자동 대응, 앱에 담긴 화면이면 moabuli.com)
+const redirectTo = publicOrigin() + import.meta.env.BASE_URL
 
 // Supabase 에러 메시지 → 한국어
 function koError(message: string): string {

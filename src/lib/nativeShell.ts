@@ -3,12 +3,12 @@
  * - 폰 뒤로가기: 앱 안 이전 화면, 첫 화면이면 앱 닫기
  * - 메일 링크 등으로 moabuli.com 주소가 앱을 열면 그 화면으로
  * - 원팀·상담 신청서·카톡 같은 바깥 링크는 앱 밖 브라우저로
+ * - 화면을 앱에 담은 앱(아이폰, 2026-12-18~)은 moabuli.com 링크를 웹사이트로 넘어가지 않고 앱 안 화면으로
  */
 import { App } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
 import { isNative } from './native'
-
-const OUR_HOSTS = new Set(['moabuli.com', 'www.moabuli.com'])
+import { OUR_HOSTS, appRouteOf, bundledApp } from './site'
 
 export function isExternalUrl(href: string, origin = window.location.origin): boolean {
   let u: URL
@@ -38,6 +38,20 @@ function openOutside(url: string): void {
   Browser.open({ url }).catch((err) => console.error('[nativeShell] 바깥 브라우저 열기 실패', url, err))
 }
 
+/** 앱에 담긴 화면에서 moabuli.com 링크를 앱 안 화면으로 연다. 그렇게 했으면 true */
+function routeInside(href: string): boolean {
+  if (!bundledApp()) return false
+  const route = appRouteOf(href)
+  if (route === null) return false
+  window.location.hash = route
+  return true
+}
+
+/** 앱 밖 브라우저로 열 주소인가 — 앱에 담긴 화면이면 moabuli.com의 따로 만든 페이지(원팀·달력 등)도 */
+function goesOutside(href: string): boolean {
+  return isExternalUrl(href) || (bundledApp() && isOurUrl(href))
+}
+
 function listen<T>(register: () => Promise<T>, name: string): void {
   register().catch((err) => console.error(`[nativeShell] ${name} 리스너 등록 실패`, err))
 }
@@ -60,8 +74,10 @@ export function installNativeShell(): void {
   listen(
     () =>
       App.addListener('appUrlOpen', ({ url }) => {
-        if (isOurUrl(url)) window.location.href = url
-        else console.warn('[nativeShell] 우리 주소가 아니라 무시한 앱 링크', url)
+        if (!isOurUrl(url)) console.warn('[nativeShell] 우리 주소가 아니라 무시한 앱 링크', url)
+        else if (routeInside(url)) return
+        else if (bundledApp()) openOutside(url)
+        else window.location.href = url
       }),
     'appUrlOpen',
   )
@@ -70,7 +86,12 @@ export function installNativeShell(): void {
     'click',
     (e) => {
       const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
-      if (!a || !isExternalUrl(a.href)) return
+      if (!a) return
+      if (routeInside(a.href)) {
+        e.preventDefault()
+        return
+      }
+      if (!goesOutside(a.href)) return
       e.preventDefault()
       openOutside(a.href)
     },
@@ -80,7 +101,8 @@ export function installNativeShell(): void {
   const open = window.open.bind(window)
   window.open = (url?: string | URL, target?: string, features?: string) => {
     const href = url?.toString() ?? ''
-    if (href && isExternalUrl(href)) {
+    if (href && routeInside(href)) return null
+    if (href && goesOutside(href)) {
       openOutside(href)
       // 주의: 바깥 주소는 null을 돌려준다(새 창이 아니라 앱 밖 브라우저로 열었다는 뜻).
       // 호출하는 쪽이 null을 "팝업 차단"으로 읽고 location.href로 되돌리면 웹뷰가 우리 화면을 떠난다.

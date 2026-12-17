@@ -1,5 +1,6 @@
 import { DEFAULT_INPUT, MONTHS_MAX, type LeaveInput } from './parentalLeave'
 import { shareText } from './native'
+import { publicOrigin } from './site'
 
 /**
  * 육아휴직 계산기 공유 — 링크에 우리집 숫자를 실어 보낸다.
@@ -95,6 +96,6 @@ export const SHARE_TEXT =
 
 /** 공유 시트 → 안 되면 링크 복사 */
 export async function shareLeaveLink(v: LeaveInput): Promise<'shared' | 'copied' | 'failed'> {
-  const url = leaveShareUrl(v, window.location.origin)
+  const url = leaveShareUrl(v, publicOrigin())
   return shareText({ title: '모아불리 육아휴직 계산기', text: SHARE_TEXT, url })
 }

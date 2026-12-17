@@ -16,3 +16,7 @@
 
 /manifest.webmanifest
   Content-Type: application/manifest+json
+
+# 화면을 앱에 담은 앱(capacitor://localhost)도 칼럼 본문을 받아 가게 — 누구나 보는 글이라 열어 둔다 (2026-12-18)
+/columns/*
+  Access-Control-Allow-Origin: *

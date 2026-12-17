@@ -12,6 +12,7 @@ import {
   type Segs,
 } from '../lib/columns'
 import { shareFullDay } from '../lib/shares'
+import { siteFile } from '../lib/site'
 
 /**
  * 결영이네 칼럼 한 편 (2026-12-01, 카페 「결영 X 머니그랩 게시판」에서 옮김).
@@ -318,7 +319,7 @@ function Block({ b }: { b: ColumnBlock }): ReactNode {
       return (
         <figure>
           <img
-            src={b.src}
+            src={siteFile(b.src)}
             alt={b.cap ?? ''}
             loading="lazy"
             referrerPolicy="no-referrer"

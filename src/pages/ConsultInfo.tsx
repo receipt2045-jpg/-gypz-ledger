@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import SiteFooter from "../components/SiteFooter";
 import { GROBLE_PAY } from "../lib/groble";
 
@@ -131,6 +131,13 @@ const CSS = `
 `;
 
 export default function ConsultInfo() {
+  // 신청서의 "상담 안내"에서 오면(?to=plans) 상담 고르는 곳으로 내려 준다
+  const [params] = useSearchParams();
+  const toPlans = params.get("to") === "plans";
+  useEffect(() => {
+    if (toPlans) document.getElementById("plans")?.scrollIntoView();
+  }, [toPlans]);
+
   useEffect(() => {
     const prev = document.title;
     document.title = "결영이네 내집마련 1:1 상담 | 모아불리";
@@ -145,7 +152,16 @@ export default function ConsultInfo() {
       <div className="ci">
         <div className="top">
           <Link to="/">모아불리</Link>
-          <a href="#plans">상담 고르기</a>
+          {/* href="#plans"는 화면 주소(#/…)를 바꿔 홈으로 튕겼다 — 눌러서 아래로 내려가게만 한다 (2026-12-18) */}
+          <a
+            href="#/consult"
+            onClick={(e) => {
+              e.preventDefault();
+              document.getElementById("plans")?.scrollIntoView({ behavior: "smooth" });
+            }}
+          >
+            상담 고르기
+          </a>
         </div>
 
         <section className="hero">

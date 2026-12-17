@@ -8,6 +8,7 @@
 // 표 · 사진 · 흐름(↓) · 목록 · '정리하면' 상자. 인사말·렛츠고·해시태그는 뺐다.
 import type { ShareCategory, ShareItem } from './shares'
 import INDEX from './columns.json'
+import { siteFile } from './site'
 
 export const CAFE_URL = 'https://cafe.naver.com/selfweddingprep'
 export const cafeArticleUrl = (id: number) => `${CAFE_URL}/${id}`
@@ -109,7 +110,8 @@ export const COLUMN_SHARES: ShareItem[] = COLUMNS.map((c) => ({
 export const columnOf = (id: number) => COLUMNS.find((c) => c.id === id)
 
 export async function fetchColumn(id: number): Promise<ColumnBody | null> {
-  const res = await fetch(`/columns/${id}.json`)
+  // 앱에 담긴 화면이면 moabuli.com에서 받는다 — 앱을 낸 뒤에 올린 칼럼도 열리게 (2026-12-18)
+  const res = await fetch(siteFile(`/columns/${id}.json`))
   if (!res.ok) return null
   return (await res.json()) as ColumnBody
 }
