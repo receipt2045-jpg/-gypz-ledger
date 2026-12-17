@@ -1,11 +1,11 @@
 /* 원팀 프로젝트 선물권 — 결제 링크는 여기 한 곳만 고친다 (2026-12-18)
-   그로블 결제창을 만들면 주소를 아래에 넣는다. 결제 뒤 이동 페이지는
-     강의반  → https://moabuli.com/oneteam/gift/thanks.html?plan=lecture
-     피드백반 → https://moabuli.com/oneteam/gift/thanks.html?plan=feedback
+   그로블 결제창(12-18 판매 시작)
+     강의반  v9zYHN 49만 → https://www.groble.im/payment/v9zYHN  (결제 뒤 /oneteam/gift/thanks?plan=lecture)
+     피드백반 RtxdzG 99만 → https://www.groble.im/payment/RtxdzG  (결제 뒤 /oneteam/gift/thanks?plan=feedback)
    비어 있으면 버튼이 카카오톡 채널 문의로 간다. */
 var GIFT_PAY = {
-  lecture: '',
-  feedback: ''
+  lecture: 'https://www.groble.im/payment/v9zYHN',
+  feedback: 'https://www.groble.im/payment/RtxdzG'
 };
 var GIFT_KAKAO = 'https://open.kakao.com/me/weddingreceipt';
 
