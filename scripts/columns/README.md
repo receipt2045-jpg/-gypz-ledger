@@ -25,9 +25,9 @@
    - category: 부동산 → 내집마련, 주식·부자 마인드 → 재테크, 절약·부수입 → 짠테크
 5. 썸네일·미리보기 그림: `node scripts/columns/og-cards.cjs <번호>` (크롬이 있는 PC에서. 글꼴은 저장소에 있다)
    - 글씨는 `scripts/columns/thumb-photos.json`의 `tags`에 `"<번호>": ["짧은 한 줄", "파란 단어"]`로 적는다.
-     아래 제목을 되풀이하지 않는 10자 안팎 한 줄(예: `["엔비디아 31.5%", "31.5%"]`), 파란 단어는 그 줄 안에 그대로 있는 말. 지어서 결영에게 확인받는다
+     아래 제목을 되풀이하지 않는 10자 안팎 한 줄(**띄어쓰기 포함 12자 이하** — 넘으면 사이트 빌드가 깨진다, 2026-12-17 칼럼 100016)(예: `["엔비디아 31.5%", "31.5%"]`), 파란 단어는 그 줄 안에 그대로 있는 말. 지어서 결영에게 확인받는다
    - 사진은 제목 주제로 알아서 고른다. 바꾸려면 같은 파일 `columns`에 `"<번호>": "photo-…"`(Unsplash 무료 사진 주소)
-6. `npx vitest run src/lib/columns.test.ts` → 커밋·푸시 → moabuli.com/column/<번호> 열리는지·카톡 카드 확인 → 결영에게 링크.
+6. `npx vitest run src/lib/columns.test.ts src/lib/thumbs.test.ts` → 커밋·푸시 → moabuli.com/column/<번호> 열리는지·카톡 카드 확인 → 결영에게 링크.
 
 ## B. 카페에 올라온 글 옮기기
 
@@ -58,7 +58,7 @@ node scripts/columns/og-cards.cjs 1648   # 새 글 미리보기 그림
    - 쓴 사람이 비어 있으면 **머니그랩**.
    - 게시판이 없거나 다섯 개(부동산·주식·부자 마인드·절약·부수입) 중 하나가 아니면 → 상태 **확인 필요**, 메모 "게시판을 골라 주세요". 다음 줄로.
    - 본문이 300자보다 짧으면 → **확인 필요**, 메모 "본문이 너무 짧아요".
-   - 썸네일 큰 글씨가 없으면 제목에서 두 줄을 뽑고, 목록 한 줄(10자 안팎, 파란 단어 하나)도 지어서 그 칸에 적어 둔다.
+   - 썸네일 큰 글씨가 없으면 제목에서 두 줄을 뽑고, 목록 한 줄(10자 안팎·**띄어쓰기 포함 12자 이하**, 파란 단어 하나)도 지어서 그 칸에 적어 둔다.
 4. 번호: 노션 줄에 **칼럼 번호**가 이미 있으면 그 번호로 덮어쓴다(고쳐서 다시 올린 경우 — 그 번호의 `public/og/column/<번호>.jpg`,
    `public/thumbs/column-<번호>.jpg`를 지워서 그림을 새로 만들게 한다). 없으면 A-2 규칙(`source: "moabuli"` 최대 번호 + 1, 첫 글 100001).
 5. A-3·A-4 규칙대로 `public/columns/<번호>.json`과 `src/lib/columns.json` 한 줄을 만든다. 노션 본문 → 블록:
@@ -82,7 +82,7 @@ node scripts/columns/og-cards.cjs 1648   # 새 글 미리보기 그림
    - **원고 문장은 고치지 않는다.** 인사말·"렛츠고"·해시태그·이모지 줄만 뺀다. 맞춤법을 고쳤으면 메모에 적는다.
    - date는 올리는 날(한국 시간), minutes는 글자 수 ÷ 500 올림.
 6. `scripts/columns/thumb-photos.json`의 `tags`에 `"<번호>": ["목록 한 줄", "파란 단어"]`.
-7. `COLUMN_OG_LATER=1 npx vitest run src/lib/columns.test.ts` 통과 확인. vitest가 없다고 나오면 먼저
+7. `COLUMN_OG_LATER=1 npx vitest run src/lib/columns.test.ts src/lib/thumbs.test.ts` 통과 확인. vitest가 없다고 나오면 먼저
    `npm ci --include=dev`(클라우드는 개발용 도구를 빼고 설치할 때가 있다). 실패하면 고치지 말고 **확인 필요** + 메모에 실패 이유 한 줄.
 8. 칼럼 파일만 커밋해 `claude/column-<번호>` 브랜치로 푸시한다(main에 직접 푸시하지 않는다). GitHub `column-publish`가 그림을 만들고 main에 합친다.
    커밋 메시지: `칼럼: <제목> (<쓴 사람>, 노션 원고함)`
