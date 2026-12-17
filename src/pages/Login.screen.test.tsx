@@ -17,6 +17,14 @@ vi.mock('../lib/supabase', () => ({
   },
 }))
 
+// 카카오 로그인은 Supabase 설정을 묻는다 — 네트워크 대신 켜짐/꺼짐만 흉내낸다
+const kakaoOn = vi.fn(() => Promise.resolve(false))
+const kakaoSignIn = vi.fn((_to: string) => Promise.resolve({ error: null as string | null }))
+vi.mock('../lib/kakaoLogin', () => ({
+  kakaoLoginEnabled: () => kakaoOn(),
+  loginWithKakao: (to: string) => kakaoSignIn(to),
+}))
+
 import Login from './Login'
 
 describe('로그인 화면 — 가입한 사람 수 표시', () => {
@@ -113,5 +121,37 @@ describe('이메일 로그인 — 비밀번호를 정했는데 안 될 때 (2026
     fireEvent.change(screen.getByLabelText('비밀번호'), { target: { value: 'abc12345' } })
     fireEvent.click(screen.getByRole('button', { name: '로그인' }))
     expect(await screen.findByText(/설정 › 계정에서 비밀번호를 먼저 정해야/)).toBeInTheDocument()
+  })
+})
+
+describe('카카오 로그인 (2026-12-18)', () => {
+  beforeEach(() => {
+    rpc.mockResolvedValue({ data: null, error: null })
+    kakaoSignIn.mockClear()
+  })
+
+  it('Supabase에서 카카오가 꺼져 있으면 버튼이 없다', async () => {
+    kakaoOn.mockResolvedValueOnce(false)
+    render(<Login />)
+    await waitFor(() => expect(kakaoOn).toHaveBeenCalled())
+    expect(screen.queryByRole('button', { name: /카카오로 계속하기/ })).not.toBeInTheDocument()
+    expect(screen.getByText(/\(구글 로그인 포함\)/)).toBeInTheDocument()
+  })
+
+  it('켜져 있으면 버튼이 보이고, 누르면 카카오 로그인으로 간다', async () => {
+    kakaoOn.mockResolvedValueOnce(true)
+    render(<Login />)
+    const btn = await screen.findByRole('button', { name: /카카오로 계속하기/ })
+    expect(screen.getByText(/\(카카오·구글 로그인 포함\)/)).toBeInTheDocument()
+    fireEvent.click(btn)
+    await waitFor(() => expect(kakaoSignIn).toHaveBeenCalledTimes(1))
+  })
+
+  it('카카오 로그인이 실패하면 오류를 보여 준다', async () => {
+    kakaoOn.mockResolvedValueOnce(true)
+    kakaoSignIn.mockResolvedValueOnce({ error: '카카오 연결 실패' })
+    render(<Login />)
+    fireEvent.click(await screen.findByRole('button', { name: /카카오로 계속하기/ }))
+    expect(await screen.findByText('카카오 연결 실패')).toBeInTheDocument()
   })
 })

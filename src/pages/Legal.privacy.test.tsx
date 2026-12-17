@@ -16,7 +16,7 @@ describe('개인정보처리방침 — 푸시 알림 (2026-11-04)', () => {
         </Routes>
       </MemoryRouter>,
     )
-    expect(screen.getByText('시행일 2026-11-04')).toBeInTheDocument()
+    expect(screen.getByText('시행일 2026-12-18')).toBeInTheDocument()
     const text = document.body.textContent ?? ''
     expect(text).toContain('푸시 토큰')
     expect(text).toContain('Firebase Cloud Messaging')
@@ -27,11 +27,25 @@ describe('개인정보처리방침 — 푸시 알림 (2026-11-04)', () => {
   })
 
   it('정적 사본(public/privacy.html)도 같이 고쳤다', () => {
-    expect(html).toContain('시행일 2026-11-04')
+    expect(html).toContain('시행일 2026-12-18')
     expect(html).toContain('푸시 토큰')
     expect(html).toContain('Firebase Cloud Messaging')
     expect(html).toContain('(광고)')
     expect(html).toContain('보낸 알림 기록')
     expect(html).toContain('회원 탈퇴 시까지')
+  })
+})
+
+describe('개인정보처리방침 — 카카오 로그인 (2026-12-18)', () => {
+  it('앱 안 방침과 정적 사본 모두 카카오 계정 식별정보를 적었다', () => {
+    render(
+      <MemoryRouter initialEntries={['/legal/privacy']}>
+        <Routes>
+          <Route path="/legal/:doc" element={<Legal />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(document.body.textContent).toContain('구글·카카오 계정 식별정보')
+    expect(html).toContain('구글·카카오 계정 식별정보')
   })
 })
