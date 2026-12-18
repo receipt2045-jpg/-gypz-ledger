@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import PostDetail from './PostDetail'
 import PostCard from '../components/PostCard'
@@ -39,9 +39,12 @@ describe('오늘의 경제 글 — 연 기기를 한 번씩 센다 (2026-12-01 �
       </MemoryRouter>,
     )
     await screen.findByRole('heading', { name: '오늘의 경제 뉴스' })
-    expect(rpc).toHaveBeenCalledWith(
-      'record_share_view',
-      expect.objectContaining({ p_slug: 'news-p1' }),
+    // 세기는 글이 그려진 뒤 effect에서 — 느린 빌드 서버에선 제목보다 한 박자 늦다 (2026-12-18 배포 실패)
+    await waitFor(() =>
+      expect(rpc).toHaveBeenCalledWith(
+        'record_share_view',
+        expect.objectContaining({ p_slug: 'news-p1' }),
+      ),
     )
   })
 })
