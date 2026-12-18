@@ -55,6 +55,7 @@ import {
 } from '../lib/format'
 import { GROUP_LABEL, findCategoryGroup, visibleCategories } from '../lib/constants'
 import { memberStyle } from '../lib/memberColors'
+import { useHoldToReorder } from '../lib/holdReorder'
 import type { AssetItem, BudgetItem, Categories, CategoryGroup, Confession } from '../types'
 
 interface StepDef {
@@ -1186,6 +1187,12 @@ function MoneyStep({
   const [addMember, setAddMember] = useState<1 | 2>(defaultMember)
   const [addShared, setAddShared] = useState(false)
   const [ordering, setOrdering] = useState(false)
+  // 꾹 눌러 끌어서 순서 바꾸기 (2026-12-18 결영) — 위아래 버튼과 같은 onMove·onOrderDone
+  const { dragging, bind } = useHoldToReorder({
+    ids: items.map((it) => it.id),
+    onMove,
+    onDone: onOrderDone,
+  })
 
   // '기타'가 없는 기존 데이터에도 항상 노출 (브리프 P1 2.1)
   const catOptions = categories[g].includes('기타') ? categories[g] : [...categories[g], '기타']
@@ -1415,7 +1422,15 @@ function MoneyStep({
           showErrors && !zeroOk(it, valueField) && (!it[valueField] || it[valueField] <= 0)
         const memoVisible = memoOpen === it.id || !!it.note
         return (
-          <div key={it.id} className="rounded-card bg-card px-4 py-3 shadow-card">
+          <div
+            key={it.id}
+            {...bind(it.id)}
+            className={`rounded-card bg-card px-4 py-3 transition-shadow ${
+              dragging === it.id
+                ? 'relative z-10 shadow-[0_8px_24px_rgba(0,0,0,0.16)] ring-2 ring-brand/30'
+                : 'shadow-card'
+            }`}
+          >
             <div className="flex items-center gap-2.5">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-semibold text-ink">

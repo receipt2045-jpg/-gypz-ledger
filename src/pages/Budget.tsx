@@ -11,6 +11,7 @@ import {
   loanLedgerAmounts,
 } from '../lib/loan'
 import { useLedgerStore } from '../lib/store'
+import { useHoldToReorder } from '../lib/holdReorder'
 import * as db from '../lib/db'
 import { activeYm, emptyItem, resolveLedger, resolveSnapshot } from '../lib/carryover'
 import {
@@ -64,6 +65,7 @@ export default function Budget() {
     memberNo,
     saveLedger,
     addCategory,
+    orderCategories,
     refreshCategories,
   } = useLedgerStore()
   // 아이 없는 집엔 아동수당·용돈 수입 항목을 숨긴다
@@ -187,6 +189,32 @@ export default function Budget() {
         return next === 'j' ? { ...it, shared: true } : { ...it, shared: undefined, member: next }
       }),
     )
+  }
+  /** 꾹 눌러 끌기 — 고른 칸 안에서 한 칸 위/아래로 (2026-12-18 결영). 저장할 때 이 순서 그대로 */
+  const reorderItem = (id: string, dir: -1 | 1) => {
+    if (!sel || sel.row === 'con') return
+    const { row, col } = sel
+    touch()
+    setItems((prev) => {
+      const visible = cellItems(prev, row, col)
+      const i = visible.findIndex((it) => it.id === id)
+      const j = i + dir
+      if (i < 0 || j < 0 || j >= visible.length) return prev
+      const a = prev.findIndex((it) => it.id === visible[i].id)
+      const b = prev.findIndex((it) => it.id === visible[j].id)
+      const next = [...prev]
+      ;[next[a], next[b]] = [next[b], next[a]]
+      return next
+    })
+  }
+  /** 다 옮기면 카테고리 순서에도 — 다음 달 새 항목·설정에서도 같은 순서 (정산 화면과 같은 규칙) */
+  const reorderDone = () => {
+    if (!sel || sel.row === 'con') return
+    const cell = cellItems(items, sel.row, sel.col)
+    for (const g of rowOf(sel.row).groups) {
+      const names = cell.filter((it) => it.group === g).map((it) => it.category)
+      if (names.length > 1) orderCategories(g, names)
+    }
   }
   const ownerOf = (c: Col): 1 | 2 => (c === 'j' ? (memberNo ?? 1) : c)
   const addItem = (group: CategoryGroup, category: string, col: Col) => {
@@ -492,6 +520,8 @@ export default function Budget() {
                         ownerDot={(it) => dot(colOf(it))}
                         onAmount={setPlanned}
                         onMove={moveItem}
+                        onReorder={reorderItem}
+                        onReorderDone={reorderDone}
                         onRemove={removeItem}
                         onAdd={(g, cat) => addItem(g, cat, sel.col)}
                       />
@@ -656,6 +686,8 @@ function CellPanel({
   ownerDot,
   onAmount,
   onMove,
+  onReorder,
+  onReorderDone,
   onRemove,
   onAdd,
 }: {
@@ -668,6 +700,8 @@ function CellPanel({
   ownerDot: (it: BudgetItem) => string
   onAmount: (id: string, v: number) => void
   onMove: (id: string) => void
+  onReorder: (id: string, dir: -1 | 1) => void
+  onReorderDone: () => void
   onRemove: (id: string) => void
   onAdd: (group: CategoryGroup, category: string) => void
 }) {
@@ -675,6 +709,11 @@ function CellPanel({
   const groups = rowOf(row).groups
   const [adding, setAdding] = useState(items.length === 0)
   const used = useMemo(() => new Set(items.map((it) => `${it.group}:${it.category}`)), [items])
+  const { dragging, bind } = useHoldToReorder({
+    ids: items.map((it) => it.id),
+    onMove: onReorder,
+    onDone: onReorderDone,
+  })
   const GROUP_NAME: Partial<Record<CategoryGroup, string>> = {
     saving: '저축',
     investment: '투자',
@@ -688,7 +727,16 @@ function CellPanel({
       {items.length > 0 && (
         <div className="mt-2 divide-y divide-bg">
           {items.map((it, i) => (
-            <div key={it.id} className="py-2">
+            <div
+              key={it.id}
+              {...bind(it.id)}
+              data-dragging={dragging === it.id || undefined}
+              className={`py-2 transition-shadow ${
+                dragging === it.id
+                  ? 'relative z-10 -mx-2 rounded-xl bg-white px-2 shadow-[0_6px_20px_rgba(0,0,0,0.14)] ring-2 ring-brand/30'
+                  : ''
+              }`}
+            >
               <div className="mb-1.5 flex items-center gap-1.5">
                 <span className="flex-1 truncate text-[13.5px] font-medium text-ink">
                   {it.category}
@@ -717,6 +765,11 @@ function CellPanel({
             </div>
           ))}
         </div>
+      )}
+      {items.length > 1 && (
+        <p className="mt-1 text-[11.5px] text-cap">
+          {dragging ? '위아래로 끌어서 놓으세요' : '항목 이름을 꾹 누르면 순서를 바꿀 수 있어요'}
+        </p>
       )}
       {items.length === 0 && (
         <p className="mt-1 text-[12.5px] text-cap">
