@@ -1,31 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import {
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Copy,
-  X,
-} from "lucide-react";
-import AmountInput from "../components/AmountInput";
-import PcShell from "../components/PcShell";
-import QuickBudget, { QUICK_LIVING } from "../components/QuickBudget";
+import { useEffect, useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, X } from 'lucide-react'
+import AmountInput from '../components/AmountInput'
+import PcShell from '../components/PcShell'
+import QuickBudget, { QUICK_LIVING } from '../components/QuickBudget'
 import {
   LOAN_CATEGORY,
   addLoanItems,
   loanAmountsRespectingDeletes,
   loanLedgerAmounts,
-} from "../lib/loan";
-import { useLedgerStore } from "../lib/store";
-import { useHoldToReorder } from "../lib/holdReorder";
-import * as db from "../lib/db";
-import {
-  activeYm,
-  emptyItem,
-  resolveLedger,
-  resolveSnapshot,
-} from "../lib/carryover";
+} from '../lib/loan'
+import { useLedgerStore } from '../lib/store'
+import { useHoldToReorder } from '../lib/holdReorder'
+import * as db from '../lib/db'
+import { activeYm, emptyItem, resolveLedger, resolveSnapshot } from '../lib/carryover'
 import {
   abbreviateKRW,
   currentYm,
@@ -33,8 +21,8 @@ import {
   formatMonthKorean,
   periodLabel,
   shiftYm,
-} from "../lib/format";
-import { memberStyle } from "../lib/memberColors";
+} from '../lib/format'
+import { memberStyle } from '../lib/memberColors'
 import {
   COLS,
   NO_CONTRIBUTIONS,
@@ -51,19 +39,14 @@ import {
   totalLeft,
   type Col,
   type RowKey,
-} from "../lib/budgetPlan";
-import {
-  GROUP_LABEL,
-  findCategoryGroup,
-  visibleCategories,
-} from "../lib/constants";
-import type { BudgetItem, CategoryGroup, Contributions } from "../types";
+} from '../lib/budgetPlan'
+import { GROUP_LABEL, findCategoryGroup, visibleCategories } from '../lib/constants'
+import type { BudgetItem, CategoryGroup, Contributions } from '../types'
 
-const short = (n: number) =>
-  n === 0 ? "0" : abbreviateKRW(n).replace(/원$/, "");
-const JOINT_DOT = "bg-violet-500";
+const short = (n: number) => (n === 0 ? '0' : abbreviateKRW(n).replace(/원$/, ''))
+const JOINT_DOT = 'bg-violet-500'
 
-type Sel = { row: RowKey | "con"; col: Col };
+type Sel = { row: RowKey | 'con'; col: Col }
 
 /**
  * 예산 세우기 (2026-10-07) — 남편 · 공동 · 아내 세 칸 표.
@@ -72,8 +55,8 @@ type Sel = { row: RowKey | "con"; col: Col };
  * 예전 단계별 화면(/checkup 예산 모드)은 맨 아래 링크로 남겨 둔다.
  */
 export default function Budget() {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const navigate = useNavigate()
+  const location = useLocation()
   const {
     ledgers,
     snapshots,
@@ -84,288 +67,252 @@ export default function Budget() {
     addCategory,
     orderCategories,
     refreshCategories,
-  } = useLedgerStore();
+  } = useLedgerStore()
   // 아이 없는 집엔 아동수당·용돈 수입 항목을 숨긴다
   const categories = useMemo(
     () => visibleCategories(allCategories, profile.childNames),
     [allCategories, profile.childNames],
-  );
+  )
   useEffect(() => {
-    void refreshCategories();
-  }, [refreshCategories]);
+    void refreshCategories()
+  }, [refreshCategories])
 
-  const navYm = (location.state as { ym?: string } | null)?.ym;
-  const [ym, setYm] = useState(() => navYm ?? activeYm(ledgers));
-  const latestYm = ledgers.length ? ledgers[ledgers.length - 1].ym : ym;
-  const maxYm = [shiftYm(latestYm, 1), shiftYm(currentYm(), 1)].sort().at(-1)!;
+  const navYm = (location.state as { ym?: string } | null)?.ym
+  const [ym, setYm] = useState(() => navYm ?? activeYm(ledgers))
+  const latestYm = ledgers.length ? ledgers[ledgers.length - 1].ym : ym
+  const maxYm = [shiftYm(latestYm, 1), shiftYm(currentYm(), 1)].sort().at(-1)!
 
   // '가계부에도 넣기'를 켠 대출은 '대출 상환' 고정비로 미리 채운다 (정산 화면과 같은 규칙)
   const load = (ofYm: string) => {
-    const ledger = resolveLedger(ledgers, ofYm);
+    const ledger = resolveLedger(ledgers, ofYm)
     const items = addLoanItems(
       ledger.items.map((it) => ({ ...it })),
       loanAmountsRespectingDeletes(
-        loanLedgerAmounts(
-          resolveSnapshot(snapshots, ofYm).items,
-          profile.member2Name,
-        ),
+        loanLedgerAmounts(resolveSnapshot(snapshots, ofYm).items, profile.member2Name),
         ledgers,
         ofYm,
       ),
       (m, amount) => ({
-        ...emptyItem("fixed", LOAN_CATEGORY, m),
+        ...emptyItem('fixed', LOAN_CATEGORY, m),
         planned: amount,
         actual: amount,
       }),
-    );
+    )
     // 잠깐 있던 '받아요'(2026-11-24, 되돌림)로 음수가 저장됐으면 0으로 읽는다
-    const c = ledger.contributions ?? NO_CONTRIBUTIONS;
-    return { items, con: { 1: Math.max(0, c[1]), 2: Math.max(0, c[2]) } };
-  };
-  const [baseline, setBaseline] = useState(() => load(ym));
-  const [items, setItems] = useState<BudgetItem[]>(baseline.items);
-  const [con, setCon] = useState<Contributions>(baseline.con);
-  const [sel, setSel] = useState<Sel | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [savedAt, setSavedAt] = useState<string | null>(null);
+    const c = ledger.contributions ?? NO_CONTRIBUTIONS
+    return { items, con: { 1: Math.max(0, c[1]), 2: Math.max(0, c[2]) } }
+  }
+  const [baseline, setBaseline] = useState(() => load(ym))
+  const [items, setItems] = useState<BudgetItem[]>(baseline.items)
+  const [con, setCon] = useState<Contributions>(baseline.con)
+  const [sel, setSel] = useState<Sel | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [savedAt, setSavedAt] = useState<string | null>(null)
   // 예산을 한 번도 안 세운 집 — 처음엔 두 가지만 묻는다 (2026-12-12, components/QuickBudget)
   const [quick, setQuick] = useState(
-    () =>
-      !ledgers.some((l) => l.items.length > 0) && baseline.items.length === 0,
-  );
+    () => !ledgers.some((l) => l.items.length > 0) && baseline.items.length === 0,
+  )
   const saveQuick = (next: BudgetItem[], nextCon: Contributions) => {
     if (
       next.some((it) => it.category === QUICK_LIVING) &&
       !allCategories.variable.includes(QUICK_LIVING)
     )
-      addCategory("variable", QUICK_LIVING);
+      addCategory('variable', QUICK_LIVING)
     saveLedger({
       ym,
       items: next,
       closed: false,
       settledMembers: [],
       contributions: nextCon,
-    });
-    setBaseline({ items: next, con: nextCon });
-    setItems(next);
-    setCon(nextCon);
-    setQuick(false);
-    setSavedAt(new Date().toISOString());
-    window.scrollTo(0, 0);
-  };
+    })
+    setBaseline({ items: next, con: nextCon })
+    setItems(next)
+    setCon(nextCon)
+    setQuick(false)
+    setSavedAt(new Date().toISOString())
+    window.scrollTo(0, 0)
+  }
 
   const needsLoanCategory = items.some(
-    (it) => it.category === LOAN_CATEGORY && it.group === "fixed",
-  );
+    (it) => it.category === LOAN_CATEGORY && it.group === 'fixed',
+  )
   useEffect(() => {
     if (needsLoanCategory && !categories.fixed.includes(LOAN_CATEGORY))
-      addCategory("fixed", LOAN_CATEGORY);
-  }, [needsLoanCategory, categories.fixed, addCategory]);
+      addCategory('fixed', LOAN_CATEGORY)
+  }, [needsLoanCategory, categories.fixed, addCategory])
 
-  const filledFromLast =
-    !ledgers.some((l) => l.ym === ym) && ledgers.some((l) => l.ym < ym);
+  const filledFromLast = !ledgers.some((l) => l.ym === ym) && ledgers.some((l) => l.ym < ym)
   const dirty =
     JSON.stringify(items) !== JSON.stringify(baseline.items) ||
     con[1] !== baseline.con[1] ||
-    con[2] !== baseline.con[2];
+    con[2] !== baseline.con[2]
 
   const changeYm = (delta: number) => {
-    const ny = shiftYm(ym, delta);
-    if (ny > maxYm) return;
-    if (dirty && !window.confirm("고친 내용을 저장하지 않고 다른 달로 갈까요?"))
-      return;
-    const next = load(ny);
-    setYm(ny);
-    setBaseline(next);
-    setItems(next.items);
-    setCon(next.con);
-    setSel(null);
-    setSavedAt(null);
-  };
+    const ny = shiftYm(ym, delta)
+    if (ny > maxYm) return
+    if (dirty && !window.confirm('고친 내용을 저장하지 않고 다른 달로 갈까요?')) return
+    const next = load(ny)
+    setYm(ny)
+    setBaseline(next)
+    setItems(next.items)
+    setCon(next.con)
+    setSel(null)
+    setSavedAt(null)
+  }
 
   const name = (c: Col) =>
-    c === "j" ? "공동" : c === 1 ? profile.member1Name : profile.member2Name;
-  const dot = (c: Col) => (c === "j" ? JOINT_DOT : memberStyle(c, profile).dot);
+    c === 'j' ? '공동' : c === 1 ? profile.member1Name : profile.member2Name
+  const dot = (c: Col) => (c === 'j' ? JOINT_DOT : memberStyle(c, profile).dot)
 
-  const left = totalLeft(items, con);
-  const income = totalIncome(items);
-  const decided = income - left;
+  const left = totalLeft(items, con)
+  const income = totalIncome(items)
+  const decided = income - left
 
   // ── 고치기 ──
-  const touch = () => setSavedAt(null);
+  const touch = () => setSavedAt(null)
   const setPlanned = (id: string, v: number) => {
-    touch();
-    setItems((prev) =>
-      prev.map((it) => (it.id === id ? { ...it, planned: v } : it)),
-    );
-  };
+    touch()
+    setItems((prev) => prev.map((it) => (it.id === id ? { ...it, planned: v } : it)))
+  }
   const removeItem = (id: string) => {
-    touch();
-    setItems((prev) => prev.filter((it) => it.id !== id));
-  };
+    touch()
+    setItems((prev) => prev.filter((it) => it.id !== id))
+  }
   /** 누구 돈인지 바꾸기 — 남편 → 공동 → 아내 (들어오는 돈도 공동이 있다 — 아동수당 등, 2026-10-27) */
   const moveItem = (id: string) => {
-    touch();
+    touch()
     setItems((prev) =>
       prev.map((it) => {
-        if (it.id !== id) return it;
-        const order: Col[] = [1, "j", 2];
-        const next = order[(order.indexOf(colOf(it)) + 1) % order.length];
-        return next === "j"
-          ? { ...it, shared: true }
-          : { ...it, shared: undefined, member: next };
+        if (it.id !== id) return it
+        const order: Col[] = [1, 'j', 2]
+        const next = order[(order.indexOf(colOf(it)) + 1) % order.length]
+        return next === 'j' ? { ...it, shared: true } : { ...it, shared: undefined, member: next }
       }),
-    );
-  };
+    )
+  }
   /** 꾹 눌러 끌기 — 고른 칸 안에서 한 칸 위/아래로 (2026-12-18 결영). 저장할 때 이 순서 그대로 */
   const reorderItem = (id: string, dir: -1 | 1) => {
-    if (!sel || sel.row === "con") return;
-    const { row, col } = sel;
-    touch();
+    if (!sel || sel.row === 'con') return
+    const { row, col } = sel
+    touch()
     setItems((prev) => {
-      const visible = cellItems(prev, row, col);
-      const i = visible.findIndex((it) => it.id === id);
-      const j = i + dir;
-      if (i < 0 || j < 0 || j >= visible.length) return prev;
-      const a = prev.findIndex((it) => it.id === visible[i].id);
-      const b = prev.findIndex((it) => it.id === visible[j].id);
-      const next = [...prev];
-      [next[a], next[b]] = [next[b], next[a]];
-      return next;
-    });
-  };
+      const visible = cellItems(prev, row, col)
+      const i = visible.findIndex((it) => it.id === id)
+      const j = i + dir
+      if (i < 0 || j < 0 || j >= visible.length) return prev
+      const a = prev.findIndex((it) => it.id === visible[i].id)
+      const b = prev.findIndex((it) => it.id === visible[j].id)
+      const next = [...prev]
+      ;[next[a], next[b]] = [next[b], next[a]]
+      return next
+    })
+  }
   /** 다 옮기면 카테고리 순서에도 — 다음 달 새 항목·설정에서도 같은 순서 (정산 화면과 같은 규칙) */
   const reorderDone = () => {
-    if (!sel || sel.row === "con") return;
-    const cell = cellItems(items, sel.row, sel.col);
+    if (!sel || sel.row === 'con') return
+    const cell = cellItems(items, sel.row, sel.col)
     for (const g of rowOf(sel.row).groups) {
-      const names = cell
-        .filter((it) => it.group === g)
-        .map((it) => it.category);
-      if (names.length > 1) orderCategories(g, names);
+      const names = cell.filter((it) => it.group === g).map((it) => it.category)
+      if (names.length > 1) orderCategories(g, names)
     }
-  };
+  }
   /** 칸 안 항목의 카테고리 바꾸기 — 금액·누구 돈인지는 그대로 (2026-12-18 결영) */
   const recategorize = (id: string, group: CategoryGroup, category: string) => {
-    touch();
-    setItems((prev) =>
-      prev.map((it) => (it.id === id ? { ...it, group, category } : it)),
-    );
-  };
+    touch()
+    setItems((prev) => prev.map((it) => (it.id === id ? { ...it, group, category } : it)))
+  }
   /** 목록에 없는 이름 — 카테고리를 새로 만들고 바꾼다. 다른 그룹에 같은 이름이 있으면 안내 문구를 돌려준다 */
-  const recategorizeNew = (
-    id: string,
-    group: CategoryGroup,
-    raw: string,
-  ): string | null => {
-    const name = raw.trim();
-    if (!name) return null;
-    const other = findCategoryGroup(allCategories, name, group);
-    if (other) return `'${name}'은(는) 이미 ${GROUP_LABEL[other]}에 있어요`;
-    if (!allCategories[group].includes(name)) addCategory(group, name);
-    recategorize(id, group, name);
-    return null;
-  };
+  const recategorizeNew = (id: string, group: CategoryGroup, raw: string): string | null => {
+    const name = raw.trim()
+    if (!name) return null
+    const other = findCategoryGroup(allCategories, name, group)
+    if (other) return `'${name}'은(는) 이미 ${GROUP_LABEL[other]}에 있어요`
+    if (!allCategories[group].includes(name)) addCategory(group, name)
+    recategorize(id, group, name)
+    return null
+  }
   /**
    * 공동통장 생활비를 항목 없이 총액으로 (2026-12-18 결영 "공동 칸에서 바로 예산 세울 수 있게").
    * 첫 예산 화면(QuickBudget)과 같은 '생활비' 공동 항목 하나에 넣는다.
    */
   const setJointLiving = (v: number) => {
-    touch();
+    touch()
     const found = items.find(
-      (it) =>
-        it.shared && it.group === "variable" && it.category === QUICK_LIVING,
-    );
+      (it) => it.shared && it.group === 'variable' && it.category === QUICK_LIVING,
+    )
     if (found) {
-      setItems((prev) =>
-        prev.map((it) => (it.id === found.id ? { ...it, planned: v } : it)),
-      );
-      return;
+      setItems((prev) => prev.map((it) => (it.id === found.id ? { ...it, planned: v } : it)))
+      return
     }
-    if (v <= 0) return;
-    if (!allCategories.variable.includes(QUICK_LIVING))
-      addCategory("variable", QUICK_LIVING);
-    const base = emptyItem("variable", QUICK_LIVING, memberNo ?? 1);
-    setItems((prev) => [...prev, { ...base, shared: true, planned: v }]);
-  };
-  const ownerOf = (c: Col): 1 | 2 => (c === "j" ? (memberNo ?? 1) : c);
+    if (v <= 0) return
+    if (!allCategories.variable.includes(QUICK_LIVING)) addCategory('variable', QUICK_LIVING)
+    const base = emptyItem('variable', QUICK_LIVING, memberNo ?? 1)
+    setItems((prev) => [...prev, { ...base, shared: true, planned: v }])
+  }
+  const ownerOf = (c: Col): 1 | 2 => (c === 'j' ? (memberNo ?? 1) : c)
   const addItem = (group: CategoryGroup, category: string, col: Col) => {
-    touch();
+    touch()
     const exists = items.find(
-      (it) =>
-        it.group === group && it.category === category && colOf(it) === col,
-    );
-    if (exists) return;
-    const base = emptyItem(group, category, ownerOf(col));
-    setItems((prev) => [
-      ...prev,
-      col === "j" ? { ...base, shared: true } : base,
-    ]);
-  };
+      (it) => it.group === group && it.category === category && colOf(it) === col,
+    )
+    if (exists) return
+    const base = emptyItem(group, category, ownerOf(col))
+    setItems((prev) => [...prev, col === 'j' ? { ...base, shared: true } : base])
+  }
   /** 남는 돈을 그 칸 저축으로 — 저축 항목이 있으면 첫 번째에 더하고, 없으면 만든다 */
   const sweep = (col: Col) => {
-    const amount = leftOf(items, con, col);
-    if (amount <= 0) return;
-    touch();
-    const target = cellItems(items, "save", col).find(
-      (it) => it.group === "saving",
-    );
+    const amount = leftOf(items, con, col)
+    if (amount <= 0) return
+    touch()
+    const target = cellItems(items, 'save', col).find((it) => it.group === 'saving')
     if (target) {
       setItems((prev) =>
-        prev.map((it) =>
-          it.id === target.id ? { ...it, planned: it.planned + amount } : it,
-        ),
-      );
+        prev.map((it) => (it.id === target.id ? { ...it, planned: it.planned + amount } : it)),
+      )
     } else {
-      const cat = categories.saving.includes("적금")
-        ? "적금"
-        : (categories.saving[0] ?? "적금");
+      const cat = categories.saving.includes('적금') ? '적금' : (categories.saving[0] ?? '적금')
       const base = {
-        ...emptyItem("saving", cat, ownerOf(col)),
+        ...emptyItem('saving', cat, ownerOf(col)),
         planned: amount,
-      };
-      setItems((prev) => [
-        ...prev,
-        col === "j" ? { ...base, shared: true } : base,
-      ]);
+      }
+      setItems((prev) => [...prev, col === 'j' ? { ...base, shared: true } : base])
     }
-    setSel({ row: "save", col });
-  };
+    setSel({ row: 'save', col })
+  }
   const setConOf = (m: 1 | 2, v: number) => {
-    touch();
-    setCon((c) => ({ ...c, [m]: v }));
-  };
+    touch()
+    setCon((c) => ({ ...c, [m]: v }))
+  }
 
   const save = async () => {
-    if (saving) return;
-    setSaving(true);
-    const local = resolveLedger(ledgers, ym);
-    const hid = useLedgerStore.getState().householdId;
-    let server = local;
+    if (saving) return
+    setSaving(true)
+    const local = resolveLedger(ledgers, ym)
+    const hid = useLedgerStore.getState().householdId
+    let server = local
     if (hid) {
       try {
-        server = (await db.fetchLedger(hid, ym)) ?? local;
+        server = (await db.fetchLedger(hid, ym)) ?? local
       } catch {
-        server = local;
+        server = local
       }
     }
-    const merged = mergeBudget(server.items, baseline.items, items);
-    const useCon =
-      con[1] > 0 || con[2] > 0 || server.contributions !== undefined;
+    const merged = mergeBudget(server.items, baseline.items, items)
+    const useCon = con[1] > 0 || con[2] > 0 || server.contributions !== undefined
     saveLedger({
       ym,
       items: merged,
       closed: server.closed,
       settledMembers: server.settledMembers ?? [],
       ...(useCon ? { contributions: con } : {}),
-    });
-    setBaseline({ items: merged, con });
-    setItems(merged);
-    setSaving(false);
-    setSavedAt(new Date().toISOString());
-  };
+    })
+    setBaseline({ items: merged, con })
+    setItems(merged)
+    setSaving(false)
+    setSavedAt(new Date().toISOString())
+  }
 
-  const period = periodLabel(ym);
+  const period = periodLabel(ym)
 
   return (
     <PcShell active="/monthly">
@@ -381,9 +328,7 @@ export default function Budget() {
               <ChevronLeft size={24} />
             </button>
             <div className="flex-1">
-              <h1 className="text-[19px] font-extrabold text-ink">
-                {formatMonthKorean(ym)} 예산
-              </h1>
+              <h1 className="text-[19px] font-extrabold text-ink">{formatMonthKorean(ym)} 예산</h1>
               {period && <p className="text-[12px] text-cap">{period}</p>}
             </div>
             <div className="flex items-center">
@@ -419,8 +364,7 @@ export default function Budget() {
                 {savedAt && !dirty && income > 0 && sel === null && (
                   <p className="flex items-center gap-1.5 rounded-btn bg-emerald-50 px-3 py-2 text-[12.5px] font-medium text-emerald-700">
                     <Check size={14} className="shrink-0" />
-                    예산을 저장했어요. 저축·고정비는 칸을 눌러 더 나눌 수
-                    있어요.
+                    예산을 저장했어요. 저축·고정비는 칸을 눌러 더 나눌 수 있어요.
                   </p>
                 )}
                 {filledFromLast && (
@@ -436,15 +380,11 @@ export default function Budget() {
                     <p className="text-[13px] text-sub">아직 정하지 않은 돈</p>
                     <p
                       className={`tnum text-[28px] font-extrabold tracking-tight ${
-                        left < 0
-                          ? "text-danger"
-                          : left === 0
-                            ? "text-emerald-600"
-                            : "text-brand"
+                        left < 0 ? 'text-danger' : left === 0 ? 'text-emerald-600' : 'text-brand'
                       }`}
                     >
                       {left === 0 && income > 0
-                        ? "0원 · 다 정했어요"
+                        ? '0원 · 다 정했어요'
                         : left < 0
                           ? `${short(-left)}원 초과`
                           : `${short(left)}원`}
@@ -460,7 +400,7 @@ export default function Budget() {
                     <p className="mt-1.5 text-[12px] text-cap">
                       {income > 0
                         ? `우리집 들어오는 돈 ${short(income)} 중 ${short(Math.max(0, decided))} 정했어요 · 0원이 되면 계획이 끝나요`
-                        : "들어오는 돈(월급) 칸부터 눌러서 채워 주세요"}
+                        : '들어오는 돈(월급) 칸부터 눌러서 채워 주세요'}
                     </p>
                   </div>
                 </div>
@@ -499,11 +439,11 @@ export default function Budget() {
                           {COLS.map((c) => (
                             <Cell
                               key={String(c)}
-                              value={cellSum(items, "income", c)}
-                              selected={sel?.row === "income" && sel.col === c}
-                              onClick={() => setSel({ row: "income", col: c })}
+                              value={cellSum(items, 'income', c)}
+                              selected={sel?.row === 'income' && sel.col === c}
+                              onClick={() => setSel({ row: 'income', col: c })}
                               label={`${name(c)} 들어오는 돈`}
-                              tone={c === "j" ? "joint" : undefined}
+                              tone={c === 'j' ? 'joint' : undefined}
                             />
                           ))}
                         </Row>
@@ -511,16 +451,16 @@ export default function Budget() {
                           {COLS.map((c) => (
                             <Cell
                               key={String(c)}
-                              value={c === "j" ? con[1] + con[2] : con[c]}
-                              sign={c === "j" ? "+" : "−"}
-                              tone={c === "j" ? "joint" : "muted"}
-                              selected={sel?.row === "con"}
-                              onClick={() => setSel({ row: "con", col: c })}
+                              value={c === 'j' ? con[1] + con[2] : con[c]}
+                              sign={c === 'j' ? '+' : '−'}
+                              tone={c === 'j' ? 'joint' : 'muted'}
+                              selected={sel?.row === 'con'}
+                              onClick={() => setSel({ row: 'con', col: c })}
                               label={`${name(c)} 공동통장`}
                             />
                           ))}
                         </Row>
-                        {ROWS.filter((r) => r.key !== "income").map((r) => (
+                        {ROWS.filter((r) => r.key !== 'income').map((r) => (
                           <Row key={r.key} label={`− ${r.label}`}>
                             {COLS.map((c) => (
                               <Cell
@@ -538,16 +478,16 @@ export default function Budget() {
                             = 남는 돈
                           </td>
                           {COLS.map((c) => {
-                            const v = leftOf(items, con, c);
+                            const v = leftOf(items, con, c)
                             return (
                               <td
                                 key={String(c)}
                                 className={`tnum border-t-[1.5px] border-ink px-1.5 py-2 text-right font-bold ${
                                   v < 0
-                                    ? "text-danger"
+                                    ? 'text-danger'
                                     : v === 0
-                                      ? "text-emerald-600"
-                                      : "text-brand"
+                                      ? 'text-emerald-600'
+                                      : 'text-brand'
                                 }`}
                               >
                                 {v === 0 ? (
@@ -566,15 +506,15 @@ export default function Budget() {
                                   </button>
                                 )}
                               </td>
-                            );
+                            )
                           })}
                         </tr>
                       </tbody>
                     </table>
                     <p className="mt-1 px-1 text-[11.5px] text-cap">
                       누른 칸의 항목은 <span className="lg:hidden">아래</span>
-                      <span className="hidden lg:inline">오른쪽</span>에 나와요
-                      · 남는 돈은 자동 계산
+                      <span className="hidden lg:inline">오른쪽</span>에 나와요 · 남는 돈은 자동
+                      계산
                     </p>
                   </div>
 
@@ -582,18 +522,14 @@ export default function Budget() {
                   <div className="rounded-card border-[1.5px] border-brand/30 bg-card p-4 shadow-card">
                     {!sel ? (
                       <div className="text-[13px] leading-relaxed text-sub">
-                        <p className="text-[14.5px] font-bold text-ink">
-                          칸을 눌러 보세요
-                        </p>
+                        <p className="text-[14.5px] font-bold text-ink">칸을 눌러 보세요</p>
+                        <p className="mt-1">숫자 칸을 누르면 그 칸에 든 항목이 여기에 나와요.</p>
                         <p className="mt-1">
-                          숫자 칸을 누르면 그 칸에 든 항목이 여기에 나와요.
-                        </p>
-                        <p className="mt-1">
-                          같이 쓰는 돈은 항목 이름표를 눌러
-                          &lsquo;공동&rsquo;으로 옮기면 공동통장에서 나가요.
+                          같이 쓰는 돈은 항목 이름표를 눌러 &lsquo;공동&rsquo;으로 옮기면
+                          공동통장에서 나가요.
                         </p>
                       </div>
-                    ) : sel.row === "con" ? (
+                    ) : sel.row === 'con' ? (
                       <ConPanel
                         con={con}
                         need={sharedNeed(items)}
@@ -601,8 +537,8 @@ export default function Budget() {
                         dots={[dot(1), dot(2)]}
                         onChange={setConOf}
                         onSplit={(mode) => {
-                          touch();
-                          setCon(splitContributions(items, mode));
+                          touch()
+                          setCon(splitContributions(items, mode))
                         }}
                       />
                     ) : (
@@ -624,9 +560,7 @@ export default function Budget() {
                         onRecategorize={recategorize}
                         onRecategorizeNew={recategorizeNew}
                         onLump={
-                          sel.row === "variable" && sel.col === "j"
-                            ? setJointLiving
-                            : undefined
+                          sel.row === 'variable' && sel.col === 'j' ? setJointLiving : undefined
                         }
                       />
                     )}
@@ -634,9 +568,7 @@ export default function Budget() {
                 </div>
 
                 <button
-                  onClick={() =>
-                    navigate("/checkup", { state: { ym, mode: "budget" } })
-                  }
+                  onClick={() => navigate('/checkup', { state: { ym, mode: 'budget' } })}
                   className="block w-full py-2 text-center text-[12.5px] text-cap underline-offset-2 active:underline"
                 >
                   예전처럼 단계별로 입력하기
@@ -648,16 +580,10 @@ export default function Budget() {
                   onClick={save}
                   disabled={saving || (!dirty && !filledFromLast)}
                   className={`h-[52px] w-full rounded-btn text-[16px] font-bold transition-colors disabled:opacity-50 ${
-                    left === 0 && income > 0
-                      ? "bg-brand text-white"
-                      : "bg-brand/10 text-brand"
+                    left === 0 && income > 0 ? 'bg-brand text-white' : 'bg-brand/10 text-brand'
                   }`}
                 >
-                  {savedAt && !dirty
-                    ? "저장했어요"
-                    : saving
-                      ? "저장 중…"
-                      : "예산으로 저장"}
+                  {savedAt && !dirty ? '저장했어요' : saving ? '저장 중…' : '예산으로 저장'}
                 </button>
               </div>
             </>
@@ -665,7 +591,7 @@ export default function Budget() {
         </div>
       </div>
     </PcShell>
-  );
+  )
 }
 
 function Row({
@@ -673,20 +599,20 @@ function Row({
   muted,
   children,
 }: {
-  label: string;
-  muted?: boolean;
-  children: React.ReactNode;
+  label: string
+  muted?: boolean
+  children: React.ReactNode
 }) {
   return (
     <tr>
       <td
-        className={`border-t border-bg py-1 pl-1 text-[13px] ${muted ? "text-sub" : "font-medium text-ink"}`}
+        className={`border-t border-bg py-1 pl-1 text-[13px] ${muted ? 'text-sub' : 'font-medium text-ink'}`}
       >
         {label}
       </td>
       {children}
     </tr>
-  );
+  )
 }
 
 function Cell({
@@ -697,21 +623,21 @@ function Cell({
   sign,
   tone,
 }: {
-  value: number;
-  selected: boolean;
-  onClick: () => void;
-  label: string;
-  sign?: "+" | "−";
-  tone?: "muted" | "joint";
+  value: number
+  selected: boolean
+  onClick: () => void
+  label: string
+  sign?: '+' | '−'
+  tone?: 'muted' | 'joint'
 }) {
   const color =
     value === 0
-      ? "text-cap/60"
-      : tone === "joint"
-        ? "text-violet-600 font-bold"
-        : tone === "muted"
-          ? "text-sub"
-          : "text-ink font-semibold";
+      ? 'text-cap/60'
+      : tone === 'joint'
+        ? 'text-violet-600 font-bold'
+        : tone === 'muted'
+          ? 'text-sub'
+          : 'text-ink font-semibold'
   return (
     <td className="border-t border-bg px-0.5 py-1">
       <button
@@ -719,17 +645,17 @@ function Cell({
         aria-label={`${label} ${formatComma(value)}원`}
         className={`tnum flex w-full items-center justify-end gap-1 rounded-lg border px-1.5 py-2 text-right ${color} ${
           selected
-            ? "border-brand bg-brand/10 ring-2 ring-brand/15"
-            : "border-line bg-white hover:border-brand/50 active:bg-bg"
+            ? 'border-brand bg-brand/10 ring-2 ring-brand/15'
+            : 'border-line bg-white hover:border-brand/50 active:bg-bg'
         }`}
       >
         <span className="truncate">
-          {value > 0 && sign ? sign : ""}
+          {value > 0 && sign ? sign : ''}
           {short(value)}
         </span>
       </button>
     </td>
-  );
+  )
 }
 
 function ConPanel({
@@ -740,49 +666,39 @@ function ConPanel({
   onChange,
   onSplit,
 }: {
-  con: Contributions;
-  need: number;
-  names: [string, string];
-  dots: [string, string];
-  onChange: (m: 1 | 2, v: number) => void;
-  onSplit: (mode: "half" | "income") => void;
+  con: Contributions
+  need: number
+  names: [string, string]
+  dots: [string, string]
+  onChange: (m: 1 | 2, v: number) => void
+  onSplit: (mode: 'half' | 'income') => void
 }) {
   return (
     <div>
       <p className="text-[15px] font-bold text-ink">공동통장으로 보내는 돈</p>
       <p className="mt-0.5 text-[12.5px] text-sub">
-        공동통장에서 나갈 돈 {short(need)}원 · 지금 {short(con[1] + con[2])}원
-        모여요
+        공동통장에서 나갈 돈 {short(need)}원 · 지금 {short(con[1] + con[2])}원 모여요
       </p>
       <div className="mt-3 space-y-2">
         {([1, 2] as const).map((m) => (
-          <label
-            key={m}
-            className="flex items-center gap-2 text-[13.5px] text-sub"
-          >
+          <label key={m} className="flex items-center gap-2 text-[13.5px] text-sub">
             <span className="w-16 shrink-0">
-              <span
-                className={`mr-1 inline-block h-2 w-2 rounded-full ${dots[m - 1]}`}
-              />
+              <span className={`mr-1 inline-block h-2 w-2 rounded-full ${dots[m - 1]}`} />
               {names[m - 1]}
             </span>
-            <AmountInput
-              value={con[m]}
-              onChange={(v) => onChange(m, v)}
-              className="flex-1"
-            />
+            <AmountInput value={con[m]} onChange={(v) => onChange(m, v)} className="flex-1" />
           </label>
         ))}
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5">
         <button
-          onClick={() => onSplit("half")}
+          onClick={() => onSplit('half')}
           className="rounded-full border border-line bg-white px-3 py-1.5 text-[12.5px] font-bold text-sub active:bg-bg"
         >
           나갈 돈 반반
         </button>
         <button
-          onClick={() => onSplit("income")}
+          onClick={() => onSplit('income')}
           className="rounded-full border border-line bg-white px-3 py-1.5 text-[12.5px] font-bold text-sub active:bg-bg"
         >
           월급 비율로
@@ -790,13 +706,12 @@ function ConPanel({
       </div>
       {need === 0 && (
         <p className="mt-3 text-[12px] leading-relaxed text-cap">
-          아직 공동통장에서 나갈 돈이 없어요. 생활비 줄의 공동 칸을 눌러 쓸 돈을
-          넣거나, 고정비 칸에서 항목 옆 이름표를 눌러 &lsquo;공동&rsquo;으로
-          옮기면 공동통장에서 나가요.
+          아직 공동통장에서 나갈 돈이 없어요. 생활비 줄의 공동 칸을 눌러 쓸 돈을 넣거나, 고정비
+          칸에서 항목 옆 이름표를 눌러 &lsquo;공동&rsquo;으로 옮기면 공동통장에서 나가요.
         </p>
       )}
     </div>
-  );
+  )
 }
 
 function CellPanel({
@@ -817,70 +732,57 @@ function CellPanel({
   onRecategorize,
   onRecategorizeNew,
 }: {
-  row: RowKey;
-  col: Col;
-  title: string;
-  items: BudgetItem[];
-  categories: Record<CategoryGroup, string[]>;
-  ownerName: (it: BudgetItem) => string;
-  ownerDot: (it: BudgetItem) => string;
-  onAmount: (id: string, v: number) => void;
-  onMove: (id: string) => void;
-  onReorder: (id: string, dir: -1 | 1) => void;
-  onReorderDone: () => void;
-  onRemove: (id: string) => void;
-  onAdd: (group: CategoryGroup, category: string) => void;
+  row: RowKey
+  col: Col
+  title: string
+  items: BudgetItem[]
+  categories: Record<CategoryGroup, string[]>
+  ownerName: (it: BudgetItem) => string
+  ownerDot: (it: BudgetItem) => string
+  onAmount: (id: string, v: number) => void
+  onMove: (id: string) => void
+  onReorder: (id: string, dir: -1 | 1) => void
+  onReorderDone: () => void
+  onRemove: (id: string) => void
+  onAdd: (group: CategoryGroup, category: string) => void
   /** 있으면 항목을 고르지 않고 총액부터 바로 넣는다 — 공동 생활비 칸 */
-  onLump?: (v: number) => void;
-  onRecategorize: (id: string, group: CategoryGroup, category: string) => void;
-  onRecategorizeNew: (
-    id: string,
-    group: CategoryGroup,
-    name: string,
-  ) => string | null;
+  onLump?: (v: number) => void
+  onRecategorize: (id: string, group: CategoryGroup, category: string) => void
+  onRecategorizeNew: (id: string, group: CategoryGroup, name: string) => string | null
 }) {
-  const sum = items.reduce((a, it) => a + it.planned, 0);
-  const groups = rowOf(row).groups;
+  const sum = items.reduce((a, it) => a + it.planned, 0)
+  const groups = rowOf(row).groups
   // 총액 한 칸으로 보여 주는 동안(비었거나 '생활비' 하나뿐) — 같은 자리라 치는 도중 칸이 바뀌지 않는다
   const lumpView =
-    !!onLump &&
-    (items.length === 0 ||
-      (items.length === 1 && items[0].category === QUICK_LIVING));
-  const [adding, setAdding] = useState(items.length === 0 && !onLump);
-  const used = useMemo(
-    () => new Set(items.map((it) => `${it.group}:${it.category}`)),
-    [items],
-  );
-  const [renaming, setRenaming] = useState<string | null>(null);
-  const [newName, setNewName] = useState("");
-  const [nameError, setNameError] = useState<string | null>(null);
+    !!onLump && (items.length === 0 || (items.length === 1 && items[0].category === QUICK_LIVING))
+  const [adding, setAdding] = useState(items.length === 0 && !onLump)
+  const used = useMemo(() => new Set(items.map((it) => `${it.group}:${it.category}`)), [items])
+  const [renaming, setRenaming] = useState<string | null>(null)
+  const [newName, setNewName] = useState('')
+  const [nameError, setNameError] = useState<string | null>(null)
   const openRename = (id: string) => {
-    setRenaming(renaming === id ? null : id);
-    setNewName("");
-    setNameError(null);
-  };
+    setRenaming(renaming === id ? null : id)
+    setNewName('')
+    setNameError(null)
+  }
   const { dragging, bind } = useHoldToReorder({
     ids: items.map((it) => it.id),
     onMove: onReorder,
     onDone: onReorderDone,
-  });
+  })
   const GROUP_NAME: Partial<Record<CategoryGroup, string>> = {
-    saving: "저축",
-    investment: "투자",
-  };
+    saving: '저축',
+    investment: '투자',
+  }
   return (
     <div>
       <div className="flex items-baseline justify-between">
         <p className="text-[15px] font-bold text-ink">{title}</p>
-        <p className="tnum text-[15px] font-bold text-ink">
-          {formatComma(sum)}원
-        </p>
+        <p className="tnum text-[15px] font-bold text-ink">{formatComma(sum)}원</p>
       </div>
       {lumpView && onLump && (
         <div className="mt-2">
-          <p className="mb-1.5 text-[13px] text-sub">
-            한 달에 공동통장에서 쓸 생활비
-          </p>
+          <p className="mb-1.5 text-[13px] text-sub">한 달에 공동통장에서 쓸 생활비</p>
           <AmountInput
             value={items[0]?.planned ?? 0}
             onChange={onLump}
@@ -888,8 +790,7 @@ function CellPanel({
             ariaLabel="공동통장 생활비"
           />
           <p className="mt-1.5 text-[11.5px] text-cap">
-            총액만 정해도 돼요. 식비·외식처럼 나누고 싶으면 아래에서 항목을
-            더하세요.
+            총액만 정해도 돼요. 식비·외식처럼 나누고 싶으면 아래에서 항목을 더하세요.
           </p>
         </div>
       )}
@@ -902,8 +803,8 @@ function CellPanel({
               data-dragging={dragging === it.id || undefined}
               className={`py-2 transition-shadow ${
                 dragging === it.id
-                  ? "relative z-10 -mx-2 rounded-xl bg-white px-2 shadow-[0_6px_20px_rgba(0,0,0,0.14)] ring-2 ring-brand/30"
-                  : ""
+                  ? 'relative z-10 -mx-2 rounded-xl bg-white px-2 shadow-[0_6px_20px_rgba(0,0,0,0.14)] ring-2 ring-brand/30'
+                  : ''
               }`}
             >
               <div className="mb-1.5 flex items-center gap-1.5">
@@ -913,7 +814,7 @@ function CellPanel({
                   tabIndex={0}
                   onClick={() => openRename(it.id)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") openRename(it.id);
+                    if (e.key === 'Enter') openRename(it.id)
                   }}
                   aria-label={`${it.category} 카테고리 바꾸기`}
                   className="flex min-w-0 flex-1 cursor-pointer items-center gap-1 text-[13.5px] font-medium text-ink"
@@ -921,7 +822,7 @@ function CellPanel({
                   <span className="truncate">{it.category}</span>
                   <ChevronDown
                     size={13}
-                    className={`shrink-0 text-cap transition-transform ${renaming === it.id ? "rotate-180" : ""}`}
+                    className={`shrink-0 text-cap transition-transform ${renaming === it.id ? 'rotate-180' : ''}`}
                   />
                 </span>
                 <button
@@ -929,9 +830,7 @@ function CellPanel({
                   className="flex items-center gap-1 rounded-full bg-bg px-2 py-0.5 text-[11.5px] font-bold text-sub active:bg-line"
                   aria-label={`${it.category} 누구 돈인지 바꾸기`}
                 >
-                  <span
-                    className={`inline-block h-1.5 w-1.5 rounded-full ${ownerDot(it)}`}
-                  />
+                  <span className={`inline-block h-1.5 w-1.5 rounded-full ${ownerDot(it)}`} />
                   {ownerName(it)} ⇄
                 </button>
                 <button
@@ -944,30 +843,24 @@ function CellPanel({
               </div>
               {renaming === it.id && (
                 <div className="mb-2 rounded-xl bg-bg p-2">
-                  <p className="mb-1.5 text-[11.5px] font-bold text-cap">
-                    어떤 항목으로 바꿀까요?
-                  </p>
+                  <p className="mb-1.5 text-[11.5px] font-bold text-cap">어떤 항목으로 바꿀까요?</p>
                   {groups.map((g) => (
-                    <div
-                      key={g}
-                      className="flex flex-wrap gap-1.5 [&+&]:mt-1.5"
-                    >
+                    <div key={g} className="flex flex-wrap gap-1.5 [&+&]:mt-1.5">
                       {categories[g]
                         .filter(
                           (cat) =>
-                            !(g === it.group && cat === it.category) &&
-                            !used.has(`${g}:${cat}`),
+                            !(g === it.group && cat === it.category) && !used.has(`${g}:${cat}`),
                         )
                         .map((cat) => (
                           <button
                             key={cat}
                             onClick={() => {
-                              onRecategorize(it.id, g, cat);
-                              setRenaming(null);
+                              onRecategorize(it.id, g, cat)
+                              setRenaming(null)
                             }}
                             className="rounded-full border border-line bg-white px-3 py-1.5 text-[12.5px] font-semibold text-sub active:bg-bg"
                           >
-                            {groups.length > 1 ? `${GROUP_NAME[g]} · ` : ""}
+                            {groups.length > 1 ? `${GROUP_NAME[g]} · ` : ''}
                             {cat}
                           </button>
                         ))}
@@ -977,21 +870,21 @@ function CellPanel({
                   <form
                     className="mt-2 flex gap-1.5"
                     onSubmit={(e) => {
-                      e.preventDefault();
-                      const name = newName.trim();
-                      if (name === it.category) return setRenaming(null);
+                      e.preventDefault()
+                      const name = newName.trim()
+                      if (name === it.category) return setRenaming(null)
                       const err = used.has(`${it.group}:${name}`)
                         ? `'${name}'은(는) 이미 이 칸에 있어요`
-                        : onRecategorizeNew(it.id, it.group, name);
-                      setNameError(err);
-                      if (!err && newName.trim()) setRenaming(null);
+                        : onRecategorizeNew(it.id, it.group, name)
+                      setNameError(err)
+                      if (!err && newName.trim()) setRenaming(null)
                     }}
                   >
                     <input
                       value={newName}
                       onChange={(e) => {
-                        setNewName(e.target.value);
-                        setNameError(null);
+                        setNewName(e.target.value)
+                        setNameError(null)
                       }}
                       placeholder="직접 쓰기 (예: 관리비)"
                       aria-label={`${it.category} 새 이름`}
@@ -1006,9 +899,7 @@ function CellPanel({
                     </button>
                   </form>
                   {nameError && (
-                    <p className="mt-1 text-[11.5px] font-medium text-danger">
-                      {nameError}
-                    </p>
+                    <p className="mt-1 text-[11.5px] font-medium text-danger">{nameError}</p>
                   )}
                 </div>
               )}
@@ -1024,15 +915,13 @@ function CellPanel({
       {!lumpView && items.length > 1 && (
         <p className="mt-1 text-[11.5px] text-cap">
           {dragging
-            ? "위아래로 끌어서 놓으세요"
-            : "이름을 누르면 항목을 바꾸고, 꾹 누르면 순서를 바꿔요"}
+            ? '위아래로 끌어서 놓으세요'
+            : '이름을 누르면 항목을 바꾸고, 꾹 누르면 순서를 바꿔요'}
         </p>
       )}
       {items.length === 0 && !lumpView && (
         <p className="mt-1 text-[12.5px] text-cap">
-          {col === "j"
-            ? "공동통장에서 나갈 항목을 골라 주세요"
-            : "항목을 골라 금액을 넣어 주세요"}
+          {col === 'j' ? '공동통장에서 나갈 항목을 골라 주세요' : '항목을 골라 금액을 넣어 주세요'}
         </p>
       )}
       {adding ? (
@@ -1040,9 +929,7 @@ function CellPanel({
           {groups.map((g) => (
             <div key={g}>
               {groups.length > 1 && (
-                <p className="mb-1 text-[11.5px] font-bold text-cap">
-                  {GROUP_NAME[g]}
-                </p>
+                <p className="mb-1 text-[11.5px] font-bold text-cap">{GROUP_NAME[g]}</p>
               )}
               <div className="flex flex-wrap gap-1.5">
                 {categories[g]
@@ -1051,8 +938,8 @@ function CellPanel({
                     <button
                       key={cat}
                       onClick={() => {
-                        onAdd(g, cat);
-                        setAdding(false);
+                        onAdd(g, cat)
+                        setAdding(false)
                       }}
                       className="rounded-full border border-line bg-white px-3 py-1.5 text-[12.5px] font-semibold text-sub active:bg-bg"
                     >
@@ -1064,13 +951,10 @@ function CellPanel({
           ))}
         </div>
       ) : (
-        <button
-          onClick={() => setAdding(true)}
-          className="mt-2 text-[13px] font-bold text-brand"
-        >
-          {lumpView ? "+ 항목별로 나누기" : "+ 항목 추가"}
+        <button onClick={() => setAdding(true)} className="mt-2 text-[13px] font-bold text-brand">
+          {lumpView ? '+ 항목별로 나누기' : '+ 항목 추가'}
         </button>
       )}
     </div>
-  );
+  )
 }
