@@ -32,6 +32,7 @@ import { amIStaff } from '../lib/qna'
 import { deleteMyAccount, signOutEverywhere } from '../lib/db'
 import { deleteMyPushData } from '../lib/pushPrefs'
 import NotificationSettings from '../components/NotificationSettings'
+import AutoLogSettings from '../components/AutoLogSettings'
 import { forgetPushToken } from '../lib/pushNative'
 import { COLOR_STYLE, MEMBER_COLORS, memberColor, type MemberColor } from '../lib/memberColors'
 import { GROUP_LABEL, GROUP_ORDER, visibleCategories } from '../lib/constants'
@@ -562,6 +563,12 @@ export default function Settings() {
             <Card>
               <h2 className="mb-3 text-[15px] font-bold text-ink">알림</h2>
               <NotificationSettings />
+            </Card>
+
+            {/* 결제 알림 자동 기록 (2026-12-19) — 단축어가 보낸 결제를 기록 화면 확인함으로 */}
+            <Card>
+              <h2 className="mb-3 text-[15px] font-bold text-ink">결제 알림 자동 기록</h2>
+              <AutoLogSettings />
             </Card>
 
             {/* 계정 */}

@@ -1,0 +1,146 @@
+// 결제 알림 자동 기록 — Supabase Edge Function (2026-12-19)
+//
+// 아이폰 단축어(앱 알림·문자 자동화)나 안드로이드 자동화 앱이 결제 알림 글을 보낸다.
+//   POST /functions/v1/auto-log  (moabuli.com/api/auto-log 가 그대로 넘겨줌)
+//   Authorization: Bearer <설정에서 받은 내 전용 키>
+//   { "raw_text": "...알림 글...", "source": "ios_shortcut_push", "received_at": "2026-12-19T18:42:05+09:00" }
+// 읽은 값만 '알림으로 온 결제' 확인함(auto_log_inbox)에 넣는다. 알림 원문은 저장하지 않는다.
+// 기록(confessions)에는 바로 넣지 않는다 — 앱 기록 화면에서 한 번 눌러 확정.
+//
+// Verify JWT는 꺼야 한다(로그인 토큰이 아니라 전용 키로 부른다). 키 확인은 아래에서 한다.
+// 설정(Secrets): 기본값 SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 말고는 없음.
+import { createClient } from 'npm:@supabase/supabase-js'
+import { parseAutoLog } from '../_shared/autoLogParse.ts'
+
+/** 한 집에 하루 이만큼만 받는다 — 키가 새어도 확인함이 넘치지 않게 */
+const DAILY_LIMIT = 300
+/** 같은 사람·같은 금액이 이 시간 안에 또 오면 같은 결제 (카드 앱 푸시 + 페이 알림 + 문자) */
+const DUP_MS = 3 * 60 * 1000
+/** 취소 알림이 오면 이 기간 안의 같은 금액 대기 건을 지운다 */
+const CANCEL_MS = 3 * 24 * 60 * 60 * 1000
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, content-type',
+}
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, 'Content-Type': 'application/json' },
+  })
+
+async function sha256(s: string) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+  if (req.method !== 'POST') return json({ ok: false, error: 'POST로 보내 주세요' }, 405)
+
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '').trim()
+  if (!/^moa_[0-9a-f]{48}$/.test(token)) return json({ ok: false, error: '전용 키가 없어요' }, 401)
+
+  let body: { raw_text?: unknown; text?: unknown; source?: unknown; received_at?: unknown }
+  try {
+    body = await req.json()
+  } catch {
+    return json({ ok: false, error: '보낸 내용을 못 읽었어요' }, 400)
+  }
+  const raw = String(body.raw_text ?? body.text ?? '').slice(0, 1000)
+  if (!raw.trim()) return json({ ok: false, error: '알림 글이 비어 있어요' }, 400)
+  const source = String(body.source ?? '').slice(0, 40) || null
+  const recv = new Date(String(body.received_at ?? ''))
+  const now = Date.now()
+  // 받은 시각이 없거나 이상하면(하루 넘게 어긋나면) 지금
+  const received =
+    Number.isNaN(recv.getTime()) || Math.abs(recv.getTime() - now) > 86_400_000
+      ? new Date(now)
+      : recv
+
+  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+  const { data: owner } = await db
+    .from('auto_log_tokens')
+    .select('user_id, household_id, member_no')
+    .eq('token_hash', await sha256(token))
+    .maybeSingle()
+  if (!owner)
+    return json(
+      { ok: false, error: '키가 맞지 않아요. 모아불리 설정에서 새 키를 받아 주세요' },
+      401,
+    )
+  const hid = owner.household_id as string
+  const no = owner.member_no as number
+  await db
+    .from('auto_log_tokens')
+    .update({ last_used_at: new Date().toISOString() })
+    .eq('user_id', owner.user_id)
+
+  const parsed = parseAutoLog(raw, received)
+
+  if (!parsed.ok) {
+    if (parsed.reason === 'cancel') {
+      // 아직 확인 안 한 같은 금액 건이 있으면 '취소됨'으로 — 이미 기록한 건은 건드리지 않는다
+      const { data: rows } = await db
+        .from('auto_log_inbox')
+        .select('id')
+        .eq('household_id', hid)
+        .eq('member_no', no)
+        .eq('amount', parsed.amount)
+        .eq('status', 'pending')
+        .gte('paid_at', new Date(received.getTime() - CANCEL_MS).toISOString())
+        .order('paid_at', { ascending: false })
+        .limit(1)
+      if (rows?.length)
+        await db.from('auto_log_inbox').update({ status: 'cancelled' }).eq('id', rows[0].id)
+      return json({ ok: true, skipped: 'cancel', cancelled: rows?.length ?? 0 })
+    }
+    // 결제가 아닌 알림은 조용히 넘긴다 (단축어가 오류 창을 띄우지 않게 200)
+    return json({ ok: true, skipped: parsed.reason })
+  }
+  const it = parsed.item
+
+  const { count } = await db
+    .from('auto_log_inbox')
+    .select('id', { count: 'exact', head: true })
+    .eq('household_id', hid)
+    .gte('created_at', new Date(now - 86_400_000).toISOString())
+  if ((count ?? 0) >= DAILY_LIMIT)
+    return json({ ok: false, error: '오늘 받을 수 있는 알림을 다 받았어요' }, 429)
+
+  const at = new Date(it.paidAt).getTime()
+  const { data: dup } = await db
+    .from('auto_log_inbox')
+    .select('id')
+    .eq('household_id', hid)
+    .eq('member_no', no)
+    .eq('amount', it.amount)
+    .gte('paid_at', new Date(at - DUP_MS).toISOString())
+    .lte('paid_at', new Date(at + DUP_MS).toISOString())
+    .limit(1)
+  if (dup?.length) return json({ ok: true, duplicate: true })
+
+  const { error } = await db.from('auto_log_inbox').insert({
+    household_id: hid,
+    member_no: no,
+    amount: it.amount,
+    merchant: it.merchant || null,
+    hint: it.hint || null,
+    pay: it.pay || null,
+    paid_at: it.paidAt,
+    source,
+  })
+  if (error) return json({ ok: false, error: '저장하지 못했어요' }, 500)
+
+  return json({
+    ok: true,
+    parsed: {
+      amount: it.amount,
+      merchant: it.merchant,
+      category: it.hint,
+      who: no === 1 ? '남편' : '아내',
+      how: it.pay,
+      status: 'pending_confess',
+    },
+  })
+})

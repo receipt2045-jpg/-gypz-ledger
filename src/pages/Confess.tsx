@@ -44,6 +44,12 @@ import ConfessTable from '../components/ConfessTable'
 import RecipeLink, { isFoodSpend } from '../components/RecipeLink'
 import type { FilterState } from '../components/ExcelFilter'
 import { captureToDrafts, pickCaptureDate, readSpendCapture } from '../lib/spendCapture'
+import {
+  fetchAutoLogPending,
+  pendingToCaptureItems,
+  settleAutoLog,
+  type AutoLogPending,
+} from '../lib/autoLog'
 import { CaptureError } from '../lib/stockDb'
 import { noSpendDays } from '../lib/noSpend'
 import { pickConfessReco, type RecoCard as Reco } from '../lib/reco'
@@ -142,6 +148,17 @@ export default function Confess() {
   useEffect(() => {
     void refreshCategories()
   }, [refreshCategories])
+  const hidForAuto = useLedgerStore((st) => st.householdId)
+  useEffect(() => {
+    if (!hidForAuto) return
+    let alive = true
+    fetchAutoLogPending(hidForAuto)
+      .then((rows) => alive && setAutoPending(rows))
+      .catch(() => {}) // 표를 아직 안 만들었거나 오프라인이면 조용히 넘긴다
+    return () => {
+      alive = false
+    }
+  }, [hidForAuto])
   const navigate = useNavigate()
   const {
     categories: allCategories,
@@ -175,6 +192,10 @@ export default function Confess() {
   const [dupSkipped, setDupSkipped] = useState<string[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
   const savingRef = useRef(false)
+  // 결제 알림 자동 기록 (2026-12-19) — 단축어가 보낸 결제가 확인함에 쌓여 있으면 위에 띄운다
+  const [autoPending, setAutoPending] = useState<AutoLogPending[]>([])
+  /** 지금 확인 화면에 띄운 확인함 건 — 기록하면 done으로 바꾼다 */
+  const [autoIds, setAutoIds] = useState<string[]>([])
   const [listening, setListening] = useState(false)
   // 마이크가 막혔거나 음성 인식이 안 될 때 안내 — 예전엔 버튼이 조용히 꺼지기만 했다 (사용성 점검 3순위, 2026-12-08)
   const [micError, setMicError] = useState('')
@@ -544,6 +565,62 @@ export default function Confess() {
     }
   }
 
+  // ── 결제 알림: 확인함 → 확인 단계로 (2026-12-19) ──────
+  // 한 번에 한 사람 것만 띄운다 — 쓴 사람·카드를 그 사람으로 맞춰 두려고
+  const autoWho = autoPending[0]?.memberNo
+  const autoRows = autoPending.filter((r) => r.memberNo === autoWho)
+  const dropAuto = (ids: string[]) =>
+    setAutoPending((prev) => prev.filter((x) => !ids.includes(x.id)))
+  const openAutoInbox = async () => {
+    if (!autoRows.length || !autoWho) return
+    const ids = autoRows.map((r) => r.id)
+    const items = pendingToCaptureItems(autoRows)
+    const earliest = items.map((it) => it.date).sort()[0]
+    if (earliest) {
+      const from = new Date(`${earliest}T00:00:00`)
+      from.setDate(from.getDate() - 7)
+      await loadOlderConfessions(from)
+    }
+    const r = captureToDrafts(
+      items,
+      categories,
+      aliases,
+      useLedgerStore.getState().confessions,
+      logDate,
+      today,
+    )
+    setSpender(autoWho)
+    setCardOwner(autoWho)
+    if (r.drafts.length === 0) {
+      // 이미 손으로 다 적어 둔 결제면 확인함에서 치운다
+      await settleAutoLog(ids, 'done').catch(() => {})
+      dropAuto(ids)
+      setParseMsg('알림으로 온 결제는 이미 다 적혀 있어요')
+      return
+    }
+    setParseMsg(null)
+    setAutoIds(ids)
+    setSkipped([])
+    setDupSkipped(r.dup)
+    setDrafts(
+      r.drafts.map((e, i) => ({
+        ...e,
+        key: i,
+        origCategory: e.category,
+        origNote: e.note,
+      })),
+    )
+  }
+  const dismissAutoInbox = async () => {
+    const ids = autoRows.map((r) => r.id)
+    try {
+      await settleAutoLog(ids, 'dismissed')
+      dropAuto(ids)
+    } catch {
+      setParseMsg('지우지 못했어요. 잠시 뒤 다시 해 주세요')
+    }
+  }
+
   // ── 줄글: 확인 → 저장 ───────────────────────
   const saveDrafts = () => {
     if (!drafts?.length) return
@@ -560,6 +637,13 @@ export default function Confess() {
     }
     if (Object.keys(patch).length) learnAliases(patch)
     finishSave(drafts.map((d) => ({ ...d, note: d.note?.trim() || undefined })))
+    // 알림으로 온 결제를 확인해서 적었으면 확인함에서 치운다 (확인 화면에서 뺀 건도 같이)
+    if (autoIds.length) {
+      const ids = autoIds
+      setAutoIds([])
+      dropAuto(ids)
+      void settleAutoLog(ids, 'done').catch(() => {})
+    }
   }
 
   const toggleMic = () => {
@@ -746,7 +830,10 @@ export default function Confess() {
     return (
       <Frame>
         <Top
-          onBack={() => setDrafts(null)}
+          onBack={() => {
+            setDrafts(null)
+            setAutoIds([])
+          }}
           title="이렇게 기록할까요?"
           subtitle="종류·금액·메모를 눌러 고칠 수 있어요"
         />
@@ -997,6 +1084,34 @@ export default function Confess() {
         subtitle="쓴 것들을 한 번에 적어 주세요. 항목별로 나눠 기록해요"
       />
       <div className="flex-1 space-y-4 px-5 pb-10 pt-1">
+        {autoRows.length > 0 && autoWho && (
+          <div className="rounded-card border border-brand/30 bg-brand/5 px-4 py-3">
+            <p className="text-[14px] font-bold text-ink">
+              {memberNames[autoWho - 1]} 결제 알림 {autoRows.length}건이 왔어요
+            </p>
+            <p className="mt-0.5 text-[12.5px] text-sub">
+              {autoRows
+                .slice(0, 3)
+                .map((r) => `${r.merchant || '가게 모름'} ${r.amount.toLocaleString('ko-KR')}원`)
+                .join(' · ')}
+              {autoRows.length > 3 ? ` 외 ${autoRows.length - 3}건` : ''}
+            </p>
+            <div className="mt-2.5 flex gap-2">
+              <button
+                onClick={() => void openAutoInbox()}
+                className="h-10 flex-1 rounded-btn bg-brand text-[14px] font-bold text-white active:bg-brand-dark"
+              >
+                확인하고 기록하기
+              </button>
+              <button
+                onClick={() => void dismissAutoInbox()}
+                className="h-10 rounded-btn bg-white px-3 text-[13px] font-bold text-sub active:bg-line"
+              >
+                안 적을래요
+              </button>
+            </div>
+          </div>
+        )}
         <WeeklyCostCard confessions={confessions} />
         <MonthSpendCard />
 
