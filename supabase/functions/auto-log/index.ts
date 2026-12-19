@@ -57,7 +57,6 @@ Deno.serve(async (req) => {
     raw = text
   }
   raw = raw.slice(0, 1000)
-  if (!raw.trim()) return json({ ok: false, error: '알림 글이 비어 있어요' }, 400)
   const source = String(body.source ?? '').slice(0, 40) || null
   const recv = new Date(String(body.received_at ?? ''))
   const now = Date.now()
@@ -84,6 +83,13 @@ Deno.serve(async (req) => {
     .from('auto_log_tokens')
     .update({ last_used_at: new Date().toISOString() })
     .eq('user_id', owner.user_id)
+
+  // 키부터 확인한 뒤에 본다 — 단축어에서 ▶로 시험하면(알림 없음) 키가 맞는지 이 답으로 알 수 있게
+  if (!raw.trim())
+    return json(
+      { ok: false, error: '알림 글이 비어 있어요 (키는 맞아요. 결제 알림이 오면 기록돼요)' },
+      400,
+    )
 
   const parsed = parseAutoLog(raw, received)
 
