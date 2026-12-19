@@ -32,6 +32,7 @@ export default function AutoLogSettings() {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [open, setOpen] = useState(false)
+  const myUrl = key ? `${AUTO_LOG_URL}/${key}` : ''
 
   useEffect(() => {
     if (!householdId || sample) return
@@ -48,7 +49,7 @@ export default function AutoLogSettings() {
     if (busy) return
     if (
       state?.has &&
-      !window.confirm('새 키를 만들면 지금 단축어에 넣은 키는 더 못 써요. 새로 만들까요?')
+      !window.confirm('새 주소를 만들면 지금 아이폰에 넣은 주소는 더 못 써요. 새로 만들까요?')
     )
       return
     setBusy(true)
@@ -59,13 +60,13 @@ export default function AutoLogSettings() {
       setState({ has: true, createdAt: new Date().toISOString() })
       setOpen(true)
     } catch {
-      setMsg('키를 만들지 못했어요. 잠시 뒤 다시 해 주세요')
+      setMsg('주소를 만들지 못했어요. 잠시 뒤 다시 해 주세요')
     }
     setBusy(false)
   }
 
   const revoke = async () => {
-    if (busy || !window.confirm('자동 기록을 끌까요? 단축어에 넣은 키를 더 못 써요')) return
+    if (busy || !window.confirm('자동 기록을 끌까요? 아이폰에 넣은 주소를 더 못 써요')) return
     setBusy(true)
     try {
       await revokeAutoLogKey()
@@ -96,25 +97,25 @@ export default function AutoLogSettings() {
 
       {state?.has && !key && (
         <p className="rounded-btn bg-bg px-3 py-2 text-[12.5px] text-sub">
-          키 있음 ·{' '}
+          연결됨 ·{' '}
           {state.lastUsedAt ? `마지막 알림 ${when(state.lastUsedAt)}` : '아직 받은 알림 없음'}
         </p>
       )}
 
       {key && (
         <div className="space-y-2 rounded-btn border border-brand/30 bg-brand/5 px-3 py-3">
-          <p className="text-[13px] font-bold text-ink">내 전용 키 (지금 한 번만 보여요)</p>
-          <p className="break-all rounded bg-white px-2 py-1.5 font-mono text-[12px] text-ink">
-            {key}
+          <p className="text-[13px] font-bold text-ink">내 전용 주소 (지금 한 번만 보여요)</p>
+          <p className="break-all rounded bg-white px-2 py-1.5 font-mono text-[11.5px] text-ink">
+            {myUrl}
           </p>
           <button
-            onClick={() => void copy(key, '키를')}
+            onClick={() => void copy(myUrl, '주소를')}
             className="flex h-10 w-full items-center justify-center gap-1.5 rounded-btn bg-brand text-[14px] font-bold text-white active:bg-brand-dark"
           >
-            <Copy size={15} /> 키 복사하기
+            <Copy size={15} /> 내 주소 복사하기
           </button>
           <p className="text-[12px] text-cap">
-            다른 사람에게 보여 주지 마세요. 잃어버리면 새로 만들면 돼요
+            이 주소가 곧 열쇠예요. 다른 사람에게 보여 주지 마세요. 잃어버리면 새로 만들면 돼요
           </p>
         </div>
       )}
@@ -125,7 +126,7 @@ export default function AutoLogSettings() {
           disabled={busy || state === null}
           className="flex h-11 flex-1 items-center justify-center gap-1.5 rounded-btn bg-ink text-[14px] font-bold text-white active:opacity-80 disabled:opacity-40"
         >
-          <KeyRound size={15} /> {state?.has ? '새 키 만들기' : '내 전용 키 만들기'}
+          <KeyRound size={15} /> {state?.has ? '새 주소 만들기' : '내 전용 주소 만들기'}
         </button>
         {state?.has && (
           <button
@@ -143,56 +144,37 @@ export default function AutoLogSettings() {
         className="text-[13px] font-bold text-brand"
         aria-expanded={open}
       >
-        {open ? '단축어 만드는 법 접기' : '아이폰 단축어 만드는 법 보기'}
+        {open ? '아이폰에 연결하는 법 접기' : '아이폰에 연결하는 법 보기 (2분)'}
       </button>
 
       {open && (
-        <div className="space-y-3 rounded-btn bg-bg px-3.5 py-3 text-[13px] leading-relaxed text-ink">
-          <section>
-            <p className="font-bold">1. 단축어 만들기</p>
-            <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-sub">
-              <li>
-                단축어 앱 → 오른쪽 위 <b>+</b> → 이름 <b>모아불리 자동 기록</b>
-              </li>
-              <li>
-                <b>URL 콘텐츠 가져오기</b> 동작 추가
-              </li>
-              <li>
-                URL:{' '}
-                <button
-                  onClick={() => void copy(AUTO_LOG_URL, '주소를')}
-                  className="font-mono text-brand underline"
-                >
-                  {AUTO_LOG_URL}
-                </button>
-              </li>
-              <li>
-                방법 <b>POST</b> · 헤더 <b>Authorization</b> = <b>Bearer 내 키</b> (Bearer 뒤에 한
-                칸 띄우고 키)
-              </li>
-              <li>
-                요청 본문 <b>JSON</b> · 키 <b>raw_text</b> = <b>단축어 입력</b>
-              </li>
-            </ol>
-          </section>
-          <section>
-            <p className="font-bold">2. 자동화 연결</p>
-            <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-sub">
-              <li>단축어 앱 아래 자동화 → +</li>
-              <li>
-                <b>앱 알림</b>을 고르고 카드사 앱·토스·카카오페이·네이버페이를 체크해요. 앱 알림이
-                없으면 <b>메시지</b>를 고르고 포함 단어에 <b>승인</b>을 넣어요(카드 승인 문자)
-              </li>
-              <li>
-                <b>즉시 실행</b>으로 두고, 방금 만든 <b>모아불리 자동 기록</b>을 골라요
-              </li>
-            </ol>
-          </section>
-          <p className="text-[12px] text-cap">
-            취소·거절·인증번호·이체 알림은 적지 않아요. 같은 결제 알림이 3분 안에 여러 번 와도 한
-            건으로 받아요. 안드로이드는 자동화 앱(MacroDroid 등)에서 같은 주소로 보내면 돼요.
-          </p>
-        </div>
+        <ol className="list-decimal space-y-2 rounded-btn bg-bg py-3 pl-8 pr-3.5 text-[13px] leading-relaxed text-ink">
+          <li>
+            위에서 <b>내 주소 복사하기</b>를 눌러요
+          </li>
+          <li>
+            아이폰 <b>단축어</b> 앱 → 아래 <b>자동화</b> → 오른쪽 위 <b>+</b>
+          </li>
+          <li>
+            <b>앱 알림</b>을 골라 쓰는 카드사 앱·토스·카카오페이를 체크해요. 앱 알림이 없으면{' '}
+            <b>메시지</b>를 고르고 포함 단어에 <b>승인</b>을 적어요
+          </li>
+          <li>
+            <b>즉시 실행</b>을 고르고 다음 → <b>새로운 빈 자동화</b>
+          </li>
+          <li>
+            동작 검색에 <b>URL 콘텐츠 가져오기</b>를 쳐서 넣고, URL 칸에 복사한 주소를 붙여 넣어요
+          </li>
+          <li>
+            그 칸의 <b>&gt;</b>를 눌러 방법은 <b>POST</b>, 요청 본문은 <b>파일</b>로 바꾸고, 파일
+            칸을 눌러 <b>단축어 입력</b>을 골라요. 끝!
+          </li>
+          <li className="list-none text-[12px] text-cap">
+            아이폰 버전에 따라 이름이 조금 다를 수 있어요. 취소·거절·인증번호·이체 알림은 적지 않고,
+            같은 결제 알림이 3분 안에 여러 번 와도 한 건으로 받아요. 안드로이드는 자동화
+            앱(MacroDroid 등)에서 같은 주소로 보내면 돼요.
+          </li>
+        </ol>
       )}
 
       {msg && <p className="text-[12.5px] font-medium text-brand">{msg}</p>}

@@ -41,13 +41,22 @@ Deno.serve(async (req) => {
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '').trim()
   if (!/^moa_[0-9a-f]{48}$/.test(token)) return json({ ok: false, error: '전용 키가 없어요' }, 401)
 
-  let body: { raw_text?: unknown; text?: unknown; source?: unknown; received_at?: unknown }
+  // 단축어에서 본문을 JSON으로 고르든, 알림 글을 그대로(파일) 보내든 받는다 — 만드는 단계를 줄이려고
+  const text = (await req.text()).slice(0, 8000)
+  let body: { raw_text?: unknown; text?: unknown; source?: unknown; received_at?: unknown } = {}
+  let raw = ''
   try {
-    body = await req.json()
+    const v = JSON.parse(text)
+    if (v && typeof v === 'object') {
+      body = v
+      raw = String(
+        body.raw_text ?? body.text ?? Object.values(v).find((x) => typeof x === 'string') ?? '',
+      )
+    } else raw = String(v ?? '')
   } catch {
-    return json({ ok: false, error: '보낸 내용을 못 읽었어요' }, 400)
+    raw = text
   }
-  const raw = String(body.raw_text ?? body.text ?? '').slice(0, 1000)
+  raw = raw.slice(0, 1000)
   if (!raw.trim()) return json({ ok: false, error: '알림 글이 비어 있어요' }, 400)
   const source = String(body.source ?? '').slice(0, 40) || null
   const recv = new Date(String(body.received_at ?? ''))
