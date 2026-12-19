@@ -202,10 +202,10 @@ function merchantOf(text: string): string {
     .replace(new RegExp(CARD.source, 'g'), ' ')
     .replace(new RegExp(PAY.source, 'gi'), ' ')
     .replace(
-      /일시불|할부\s*\d*\s*개월|\d+\s*개월|승인|결제\s*(완료|되었습니다|됐어요)?|출금|사용|체크|신용|카드|\S+님|Web발신|해외|국내/g,
+      /일시불|할부\s*\d*\s*개월|\d+\s*개월|승인|결제\s*(완료|되었습니다|됐어요)?|내역|알림|안내|출금|사용|체크|신용|카드|\S+님|Web발신|해외|국내/g,
       ' ',
     )
-    .replace(/[(),.:]/g, ' ')
+    .replace(/[(),.:/·|-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
   return rest

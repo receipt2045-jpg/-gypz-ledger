@@ -135,4 +135,17 @@ describe('가게 이름 정리', () => {
     expect(cleanMerchant('동네빵집 도담점')).toBe('동네빵집')
     expect(cleanMerchant('(주)대왕마트')).toBe('대왕마트')
   })
+
+  it('우리카드(WON) 알림 — 제목 「승인내역」과 누적 금액 사이 「/」를 가게로 읽지 않는다 (2026-12-20)', () => {
+    const r = parseAutoLog(
+      '승인내역\n[일시불.승인(4879)]12/20 00:02\n5,960원 / 누적:362,630원\n쿠팡',
+      new Date('2026-12-20T00:03:00+09:00'),
+    )
+    expect(r.ok && r.item.amount).toBe(5960)
+    expect(r.ok && r.item.merchant).toBe('쿠팡')
+    const c = parseAutoLog(
+      '승인내역\n[일시불.취소(4879)]12/20 00:02\n5,960원 / 누적:356,670원\n쿠팡',
+    )
+    expect(c).toMatchObject({ ok: false, reason: 'cancel', amount: 5960 })
+  })
 })
