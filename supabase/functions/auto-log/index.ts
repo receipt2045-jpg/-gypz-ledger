@@ -92,6 +92,14 @@ Deno.serve(async (req) => {
     )
 
   const parsed = parseAutoLog(raw, received)
+  // 임시 점검(2026-12-20): 결제로 못 읽은 알림만 남긴다 — 카드사 문구를 맞추려고. 긴 숫자는 가린다. 다 맞추면 지운다
+  if (!parsed.ok && parsed.reason !== 'cancel')
+    console.log(
+      JSON.stringify({
+        check: parsed.reason,
+        text: raw.slice(0, 300).replace(/\d{4,}(?![\d,]*\s*원)/g, '####'),
+      }),
+    )
 
   if (!parsed.ok) {
     if (parsed.reason === 'cancel') {
@@ -132,6 +140,8 @@ Deno.serve(async (req) => {
     .eq('amount', it.amount)
     .gte('paid_at', new Date(at - DUP_MS).toISOString())
     .lte('paid_at', new Date(at + DUP_MS).toISOString())
+    // 취소된 건은 빼고 본다 — 결제했다 취소하고 바로 다시 결제하면(12-20 쿠팡) 새 결제가 묻히지 않게
+    .neq('status', 'cancelled')
     .limit(1)
   if (dup?.length) return json({ ok: true, duplicate: true })
 
