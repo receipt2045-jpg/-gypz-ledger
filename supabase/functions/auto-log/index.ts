@@ -103,14 +103,14 @@ Deno.serve(async (req) => {
 
   if (!parsed.ok) {
     if (parsed.reason === 'cancel') {
-      // 아직 확인 안 한 같은 금액 건이 있으면 '취소됨'으로 — 이미 기록한 건은 건드리지 않는다
+      // 같은 금액 건을 '취소됨'으로 — 이미 가계부에 적은 건(done)이면 앱이 그 기록을 지운다 (2026-12-20 바로 적기)
       const { data: rows } = await db
         .from('auto_log_inbox')
         .select('id')
         .eq('household_id', hid)
         .eq('member_no', no)
         .eq('amount', parsed.amount)
-        .eq('status', 'pending')
+        .in('status', ['pending', 'done'])
         .gte('paid_at', new Date(received.getTime() - CANCEL_MS).toISOString())
         .order('paid_at', { ascending: false })
         .limit(1)
@@ -165,7 +165,7 @@ Deno.serve(async (req) => {
       category: it.hint,
       who: no === 1 ? '남편' : '아내',
       how: it.pay,
-      status: 'pending_confess',
+      status: 'auto_logged',
     },
   })
 })

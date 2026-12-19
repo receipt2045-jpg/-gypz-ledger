@@ -1,4 +1,5 @@
 import PcColumns from '../components/PcColumns'
+import { AutoLogNotice } from '../components/AutoLogRunner'
 import HomeColumnPicks from '../components/HomeColumnPicks'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -124,6 +125,8 @@ export default function Home() {
     <div className="animate-fade-up space-y-4 pb-24">
       {/* 앱 처음 알림 안내 (웹·예시에선 안 뜬다) */}
       <PushAskSheet />
+      {/* 결제 알림으로 바로 적은 것 (2026-12-20) */}
+      <AutoLogNotice />
       {/* 달 선택 + 설정 */}
       <div className="relative flex items-center justify-center gap-3 pt-2">
         <button
@@ -395,4 +398,3 @@ function QuickAction({
     </button>
   )
 }
-

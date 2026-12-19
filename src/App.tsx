@@ -71,6 +71,7 @@ import Share from './pages/Share'
 import PublicNews from './pages/PublicNews'
 import Roadmap from './pages/Roadmap'
 import { syncPushToken } from './lib/pushNative'
+import { AutoLogRunner } from './components/AutoLogRunner'
 
 export default function App() {
   return (
@@ -346,6 +347,8 @@ function AppRoutes() {
   return (
     <>
       <SyncBanner />
+      {/* 결제 알림 바로 적기 (2026-12-20) */}
+      <AutoLogRunner />
       <Routes>
         <Route element={<AppFrame />}>
           <Route path="/" element={<Home />} />

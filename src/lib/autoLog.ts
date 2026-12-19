@@ -7,6 +7,12 @@ import type { SpendCaptureItem } from './spendCapture'
 /** 단축어가 보내는 주소 */
 export const AUTO_LOG_URL = 'https://moabuli.com/api/auto-log'
 
+/**
+ * 미리 만들어 둔 아이폰 단축어 공유 링크(iCloud) — 받으면서 내 주소만 붙여 넣게 (2026-12-20)
+ * 결영이 '가져오기 질문'을 넣은 단축어를 공유하면 여기에 넣는다. 비어 있으면 직접 만드는 안내만 보인다
+ */
+export const AUTO_LOG_SHORTCUT_URL = ''
+
 export interface AutoLogPending {
   id: string
   memberNo: 1 | 2

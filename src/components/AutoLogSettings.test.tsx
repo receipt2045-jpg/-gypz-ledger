@@ -20,7 +20,7 @@ describe('설정 → 결제 알림 자동 기록 (2026-12-19)', () => {
       await screen.findByText(`https://moabuli.com/api/auto-log/moa_${'a'.repeat(48)}`),
     ).toBeInTheDocument()
     // 주소를 만들면 연결하는 법이 바로 펼쳐진다
-    expect(screen.getByText(/새로운 빈 자동화/)).toBeInTheDocument()
+    expect(screen.getByText(/즉시 실행/)).toBeInTheDocument()
     expect(screen.queryByText(/Bearer/)).not.toBeInTheDocument()
   })
 })
