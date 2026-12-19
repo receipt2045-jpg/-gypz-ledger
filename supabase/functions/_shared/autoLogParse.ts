@@ -27,7 +27,7 @@ const NOT_PAYMENT = /거절|한도\s*초과|인증\s*번호|OTP|승인\s*불가|
 const TRANSFER = /이체|송금|충전|입금|자동\s*납부\s*예정/
 
 const CARD =
-  /(KB\s*국민|국민|신한|삼성|현대|롯데|하나|우리|NH\s*농협|농협|BC|비씨|씨티|IBK\s*기업|기업|카카오뱅크|토스뱅크|케이뱅크|수협|광주|전북|제주|경남|부산|대구|SC제일)\s*(?:카드|체크)?/
+  /(KB\s*국민|국민|신한|삼성|현대|롯데|하나|우리|NH\s*농협|농협|NH|BC|비씨|씨티|IBK\s*기업|기업|카카오뱅크|토스뱅크|케이뱅크|수협|광주|전북|제주|경남|부산|대구|SC제일)\s*(?:카드|체크)?/
 const PAY =
   /(카카오\s*페이|네이버\s*페이|토스\s*페이|토스|애플\s*페이|삼성\s*페이|페이코|PAYCO|스마일\s*페이|SSG\s*페이|L\.?\s*pay|엘페이)/i
 
@@ -196,9 +196,11 @@ function merchantOf(text: string): string {
   const rest = text
     .replace(/\[[^\]]*\]/g, ' ')
     .replace(/\d{1,2}\s*[/.\-월]\s*\d{1,2}\s*일?\s*(\([^)]*\)\s*)?\d{1,2}:\d{2}/g, ' ')
-    .replace(/(누적|잔액|잔여|한도)\s*:?\s*[\d,]+\s*원/g, ' ')
+    .replace(/(총\s*)?(누적|잔액|잔여|한도)\s*(금액)?\s*:?\s*[\d,]+\s*원/g, ' ')
     .replace(/[\d,]+\s*원/g, ' ')
     .replace(/\(\s*\d{3,4}\s*\)|\d{4}\s*(카드|\*+)?|\*{2,}\d*/g, ' ')
+    // 가린 카드번호·이름(9*0*, 박*영)은 가게가 아니다 — NH농협카드 알림 (12-20)
+    .replace(/\S*\*\S*/g, ' ')
     .replace(new RegExp(CARD.source, 'g'), ' ')
     .replace(new RegExp(PAY.source, 'gi'), ' ')
     .replace(
@@ -226,7 +228,9 @@ export function parseAutoLog(raw: string, received: Date = new Date()): AutoLogP
   if (NOT_PAYMENT.test(text)) return { ok: false, reason: 'not_payment' }
   if (TRANSFER.test(text) && !/승인|결제/.test(text)) return { ok: false, reason: 'transfer' }
   if (amount <= 0) return { ok: false, reason: 'no_amount' }
-  const merchant = cleanMerchant(merchantOf(text))
+  // 가게 이름 없이 '네이버페이'처럼 결제 서비스만 적힌 알림은 그 서비스를 가게로
+  const merchant =
+    cleanMerchant(merchantOf(text)) || (text.match(PAY)?.[1].replace(/\s/g, '') ?? '')
   return {
     ok: true,
     item: {

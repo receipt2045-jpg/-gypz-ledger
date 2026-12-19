@@ -148,4 +148,17 @@ describe('가게 이름 정리', () => {
     )
     expect(c).toMatchObject({ ok: false, reason: 'cancel', amount: 5960 })
   })
+
+  it('NH농협카드 알림 — 가린 카드번호·이름은 빼고, 가게가 결제 서비스뿐이면 그걸로 (2026-12-20)', () => {
+    const r = parseAutoLog(
+      'NH농협카드\nNH카드9*0*승인\n박*영\n51,500원 일시불\n12/20 00:10\n네이버페이\n총누적 1,234,000원',
+      new Date('2026-12-20T00:11:00+09:00'),
+    )
+    expect(r.ok && r.item.amount).toBe(51500)
+    expect(r.ok && r.item.merchant).toBe('네이버페이')
+    const r2 = parseAutoLog(
+      'NH카드9*0*승인\n박*영\n12,000원 일시불\n12/20 12:10\n이디야커피 세종점',
+    )
+    expect(r2.ok && r2.item.merchant).toBe('이디야커피')
+  })
 })
