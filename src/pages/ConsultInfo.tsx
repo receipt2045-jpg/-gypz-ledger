@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import SiteFooter from "../components/SiteFooter";
-import { GROBLE_PAY } from "../lib/groble";
+import { GROBLE_PAY, payHidden } from "../lib/groble";
 
 /**
  * 1:1 상담 상세페이지 (2026-12-15).
@@ -133,6 +133,8 @@ const CSS = `
 export default function ConsultInfo() {
   // 신청서의 "상담 안내"에서 오면(?to=plans) 상담 고르는 곳으로 내려 준다
   const [params] = useSearchParams();
+  // 아이폰 앱에선 결제 버튼을 빼고 안내만 보여 준다 (심사 3.1)
+  const noPay = payHidden();
   const toPlans = params.get("to") === "plans";
   useEffect(() => {
     if (toPlans) document.getElementById("plans")?.scrollIntoView();
@@ -284,9 +286,11 @@ export default function ConsultInfo() {
                   대출, 청약, 매매 중 뭘 먼저 할지 순서부터 잡고 싶은 집
                 </b>
               </div>
-              <a className="pay" href={GROBLE_PAY.consultBasic}>
-                기본 상담 결제하기
-              </a>
+              {!noPay && (
+                <a className="pay" href={GROBLE_PAY.consultBasic}>
+                  기본 상담 결제하기
+                </a>
+              )}
             </div>
             <div className="plan best">
               <span className="tag" style={{ color: "var(--pink)" }}>
@@ -310,9 +314,11 @@ export default function ConsultInfo() {
                   보고 싶은 집
                 </b>
               </div>
-              <a className="pay" href={GROBLE_PAY.consultPremium}>
-                프리미엄 상담 결제하기
-              </a>
+              {!noPay && (
+                <a className="pay" href={GROBLE_PAY.consultPremium}>
+                  프리미엄 상담 결제하기
+                </a>
+              )}
             </div>
           </div>
           <p className="note">부부 두 분이 같이 들어오셔도 금액은 같아요.</p>
@@ -407,18 +413,20 @@ export default function ConsultInfo() {
             <br />
             정할 차례예요
           </h2>
-          <div className="btns">
-            <a
-              className="pay main"
-              href={GROBLE_PAY.consultBasic}
-              style={{ marginTop: 22 }}
-            >
-              기본 상담 결제하기
-            </a>
-            <a className="pay" href={GROBLE_PAY.consultPremium}>
-              프리미엄 상담 결제하기
-            </a>
-          </div>
+          {!noPay && (
+            <div className="btns">
+              <a
+                className="pay main"
+                href={GROBLE_PAY.consultBasic}
+                style={{ marginTop: 22 }}
+              >
+                기본 상담 결제하기
+              </a>
+              <a className="pay" href={GROBLE_PAY.consultPremium}>
+                프리미엄 상담 결제하기
+              </a>
+            </div>
+          )}
           <Link className="applied" to="/consult/apply">
             이미 결제하셨으면 신청서 쓰러 가기
           </Link>

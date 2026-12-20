@@ -12,10 +12,11 @@ const h = vi.hoisted(() => ({
   registerToken: vi.fn(),
   forgetToken: vi.fn(),
   fetchPrefs: vi.fn(),
+  platform: 'android',
 }))
 
 vi.mock('@capacitor/core', () => ({
-  Capacitor: { isNativePlatform: () => h.native, isPluginAvailable: () => h.plugin },
+  Capacitor: { isNativePlatform: () => h.native, isPluginAvailable: () => h.plugin, getPlatform: () => h.platform },
 }))
 vi.mock('@capacitor/push-notifications', () => ({
   PushNotifications: {
@@ -68,6 +69,14 @@ describe('웹에서는 아무것도 안 한다', () => {
     expect(h.checkPermissions).not.toHaveBeenCalled()
     expect(h.register).not.toHaveBeenCalled()
     expect(h.forgetToken).not.toHaveBeenCalled()
+  })
+  it('아이폰 앱은 Firebase를 붙이기 전까지 건너뛴다', async () => {
+    h.native = true
+    h.plugin = true
+    h.platform = 'ios'
+    const m = await load()
+    expect(m.pushSupported()).toBe(false)
+    h.platform = 'android'
   })
   it('플러그인이 없는 옛 앱(1.1.0)도 건너뛴다', async () => {
     h.native = true

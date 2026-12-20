@@ -11,12 +11,39 @@
 ## 맥에서 할 일
 1. `npm ci` → `npm run ios:sync` (꼭 이 명령으로 — 그냥 `npx cap sync`는 moabuli.com을 불러오는 설정이 들어간다)
 2. `npx cap open ios` → Xcode에서 팀(개발자 계정) 고르고 시뮬레이터로 확인
-3. 남은 일
-   - [ ] 음성 입력 플러그인(`@capacitor-community/speech-recognition` 7.0.1)은 SPM을 지원하지 않아 아이폰 앱에 안 들어간다 → 새 버전으로 바꾸거나 아이폰에선 음성 입력 숨기기(`Confess.tsx`)
-   - [ ] Apple로 로그인 (Supabase Apple 공급자 + `@capgo/capacitor-social-login`의 apple 켜기)
-   - [ ] 푸시 알림: APNs 키를 Firebase에 등록, Xcode에서 Push Notifications 기능 켜기
-   - [ ] 구글 로그인 iOS 클라이언트 ID
-   - [ ] 유니버설 링크(apple-app-site-association) — 메일 링크가 앱으로 열리게
-   - [ ] 앱 안에서 그로블 결제 링크 숨기기/문구 조정 (심사 3.1)
-   - [ ] 아이콘·스플래시, 개인정보 라벨, 심사용 계정
-   - [ ] 새 칼럼 목록·머니툰은 빌드에 들어가 있어서 앱 업데이트 전엔 안 보인다 → 라이브 업데이트 붙이기
+3. 터미널로만 확인하려면: `cd ios/App && xcodebuild -project App.xcodeproj -scheme App -destination 'platform=iOS Simulator,name=iPhone 18 Pro' CODE_SIGNING_ALLOWED=NO build`
+   - Node 26에서는 테스트를 `NODE_OPTIONS=--no-webstorage npx vitest run`으로 돌린다(저장소 기준은 `.nvmrc`의 24).
+
+## 한 일 (2026-12-20, 브랜치 `ios/app-remaining`)
+- [x] 화면이 시계·다이내믹 아일랜드 밑에 깔리던 것 — `SceneDelegate.swift`의 `SafeTopViewController`가 웹 화면을 시계 아래에서 시작하게 감싼다. 아래 홈 막대 자리는 `nativeShell.ts`가 아이폰에서만 `viewport-fit=cover`를 켜서 탭 막대가 띄운다.
+- [x] 음성 입력 — 플러그인을 8.0.0으로 올려 아이폰 앱에도 들어간다. 아이폰은 말이 끝나도 스스로 멈추지 않아 `nativeSpeech.ts`가 1.8초 조용하면 멈춘다. 권한 문구는 `Info.plist`.
+  - 안드로이드 앱도 다음 빌드부터 8.0.0이 들어간다(쓰는 방법은 같다). 빌드 뒤 음성 입력을 한 번 눌러 본다.
+  - 실제 아이폰에서 말해 보는 확인은 아직 못 했다(시뮬레이터는 마이크 인식이 안 된다).
+- [x] 상담 안내(`/consult`)의 그로블 결제 버튼 — 아이폰 앱에서만 숨긴다(`groble.ts`의 `payHidden`).
+- [x] Apple로 로그인 코드 — `appleLogin.ts`, 로그인 화면 버튼. **Supabase에서 Apple 로그인을 켜야 버튼이 보인다.**
+- [x] 구글 로그인 아이폰 코드 — `VITE_GOOGLE_IOS_CLIENT_ID`가 있어야 동작한다(없으면 "준비 중" 안내).
+- [x] 권한 파일 `ios/App/App/App.entitlements` — 푸시·Apple 로그인·연결된 도메인(moabuli.com).
+- [x] 아이콘·스플래시 — `scripts/make-icons.py`가 만든다(Pillow 필요).
+- [x] 푸시는 아이폰에서 당분간 꺼 둠(`pushNative.ts`의 `pushSupported`) — 아래 2번을 하기 전엔 등록해도 알림이 안 간다.
+
+## 남은 일 — 계정이 있어야 하는 것 (순서대로)
+1. **Apple 개발자 계정** (연 129,000원) → Xcode › Settings › Accounts에 로그인 → App 타깃 › Signing & Capabilities에서 팀 고르기.
+   팀 ID(10자리)를 알려 주면 유니버설 링크 파일을 만든다.
+2. **Apple로 로그인**
+   - developer.apple.com › Identifiers › `moabuli.app` › Sign In with Apple 체크
+   - Supabase › Authentication › Providers › Apple 켜기 › Client IDs에 `moabuli.app` 입력(앱에서만 쓰면 Secret Key는 비워도 된다)
+3. **구글 로그인**
+   - 구글 클라우드 콘솔 › 사용자 인증 정보 › OAuth 클라이언트 ID 만들기 › 유형 iOS › 번들 ID `moabuli.app`
+   - 받은 ID를 `.env.production`에 `VITE_GOOGLE_IOS_CLIENT_ID=…`로 넣는다
+   - `Info.plist`에 `GIDClientID`(그 ID)와 URL 스킴(그 ID를 뒤집은 `com.googleusercontent.apps.…`)을 넣는다
+   - Supabase › Providers › Google › Client IDs에 iOS ID를 쉼표로 덧붙인다
+4. **푸시**
+   - developer.apple.com › Keys › APNs 키(.p8) 만들기 → Firebase 콘솔 › 프로젝트 설정 › 클라우드 메시징 › Apple 앱에 올리기
+   - Firebase에 iOS 앱(`moabuli.app`) 추가 → `GoogleService-Info.plist` 받아 `ios/App/App/`에 넣기
+   - 그 뒤 코드: Firebase Messaging을 붙여 FCM 토큰을 받게 하고 `pushSupported`의 아이폰 막는 줄을 뺀다. 내보낼 때 `aps-environment`는 Xcode가 production으로 바꾼다.
+5. **유니버설 링크** — 팀 ID가 나오면 `public/.well-known/apple-app-site-association`(확장자 없음, `_headers`에 `Content-Type: application/json`)을 만든다. 앱 쪽 받는 코드(`nativeShell.ts` appUrlOpen)와 권한은 이미 있다.
+6. **심사 준비** — App Store Connect 개인정보 라벨, 심사용 계정(이메일·비밀번호), 스크린샷.
+
+## 남은 일 — 정해야 하는 것
+- [ ] 원팀프로젝트 카드·추천(`OneTeamCard`, `reco.ts`, `CalcShell`)은 아이폰 앱에서도 앱 밖 브라우저로 원팀 상세(결제 버튼 있음)를 연다. 심사 3.1에 걸릴 수 있어 아이폰 앱에서 숨길지 정한다. 상담 안내의 "여기서 결제" 설명 글도 그대로다.
+- [ ] 새 칼럼 목록·머니툰은 빌드에 들어가 있어서 앱 업데이트 전엔 안 보인다 → 목록(`columns.json` 등)을 moabuli.com에서 받아 오게 하거나, 라이브 업데이트(Capgo 등, 유료 서비스)를 붙인다. 앞쪽이 가볍다.

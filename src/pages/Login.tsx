@@ -8,6 +8,7 @@ import { pendingInvite } from '../lib/invite'
 import { stashMarketingChoice } from '../lib/marketing'
 import { loginWithGoogle as googleSignIn } from '../lib/googleLogin'
 import { kakaoLoginEnabled, loginWithKakao as kakaoSignIn } from '../lib/kakaoLogin'
+import { appleLoginEnabled, loginWithApple as appleSignIn } from '../lib/appleLogin'
 
 // OAuth 로그인·메일 인증 후 돌아올 주소 (배포 주소가 바뀌어도 자동 대응, 앱에 담긴 화면이면 moabuli.com)
 const redirectTo = publicOrigin() + import.meta.env.BASE_URL
@@ -47,10 +48,13 @@ export default function Login({
   const [members, setMembers] = useState<number | null>(null)
   // 카카오 로그인 — Supabase에서 켜져 있을 때만 버튼을 보인다 (2026-12-18)
   const [kakao, setKakao] = useState(false)
+  // Apple 로그인 — 아이폰 앱이고 Supabase에서 켜져 있을 때만 (2026-12-20)
+  const [apple, setApple] = useState(false)
 
   useEffect(() => {
     let alive = true
     kakaoLoginEnabled().then((on) => alive && setKakao(on))
+    appleLoginEnabled().then((on) => alive && setApple(on))
     return () => {
       alive = false
     }
@@ -138,6 +142,13 @@ export default function Login({
     // 웹: 성공하면 구글 로그인 페이지로 리디렉션됨 / 앱: 계정 선택 후 바로 로그인
   }
 
+  const loginWithApple = async () => {
+    setError('')
+    stashMarketingChoice(marketing)
+    const { error: err } = await appleSignIn()
+    if (err) setError(koError(err))
+  }
+
   const loginWithKakao = async () => {
     setError('')
     stashMarketingChoice(marketing)
@@ -212,10 +223,21 @@ export default function Login({
             </button>
           )}
 
+          {/* Apple 로그인 — 애플 가이드: 검은 바탕 흰 글씨, 다른 로그인 버튼과 같은 크기 */}
+          {apple && (
+            <button
+              onClick={loginWithApple}
+              className={`${kakao ? 'mt-2.5' : 'mt-7'} flex h-13 w-full items-center justify-center gap-2.5 rounded-btn bg-black py-3.5 text-[15px] font-bold text-white shadow-card active:opacity-80`}
+            >
+              <AppleIcon />
+              Apple로 계속하기
+            </button>
+          )}
+
           {/* 구글 로그인 */}
           <button
             onClick={loginWithGoogle}
-            className={`${kakao ? 'mt-2.5' : 'mt-7'} flex h-13 w-full items-center justify-center gap-2.5 rounded-btn border border-line bg-white py-3.5 text-[15px] font-bold text-ink shadow-card active:bg-line`}
+            className={`${kakao || apple ? 'mt-2.5' : 'mt-7'} flex h-13 w-full items-center justify-center gap-2.5 rounded-btn border border-line bg-white py-3.5 text-[15px] font-bold text-ink shadow-card active:bg-line`}
           >
             <GoogleIcon />
             구글로 계속하기
@@ -299,7 +321,7 @@ export default function Login({
                 <a href="#/legal/terms" className="text-brand underline">
                   이용약관
                 </a>
-                에 동의합니다. ({kakao ? '카카오·구글' : '구글'} 로그인 포함)
+                에 동의합니다. ({[kakao && '카카오', apple && 'Apple', '구글'].filter(Boolean).join('·')} 로그인 포함)
               </span>
             </label>
 
@@ -325,6 +347,17 @@ export default function Login({
         </div>
       </div>
     </div>
+  )
+}
+
+function AppleIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+      <path
+        fill="#fff"
+        d="M17.05 12.54c-.03-2.75 2.25-4.07 2.35-4.13-1.28-1.87-3.27-2.13-3.98-2.16-1.69-.17-3.3 1-4.16 1-.86 0-2.18-.98-3.59-.95-1.84.03-3.55 1.07-4.5 2.72-1.92 3.33-.49 8.25 1.38 10.95.92 1.32 2 2.8 3.43 2.75 1.38-.06 1.9-.89 3.56-.89 1.66 0 2.13.89 3.58.86 1.48-.03 2.42-1.34 3.32-2.67 1.05-1.53 1.48-3.02 1.5-3.1-.03-.01-2.87-1.1-2.9-4.38zM14.32 4.47c.76-.92 1.27-2.2 1.13-3.47-1.09.04-2.42.73-3.2 1.64-.7.81-1.32 2.11-1.15 3.36 1.22.09 2.46-.62 3.22-1.53z"
+      />
+    </svg>
   )
 }
 

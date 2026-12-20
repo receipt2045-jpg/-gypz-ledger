@@ -5,6 +5,16 @@
  *  - 프리미엄 상담 AMm86y → /consult/apply?plan=premium (100만 원이라 그로블 확인 뒤 판매)
  *  - 원팀 7기 AHvm6y(99만)·얼리버드 x7vBcK(89만, 3자리) → /oneteam/thanks (상세는 public/oneteam/)
  */
+import { Capacitor } from '@capacitor/core'
+
+/**
+ * 아이폰 앱에서는 결제 버튼을 보이지 않는다 (2026-12-20, 애플 심사 3.1 — 앱 밖 결제로 보내는 버튼이 있으면 반려).
+ * 웹과 안드로이드 앱은 예전 그대로다.
+ */
+export function payHidden(): boolean {
+  return Capacitor.getPlatform() === 'ios'
+}
+
 export const GROBLE_PAY = {
   consultBasic: 'https://www.groble.im/payment/pxFS39',
   consultPremium: 'https://www.groble.im/payment/AMm86y',

@@ -16,6 +16,9 @@ const TOKEN_KEY = 'pushToken'
 export type PushPermission = 'granted' | 'denied' | 'prompt'
 
 export function pushSupported(): boolean {
+  // 아이폰 앱은 아직 끈다 (2026-12-20) — 서버는 FCM 토큰으로 보내는데, Firebase를 붙이기 전의 아이폰은
+  // APNs 토큰을 줘서 등록해도 알림이 가지 않는다. Firebase(GoogleService-Info.plist)를 붙이면 이 줄을 뺀다. docs/ios-app.md
+  if (Capacitor.getPlatform() === 'ios') return false
   return isNative() && Capacitor.isPluginAvailable('PushNotifications')
 }
 

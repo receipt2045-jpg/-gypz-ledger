@@ -1,20 +1,30 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const start = vi.fn(async (_o: unknown): Promise<{ matches?: string[] }> => ({ matches: ['커피 사천오백원'] }))
 const requestPermissions = vi.fn(async () => ({ speechRecognition: 'granted' }))
 const stop = vi.fn(async () => {})
+let partial: ((d: { matches: string[] }) => void) | null = null
+const removeListener = vi.fn(async () => {})
+const platform = vi.fn(() => 'android')
+vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => platform() } }))
 vi.mock('@capacitor-community/speech-recognition', () => ({
   SpeechRecognition: {
     start: (o: unknown) => start(o),
     requestPermissions: () => requestPermissions(),
     stop: () => stop(),
+    addListener: async (_name: string, fn: (d: { matches: string[] }) => void) => {
+      partial = fn
+      return { remove: removeListener }
+    },
   },
 }))
 
-import { NativeSpeech } from './nativeSpeech'
+import { IOS_NO_SPEECH_MS, IOS_SILENCE_MS, NativeSpeech } from './nativeSpeech'
 
 beforeEach(() => {
   vi.clearAllMocks()
+  platform.mockReturnValue('android')
+  partial = null
 })
 
 function run(rec: NativeSpeech) {
@@ -93,6 +103,75 @@ describe('NativeSpeech', () => {
     new NativeSpeech().stop()
     await vi.waitFor(() => expect(warn).toHaveBeenCalled())
     expect(stop).toHaveBeenCalledTimes(1)
+    warn.mockRestore()
+  })
+})
+
+describe('NativeSpeech — 아이폰', () => {
+  beforeEach(() => {
+    platform.mockReturnValue('ios')
+    start.mockResolvedValue({})
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    start.mockImplementation(async () => ({ matches: ['커피 사천오백원'] }))
+  })
+
+  function begin() {
+    const rec = new NativeSpeech()
+    const got: string[] = []
+    const onend = vi.fn()
+    const onerror = vi.fn()
+    rec.onresult = (ev) => got.push(ev.results[0][0].transcript)
+    rec.onend = onend
+    rec.onerror = onerror
+    rec.start()
+    return { rec, got, onend, onerror }
+  }
+
+  it('중간 결과를 받다가 잠깐 조용하면 스스로 멈추고 마지막으로 들은 말을 넘긴다', async () => {
+    const { got, onend, onerror } = begin()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(start).toHaveBeenCalledWith({ language: 'ko-KR', maxResults: 1, partialResults: true, popup: false })
+    partial?.({ matches: ['커피'] })
+    await vi.advanceTimersByTimeAsync(IOS_SILENCE_MS - 100)
+    partial?.({ matches: ['커피 사천오백원'] })
+    await vi.advanceTimersByTimeAsync(IOS_SILENCE_MS - 100)
+    expect(onend).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(200)
+    expect(got).toEqual(['커피 사천오백원'])
+    expect(stop).toHaveBeenCalledTimes(1)
+    expect(removeListener).toHaveBeenCalledTimes(1)
+    expect(onend).toHaveBeenCalledTimes(1)
+    expect(onerror).not.toHaveBeenCalled()
+  })
+
+  it('아무 말이 없으면 조용히 끝낸다', async () => {
+    const { got, onend, onerror } = begin()
+    await vi.advanceTimersByTimeAsync(IOS_NO_SPEECH_MS + 10)
+    expect(got).toEqual([])
+    expect(onerror).not.toHaveBeenCalled()
+    expect(onend).toHaveBeenCalledTimes(1)
+  })
+
+  it('마이크 버튼을 다시 누르면(stop) 바로 멈추고 들은 말을 넘긴다', async () => {
+    const { rec, got, onend } = begin()
+    await vi.advanceTimersByTimeAsync(0)
+    partial?.({ matches: ['점심 만원'] })
+    rec.stop()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(got).toEqual(['점심 만원'])
+    expect(onend).toHaveBeenCalledTimes(1)
+  })
+
+  it('마이크를 막아 두면 마이크가 막혔다고 알린다', async () => {
+    start.mockRejectedValueOnce(new Error('User denied access to microphone'))
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { onend, onerror } = begin()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(onerror).toHaveBeenCalledWith({ error: 'not-allowed' })
+    expect(onend).toHaveBeenCalledTimes(1)
     warn.mockRestore()
   })
 })

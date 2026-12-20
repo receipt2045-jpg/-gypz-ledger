@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const native = vi.hoisted(() => ({ on: false }))
-vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => native.on } }))
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { isNativePlatform: () => native.on, getPlatform: () => (native.on ? 'android' : 'web') },
+}))
 vi.mock('@capacitor/app', () => ({ App: { addListener: vi.fn(async () => ({})), exitApp: vi.fn() } }))
 vi.mock('@capacitor/browser', () => ({ Browser: { open: vi.fn(async () => {}) } }))
 import { isExternalUrl, isOurUrl } from './nativeShell'

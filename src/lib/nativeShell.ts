@@ -5,6 +5,7 @@
  * - 원팀·상담 신청서·카톡 같은 바깥 링크는 앱 밖 브라우저로
  * - 화면을 앱에 담은 앱(아이폰, 2026-12-18~)은 moabuli.com 링크를 웹사이트로 넘어가지 않고 앱 안 화면으로
  */
+import { Capacitor } from '@capacitor/core'
 import { App } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
 import { isNative } from './native'
@@ -61,6 +62,13 @@ let installed = false
 export function installNativeShell(): void {
   if (!isNative() || installed) return
   installed = true
+
+  // 아이폰: 아래 탭 막대가 홈 막대와 겹치지 않게 — viewport-fit=cover여야 env(safe-area-inset-bottom)이 값을 준다 (2026-12-20)
+  if (Capacitor.getPlatform() === 'ios') {
+    document
+      .querySelector('meta[name="viewport"]')
+      ?.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover')
+  }
 
   listen(
     () =>
