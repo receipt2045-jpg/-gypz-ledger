@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { ChevronRight, PenLine } from 'lucide-react'
 import { amIAdmin, fetchPosts, type Post } from '../lib/posts'
 import { markStartSeen } from '../lib/startGuide'
+import { oneteamHidden } from '../lib/groble'
 import ShareList from '../components/ShareList'
 import TodayEconomy, { IVORY, NAVY, SectionHead } from '../components/TodayEconomy'
 import MoneyAd from '../components/MoneyAd'
@@ -152,7 +153,7 @@ export default function Info() {
           <div className="lg:hidden">
             <MoneyAd variant="band" />
           </div>
-          {oneTeam}
+          {!oneteamHidden() && oneTeam}
           <a
             href={COLLAB_URL}
             className="block text-center text-[12px] text-cap underline underline-offset-2"

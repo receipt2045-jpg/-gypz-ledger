@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useNumberText } from '../lib/useNumberText'
 import ShareMore from './ShareMore'
+import { oneteamHidden } from '../lib/groble'
 
 /** 원팀프로젝트 — 상담 창구가 열리기 전까지 계산기 아래 '결영이네와 같이'가 여기로 간다 */
 export const ONETEAM_URL = 'https://moabuli.com/oneteam/'
@@ -42,7 +43,7 @@ export default function CalcShell({
         <p className="mt-1 text-[13.5px] leading-relaxed text-sub">{lead}</p>
       </header>
       {children}
-      {cta && (
+      {cta && !oneteamHidden() && (
         <a
           href={ONETEAM_URL}
           target="_blank"

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Check, ChevronRight, Eye, Hourglass, Share2 } from 'lucide-react'
 import OneTeamCard from '../components/OneTeamCard'
+import { oneteamHidden } from '../lib/groble'
 import SiteFooter from '../components/SiteFooter'
 import { ShareCover } from '../components/CuteArt'
 import ShareNav from '../components/ShareNav'
@@ -314,12 +315,15 @@ function Hero({
 
 /** 단톡방 칸 자리 — 원팀프로젝트 (2026-11-30 결영 선택). 옆에 지금 많이 보는 자료 */
 function OneTeamBand({ popular, open }: { popular: ShareItem[]; open: (s: ShareItem) => void }) {
+  // 아이폰 앱에서는 원팀 홍보를 빼고 많이 보는 자료만 남긴다 (lib/groble.ts oneteamHidden)
+  const hide = oneteamHidden()
+  if (hide && popular.length === 0) return null
   return (
     <section
-      aria-label="원팀프로젝트"
-      className="rounded-2xl bg-brand/10 px-5 py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center lg:gap-10 lg:px-9 lg:py-8"
+      aria-label={hide ? '지금 많이 보는 자료' : '원팀프로젝트'}
+      className={`rounded-2xl bg-brand/10 px-5 py-6 lg:px-9 lg:py-8 ${hide ? '' : 'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center lg:gap-10'}`}
     >
-      <div>
+      <div hidden={hide}>
         <p className="text-[13px] font-bold text-brand">원팀프로젝트</p>
         <p className="mt-1 text-[20px] font-extrabold leading-snug text-ink lg:text-[23px]">
           부부가 &apos;원팀&apos;으로 하는 40일 재테크
@@ -338,7 +342,7 @@ function OneTeamBand({ popular, open }: { popular: ShareItem[]; open: (s: ShareI
         </a>
       </div>
       {popular.length > 0 && (
-        <div className="mt-5 rounded-xl bg-white px-4 py-3 lg:mt-0">
+        <div className={`rounded-xl bg-white px-4 py-3 lg:mt-0 ${hide ? '' : 'mt-5'}`}>
           <p className="text-[13px] font-bold text-cap">지금 많이 보는 자료</p>
           <ol>
             {popular.map((s, i) => (

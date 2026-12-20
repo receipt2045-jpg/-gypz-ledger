@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, EyeOff, Share2, Trash2 } from 'lucide-react'
 import SiteFooter from '../components/SiteFooter'
 import { supabase } from '../lib/supabase'
 import { ONETEAM_URL } from '../components/CalcShell'
+import { oneteamHidden } from '../lib/groble'
 import {
   QNA_CATEGORIES,
   QNA_TEMPLATES,
@@ -519,21 +520,23 @@ function QnaDetail({ id }: { id: string }) {
 
       <div className="rounded-card bg-white p-4 shadow-card">
         <p className="text-[13px] font-bold text-sub">우리집 숫자로 자세히 보고 싶다면</p>
-        <div className="mt-2.5 grid grid-cols-2 gap-2">
+        <div className={`mt-2.5 grid gap-2 ${oneteamHidden() ? 'grid-cols-1' : 'grid-cols-2'}`}>
           <button
             onClick={() => navigate('/consult')}
             className="rounded-btn border border-line py-2.5 text-[13px] font-bold text-ink active:bg-bg"
           >
             1:1 상담 신청
           </button>
-          <a
-            href={ONETEAM_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="rounded-btn border border-line py-2.5 text-center text-[13px] font-bold text-ink active:bg-bg"
-          >
-            원팀 프로젝트
-          </a>
+          {!oneteamHidden() && (
+            <a
+              href={ONETEAM_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-btn border border-line py-2.5 text-center text-[13px] font-bold text-ink active:bg-bg"
+            >
+              원팀 프로젝트
+            </a>
+          )}
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronRight, Pause, Play } from 'lucide-react'
 import { ONETEAM_URL } from './CalcShell'
+import { oneteamHidden } from '../lib/groble'
 
 /**
  * 부부들이 실제로 하는 고민 (결영이네 문구, 2026-10-23). [대괄호] 안은 금색.
@@ -82,7 +83,7 @@ function Gold({ text }: { text: string }) {
  * "부부가 한 팀으로 재테크" 같은 설명보다, 읽는 사람이 "어 우리 얘기네" 하는 고민을 먼저 보여준다.
  * 어두운 바탕 + 인스타 스토리처럼 차오르는 막대 (2026-10-24).
  */
-export default function OneTeamCard({
+function OneTeamCardView({
   onStory,
   variant: fixed,
   square,
@@ -217,4 +218,10 @@ export default function OneTeamCard({
       </button>
     </section>
   )
+}
+
+/** 아이폰 앱에서는 보이지 않는다 (lib/groble.ts oneteamHidden) */
+export default function OneTeamCard(props: Parameters<typeof OneTeamCardView>[0]) {
+  if (oneteamHidden()) return null
+  return <OneTeamCardView {...props} />
 }

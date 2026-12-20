@@ -15,6 +15,12 @@ export function payHidden(): boolean {
   return Capacitor.getPlatform() === 'ios'
 }
 
+/**
+ * 원팀프로젝트 홍보(카드·띠·추천)도 아이폰 앱에서는 보이지 않는다 (2026-12-20).
+ * 누르면 앱 밖 브라우저로 원팀 상세(결제 버튼 있음)가 열려서 같은 심사 기준에 걸린다.
+ */
+export const oneteamHidden = payHidden
+
 export const GROBLE_PAY = {
   consultBasic: 'https://www.groble.im/payment/pxFS39',
   consultPremium: 'https://www.groble.im/payment/AMm86y',

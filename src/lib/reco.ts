@@ -6,6 +6,7 @@ import { supabase } from './supabase'
 import { monthConfessions } from './confessLedger'
 import { abbreviateKRW } from './format'
 import { NO_SPEND } from './constants'
+import { oneteamHidden } from './groble'
 import type { BudgetItem, Confession } from '../types'
 
 const ONETEAM_URL = 'https://moabuli.com/oneteam/' // components/CalcShell과 같은 주소
@@ -73,7 +74,7 @@ export function pickConfessReco(
     const spent = month
       .filter((c) => c.kind === 'variable' && c.category === cat && c.category !== NO_SPEND)
       .reduce((s, c) => s + c.amount, 0)
-    if (spent > planned) {
+    if (spent > planned && !oneteamHidden()) {
       candidates.push({
         id: 'oneteam-over',
         tag: '모아불리 추천',
@@ -88,8 +89,9 @@ export function pickConfessReco(
   return candidates.find((c) => !seen(c.id)) ?? null
 }
 
-/** 월말 정산을 마친 화면 — 남은 돈(모자란 돈)을 어디에 둘지 */
-export function settleReco(surplus: number): RecoCard {
+/** 월말 정산을 마친 화면 — 남은 돈(모자란 돈)을 어디에 둘지. 아이폰 앱에서는 없다(원팀 홍보) */
+export function settleReco(surplus: number): RecoCard | null {
+  if (oneteamHidden()) return null
   const amount = abbreviateKRW(Math.abs(surplus))
   return {
     id: surplus >= 0 ? 'settle-surplus' : 'settle-deficit',

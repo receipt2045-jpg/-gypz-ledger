@@ -36,3 +36,13 @@ describe('원팀프로젝트 카드 — 고민 문구가 3초마다 바뀐다 (2
     expect(screen.getByText('아무도 안 해준다', { selector: 'span' })).toBeInTheDocument()
   })
 })
+
+describe('아이폰 앱 (2026-12-20, 심사 3.1)', () => {
+  it('원팀 카드를 보이지 않는다', async () => {
+    const { Capacitor } = await import('@capacitor/core')
+    const spy = vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('ios')
+    const { container } = render(<OneTeamCard onStory={() => {}} />)
+    expect(container).toBeEmptyDOMElement()
+    spy.mockRestore()
+  })
+})

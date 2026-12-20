@@ -27,6 +27,7 @@ import { leaveNumbersFromLedgers, type LedgerNumbers } from '../lib/leaveFromLed
 import { useLedgerStore } from '../lib/store'
 import { supabase } from '../lib/supabase'
 import { isNative, shareFile } from '../lib/native'
+import { oneteamHidden } from '../lib/groble'
 import { fetchHouseholdData, getMyMembership } from '../lib/db'
 import { formatMonthKorean } from '../lib/format'
 import type { MonthlyLedger } from '../types'
@@ -251,8 +252,11 @@ export default function ParentalLeave() {
               <ShareMore />
             </div>
 
-            {/* ── 원팀프로젝트 */}
-            <div className="mt-5 rounded-card border-[1.5px] border-brand bg-white p-5">
+            {/* ── 원팀프로젝트 (아이폰 앱에서는 숨긴다) */}
+            <div
+              hidden={oneteamHidden()}
+              className="mt-5 rounded-card border-[1.5px] border-brand bg-white p-5"
+            >
               <p className="text-[12px] font-bold text-brand">결영이네 원팀프로젝트</p>
               <p className="mt-1 text-[18px] font-bold leading-snug text-ink">
                 적자 나는 달, 없도록 미리 공부해요.

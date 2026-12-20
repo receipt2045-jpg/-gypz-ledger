@@ -756,6 +756,7 @@ export default function Checkup() {
     })
     const newNetWorth = netWorthOf({ ym, items: assets })
     const nwDelta = newNetWorth - prevNetWorth
+    const settleCard = settleReco(s.surplus)
     return (
       <Frame>
         <div className="flex flex-1 flex-col items-center px-6 pb-28 pt-14 text-center animate-fade-up">
@@ -795,9 +796,11 @@ export default function Checkup() {
           )}
 
           {/* 남은 돈을 어디에 둘지 고민하는 순간 — 원팀·1:1 상담 (2026-10-24) */}
-          <div className="mt-5 w-full">
-            <RecoCard card={settleReco(s.surplus)} slot="settle" />
-          </div>
+          {settleCard && (
+            <div className="mt-5 w-full">
+              <RecoCard card={settleCard} slot="settle" />
+            </div>
+          )}
         </div>
         <BottomBar>
           <button
