@@ -22,6 +22,7 @@
 - [x] 상담 안내(`/consult`)의 그로블 결제 버튼 — 아이폰 앱에서만 숨긴다(`groble.ts`의 `payHidden`).
 - [x] 원팀프로젝트 홍보(카드·띠·추천·버튼) — 아이폰 앱에서만 숨긴다(`groble.ts`의 `oneteamHidden`). 누르면 앱 밖 브라우저로 결제 버튼이 있는 원팀 상세가 열려서다. 원팀 이야기(`/story`)로 가는 띠도 같이 숨겼다. 상담 안내의 "여기서 결제" 설명 글은 그대로다.
 - [x] 카카오 로그인 (2026-12-21) — 아이폰 앱에서만. 앱 안 로그인 창 → `moabuli.com/?code=…` → 그 화면이 `moabuli://auth?code=…`로 앱에 넘김(`appReturn.ts`, `main.tsx`) → 앱이 로그인(`kakaoLogin.ts`, PKCE). 앱 주소 `moabuli://`는 `Info.plist`에 등록. **웹 쪽 넘기는 화면이 moabuli.com에 올라가 있어야 동작한다.** 안드로이드 앱은 아직 숨김.
+  - 로그인 창은 아이폰의 로그인 전용 창(`SceneDelegate.swift`의 `WebAuthPlugin`, ASWebAuthenticationSession)을 쓴다. 앱 안 사파리 화면은 로그인 뒤 앱으로 저절로 넘어오지 못했다. 실제 아이폰(13 mini)에서 로그인되는 것을 확인했다(2026-12-21).
 - [x] Apple로 로그인 코드 — `appleLogin.ts`, 로그인 화면 버튼. **Supabase에서 Apple 로그인을 켜야 버튼이 보인다.**
 - [x] 구글 로그인 아이폰 코드 — `VITE_GOOGLE_IOS_CLIENT_ID`가 있어야 동작한다(없으면 "준비 중" 안내).
 - [x] 권한 파일 `ios/App/App/App.entitlements` — 푸시·Apple 로그인·연결된 도메인(moabuli.com).

@@ -10,10 +10,10 @@
  *   로그인이 앱이 아니라 브라우저에 남는다. 아이폰과 같은 길을 쓰려면 앱 주소(moabuli://)를 안드로이드 앱에도 등록해야 한다.
  */
 import { createClient } from '@supabase/supabase-js'
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { App } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
-import { codeFromAppUrl } from './appReturn'
+import { APP_RETURN_SCHEME, codeFromAppUrl } from './appReturn'
 import { SITE, bundledApp } from './site'
 import { isNative } from './native'
 import { markOAuthStart, supabase } from './supabase'
@@ -21,6 +21,14 @@ import { markOAuthStart, supabase } from './supabase'
 let enabled: Promise<boolean> | null = null
 
 /** Supabase에 카카오 로그인이 켜져 있는지 (한 번만 묻는다) */
+/**
+ * 아이폰의 로그인 전용 창 (ios/App/App/SceneDelegate.swift의 WebAuthPlugin).
+ * 앱 주소(moabuli://…)로 돌아오면 창이 저절로 닫히고 그 주소를 돌려준다.
+ */
+const WebAuth = registerPlugin<{
+  start(o: { url: string; scheme: string }): Promise<{ url?: string; cancelled?: boolean }>
+}>('WebAuth')
+
 /** 앱 안 로그인 창으로 하는 앱인가 — 지금은 아이폰 앱만 */
 const inAppFlow = () => bundledApp() && Capacitor.getPlatform() === 'ios'
 
@@ -40,6 +48,33 @@ export function kakaoLoginEnabled(): Promise<boolean> {
 }
 
 const FAILED = '카카오 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.'
+
+/** 앱 안 사파리 화면으로 열고, 앱 주소로 돌아온 code를 기다린다. 창을 닫으면 null */
+async function viaBrowser(url: string): Promise<string | null> {
+  const handles: { remove: () => Promise<void> }[] = []
+  try {
+    return await new Promise<string | null>((resolve, reject) => {
+      Promise.all([
+        App.addListener('appUrlOpen', ({ url }) => {
+          const got = codeFromAppUrl(url)
+          if (got) resolve(got)
+        }),
+        // 로그인 창을 그냥 닫았다
+        Browser.addListener('browserFinished', () => resolve(null)),
+      ])
+        .then((hs) => {
+          handles.push(...hs)
+          return Browser.open({ url })
+        })
+        .catch(reject)
+    })
+  } catch (err) {
+    console.error('카카오 로그인 창 열기 실패', err)
+    return null
+  } finally {
+    handles.forEach((h) => h.remove().catch(() => {}))
+  }
+}
 
 /** 아이폰 앱: 앱 안 로그인 창 → 앱 주소로 돌아온 code → 로그인 */
 async function loginWithKakaoInApp(): Promise<{ error: string | null }> {
@@ -64,29 +99,20 @@ async function loginWithKakaoInApp(): Promise<{ error: string | null }> {
   })
   if (error || !data.url) return { error: error?.message ?? FAILED }
 
-  const handles: { remove: () => Promise<void> }[] = []
   let code: string | null
-  try {
-    code = await new Promise<string | null>((resolve, reject) => {
-      Promise.all([
-        App.addListener('appUrlOpen', ({ url }) => {
-          const got = codeFromAppUrl(url)
-          if (got) resolve(got)
-        }),
-        // 로그인 창을 그냥 닫았다
-        Browser.addListener('browserFinished', () => resolve(null)),
-      ])
-        .then((hs) => {
-          handles.push(...hs)
-          return Browser.open({ url: data.url })
-        })
-        .catch(reject)
-    })
-  } catch (err) {
-    console.error('카카오 로그인 창 열기 실패', err)
-    return { error: FAILED }
-  } finally {
-    handles.forEach((h) => h.remove().catch(() => {}))
+  if (Capacitor.isPluginAvailable('WebAuth')) {
+    // 로그인 전용 창 — 끝나면 저절로 닫히고 앱으로 돌아온다
+    try {
+      const back = await WebAuth.start({ url: data.url, scheme: APP_RETURN_SCHEME })
+      code = back.url ? codeFromAppUrl(back.url) : null
+      if (!back.cancelled && !code) return { error: FAILED }
+    } catch (err) {
+      console.error('카카오 로그인 창 열기 실패', err)
+      return { error: FAILED }
+    }
+  } else {
+    // 로그인 전용 창이 없는 앱: 앱 안 사파리 화면 — 끝나면 "앱으로 돌아가기"를 눌러야 할 수 있다
+    code = await viaBrowser(data.url)
   }
   if (!code) return { error: null }
   Browser.close().catch(() => {})

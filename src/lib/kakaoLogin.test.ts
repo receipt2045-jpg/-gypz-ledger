@@ -14,11 +14,16 @@ const h = vi.hoisted(() => ({
   webSignIn: vi.fn(),
   markOAuthStart: vi.fn(),
   createClient: vi.fn(),
+  webAuth: false,
+  webAuthStart: vi.fn(),
 }))
 
 vi.mock('./native', () => ({ isNative: () => h.native }))
 vi.mock('./site', () => ({ SITE: 'https://moabuli.com', bundledApp: () => h.bundled }))
-vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => h.platform } }))
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { getPlatform: () => h.platform, isPluginAvailable: () => h.webAuth },
+  registerPlugin: () => ({ start: (o: unknown) => h.webAuthStart(o) }),
+}))
 vi.mock('@capacitor/app', () => ({
   App: {
     addListener: async (name: string, fn: (e: { url: string }) => void) => {
@@ -58,7 +63,7 @@ beforeEach(() => {
   vi.unstubAllEnvs()
   vi.stubEnv('VITE_SUPABASE_URL', 'https://x.supabase.co')
   vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon')
-  Object.assign(h, { native: false, platform: 'web', bundled: false, listeners: {} })
+  Object.assign(h, { native: false, platform: 'web', bundled: false, listeners: {}, webAuth: false })
   h.webSignIn.mockResolvedValue({ error: null })
   h.pkceSignIn.mockResolvedValue({ data: { url: 'https://x.supabase.co/auth/v1/authorize?provider=kakao' }, error: null })
   h.exchange.mockResolvedValue({ data: { session: { access_token: 'AT', refresh_token: 'RT' } }, error: null })
@@ -95,7 +100,35 @@ describe('카카오 로그인 — 버튼을 보일지', () => {
   })
 })
 
-describe('카카오 로그인 — 아이폰 앱 (2026-12-21)', () => {
+describe('카카오 로그인 — 아이폰 앱, 로그인 전용 창 (2026-12-21)', () => {
+  it('전용 창이 돌려준 앱 주소의 code로 로그인한다 — 사파리 화면은 열지 않는다', async () => {
+    iphoneApp()
+    h.webAuth = true
+    h.webAuthStart.mockResolvedValue({ url: 'moabuli://auth?code=CODE-9' })
+    const m = await load()
+    expect(await m.loginWithKakao('ignored')).toEqual({ error: null })
+    expect(h.webAuthStart).toHaveBeenCalledWith({
+      url: 'https://x.supabase.co/auth/v1/authorize?provider=kakao',
+      scheme: 'moabuli',
+    })
+    expect(h.exchange).toHaveBeenCalledWith('CODE-9')
+    expect(h.setSession).toHaveBeenCalledWith({ access_token: 'AT', refresh_token: 'RT' })
+    expect(h.open).not.toHaveBeenCalled()
+  })
+
+  it('창을 닫으면 오류 없이 끝내고, code 없이 돌아오면 실패로 알린다', async () => {
+    iphoneApp()
+    h.webAuth = true
+    h.webAuthStart.mockResolvedValueOnce({ cancelled: true })
+    const m = await load()
+    expect(await m.loginWithKakao('ignored')).toEqual({ error: null })
+    h.webAuthStart.mockResolvedValueOnce({ url: 'moabuli://auth?error=access_denied' })
+    expect((await m.loginWithKakao('ignored')).error).toContain('실패했어요')
+    expect(h.exchange).not.toHaveBeenCalled()
+  })
+})
+
+describe('카카오 로그인 — 아이폰 앱, 전용 창이 없을 때 (사파리 화면)', () => {
   it('앱 안 로그인 창을 열고, 앱 주소로 돌아온 code로 로그인한다', async () => {
     iphoneApp()
     const m = await load()

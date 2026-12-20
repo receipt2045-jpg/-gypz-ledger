@@ -6,7 +6,8 @@
  * - 웹의 로그인은 주소 뒤 #access_token=… 으로 돌아오고 ?code= 는 쓰지 않는다. 그래서 ?code= 는 앱에서 온 것이다.
  * - code만으로는 로그인할 수 없다. 로그인을 시작한 앱이 들고 있는 확인 값(PKCE)이 있어야 한다.
  */
-export const APP_RETURN = 'moabuli://auth'
+export const APP_RETURN_SCHEME = 'moabuli'
+export const APP_RETURN = `${APP_RETURN_SCHEME}://auth`
 
 /** 앱으로 넘길 주소. 넘길 게 아니면 null */
 export function appReturnUrl(loc: { pathname: string; search: string }): string | null {
