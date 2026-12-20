@@ -11,6 +11,7 @@ type Q = { table: string; patch?: Record<string, unknown>; eqs: Record<string, u
 const calls: Q[] = []
 let cancelledIds: string[] = []
 let claimable: string[] = []
+let doneRows: { id: string; member_no: number; amount: number; paid_at: string }[] = []
 
 vi.mock('./supabase', () => {
   const builder = (table: string) => {
@@ -29,6 +30,7 @@ vi.mock('./supabase', () => {
         calls.push(q)
         let data: { id: string }[] = []
         if (!q.patch && q.eqs.status === 'cancelled') data = cancelledIds.map((id) => ({ id }))
+        if (!q.patch && q.eqs.status === 'done') data = doneRows
         if (q.patch?.status === 'done')
           data = (q.eqs['in:id'] as string[])
             .filter((id) => claimable.includes(id))
@@ -69,6 +71,7 @@ beforeEach(() => {
   calls.length = 0
   cancelledIds = []
   claimable = []
+  doneRows = []
   useAutoLogNotice.getState().clear()
   vi.mocked(insertConfession).mockClear()
   vi.mocked(deleteConfession).mockClear()
@@ -141,5 +144,42 @@ describe('결제 알림 바로 적기', () => {
     expect(useLedgerStore.getState().confessions).toHaveLength(0)
     expect(deleteConfession).toHaveBeenCalledWith('old-not-loaded')
     expect(calls.some((q) => q.patch?.status === 'dismissed')).toBe(true)
+  })
+
+  it('같은 알림이 두 번 들어와도 한 번만 적고 겹친 건은 치운다', async () => {
+    const a = row('a', 5960, '쿠팡', 1)
+    const b = {
+      ...row('b', 5960, '쿠팡', 1),
+      paidAt: new Date(Date.parse(a.paidAt) + 20_000).toISOString(),
+    }
+    vi.mocked(fetchAutoLogPending).mockResolvedValue([a, b])
+    claimable = ['a', 'b']
+    // 가져간 뒤에는 둘 다 done으로 읽힌다
+    doneRows = [a, b].map((r) => ({ id: r.id, member_no: 1, amount: 5960, paid_at: r.paidAt }))
+    const out = await applyAutoLog()
+    expect(out.map((x) => x.id)).toEqual(['a'])
+    expect(useLedgerStore.getState().confessions).toHaveLength(1)
+    const dismissed = calls.find((q) => q.patch?.status === 'dismissed')
+    expect(dismissed?.eqs['in:id']).toEqual(['b'])
+  })
+
+  it('앞서 알림으로 적은 건과 같은 알림이 나중에 또 오면 적지 않는다', async () => {
+    const b = row('b', 5960, '쿠팡', 1)
+    vi.mocked(fetchAutoLogPending).mockResolvedValue([b])
+    claimable = ['b']
+    doneRows = [
+      { id: 'a', member_no: 1, amount: 5960, paid_at: b.paidAt },
+      { id: 'b', member_no: 1, amount: 5960, paid_at: b.paidAt },
+    ]
+    expect(await applyAutoLog()).toEqual([])
+    expect(useLedgerStore.getState().confessions).toHaveLength(0)
+  })
+
+  it('다른 사람의 같은 금액 결제는 따로 적는다', async () => {
+    const b = row('b', 5960, '쿠팡', 2)
+    vi.mocked(fetchAutoLogPending).mockResolvedValue([b])
+    claimable = ['b']
+    doneRows = [{ id: 'a', member_no: 1, amount: 5960, paid_at: b.paidAt }]
+    expect(await applyAutoLog()).toHaveLength(1)
   })
 })

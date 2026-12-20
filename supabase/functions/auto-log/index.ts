@@ -5,7 +5,8 @@
 //   Authorization: Bearer <설정에서 받은 내 전용 키>
 //   { "raw_text": "...알림 글...", "source": "ios_shortcut_push", "received_at": "2026-12-19T18:42:05+09:00" }
 // 읽은 값만 '알림으로 온 결제' 확인함(auto_log_inbox)에 넣는다. 알림 원문은 저장하지 않는다.
-// 기록(confessions)에는 바로 넣지 않는다 — 앱 기록 화면에서 한 번 눌러 확정.
+// 기록(confessions)은 앱이 열려 있을 때 바로 적는다(src/lib/autoLogApply.ts). 같은 알림이 동시에 두 번 와
+// 아래 3분 확인을 둘 다 지나도 앱이 한 번만 적는다.
 //
 // Verify JWT는 꺼야 한다(로그인 토큰이 아니라 전용 키로 부른다). 키 확인은 아래에서 한다.
 // 설정(Secrets): 기본값 SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 말고는 없음.
@@ -106,7 +107,7 @@ Deno.serve(async (req) => {
       // 같은 금액 건을 '취소됨'으로 — 이미 가계부에 적은 건(done)이면 앱이 그 기록을 지운다 (2026-12-20 바로 적기)
       const { data: rows } = await db
         .from('auto_log_inbox')
-        .select('id')
+        .select('id, paid_at')
         .eq('household_id', hid)
         .eq('member_no', no)
         .eq('amount', parsed.amount)
@@ -114,8 +115,19 @@ Deno.serve(async (req) => {
         .gte('paid_at', new Date(received.getTime() - CANCEL_MS).toISOString())
         .order('paid_at', { ascending: false })
         .limit(1)
-      if (rows?.length)
-        await db.from('auto_log_inbox').update({ status: 'cancelled' }).eq('id', rows[0].id)
+      if (rows?.length) {
+        // 같은 알림이 두 번 들어와 겹친 건(3분 안)도 함께 — 어느 쪽이 가계부에 적혔든 지워지게
+        const t = new Date(rows[0].paid_at as string).getTime()
+        await db
+          .from('auto_log_inbox')
+          .update({ status: 'cancelled' })
+          .eq('household_id', hid)
+          .eq('member_no', no)
+          .eq('amount', parsed.amount)
+          .in('status', ['pending', 'done'])
+          .gte('paid_at', new Date(t - DUP_MS).toISOString())
+          .lte('paid_at', new Date(t + DUP_MS).toISOString())
+      }
       return json({ ok: true, skipped: 'cancel', cancelled: rows?.length ?? 0 })
     }
     // 결제가 아닌 알림은 조용히 넘긴다 (단축어가 오류 창을 띄우지 않게 200)

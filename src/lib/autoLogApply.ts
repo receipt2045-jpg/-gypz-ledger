@@ -68,17 +68,33 @@ async function undoCancelled(hid: string): Promise<number> {
   return removed
 }
 
-/** 알림으로 적었던 기록의 id들 — 같은 날 같은 금액 결제가 또 와도 '이미 적힘'으로 보지 않게 */
-async function autoLoggedIds(hid: string): Promise<Set<string>> {
+interface DoneRow {
+  id: string
+  memberNo: number
+  amount: number
+  at: number
+}
+
+/** 알림으로 적었던 건들 — 같은 날 같은 금액 결제가 또 와도 '손으로 이미 적힘'으로 보지 않게,
+ *  그리고 같은 알림이 두 번 들어온 건 한 번만 적게 */
+async function autoLoggedRows(hid: string): Promise<DoneRow[]> {
   const { data } = await supabase
     .from('auto_log_inbox')
-    .select('id')
+    .select('id, member_no, amount, paid_at')
     .eq('household_id', hid)
     .eq('status', 'done')
     .gte('paid_at', new Date(Date.now() - 9 * DAY).toISOString())
     .limit(500)
-  return new Set((data ?? []).map((r) => r.id as string))
+  return (data ?? []).map((r) => ({
+    id: r.id as string,
+    memberNo: Number(r.member_no),
+    amount: Number(r.amount),
+    at: new Date(r.paid_at as string).getTime(),
+  }))
 }
+
+/** 같은 사람·같은 금액이 이 시간 안이면 같은 결제 (서버 auto-log의 DUP_MS와 같게) */
+const DUP_MS = 3 * 60 * 1000
 
 let running = false
 
@@ -106,12 +122,34 @@ export async function applyAutoLog(): Promise<AutoLogged[]> {
     const st = useLedgerStore.getState()
     const categories = visibleCategories(st.categories, st.profile.childNames)
     const today = new Date().toLocaleDateString('sv-SE')
-    const already = await autoLoggedIds(hid)
-    // 손으로 적은 기록하고만 겹치는지 본다 (알림으로 적은 건 서버가 3분 규칙으로 이미 걸렀다)
+    const done = await autoLoggedRows(hid)
+    const already = new Set(done.map((r) => r.id))
+    // 손으로 적은 기록하고만 겹치는지 본다 (알림으로 적은 건 아래 3분 규칙으로 따로 본다)
     const manual = st.confessions.filter((c) => !already.has(c.id))
+    // 같은 알림이 거의 동시에 두 번 오면 서버가 둘 다 받을 수 있다 (2026-12-20 결영 "똑같은 알람이 오면 두개로")
+    // 그래서 앞서 알림으로 적은 건과 3분 안·같은 사람·같은 금액이면 한 번만 적는다
+    const seen = done.filter((r) => !mine.has(r.id))
+    const twin = (row: AutoLogPending) => {
+      const t = new Date(row.paidAt).getTime()
+      return seen.some(
+        (s) =>
+          s.memberNo === row.memberNo && s.amount === row.amount && Math.abs(s.at - t) <= DUP_MS,
+      )
+    }
 
     const out: AutoLogged[] = []
+    const twins: string[] = []
     todo.forEach((row, i) => {
+      if (twin(row)) {
+        twins.push(row.id)
+        return
+      }
+      seen.push({
+        id: row.id,
+        memberNo: row.memberNo,
+        amount: row.amount,
+        at: new Date(row.paidAt).getTime(),
+      })
       const r = captureToDrafts([items[i]], categories, st.aliases, manual, today, today)
       const d = r.drafts[0]
       if (!d) return // 이미 손으로 적어 둔 결제
@@ -133,6 +171,9 @@ export async function applyAutoLog(): Promise<AutoLogged[]> {
         category: d.category,
       })
     })
+    // 겹친 건은 치운다 — 나중에 취소 알림이 와도 이 건이 아니라 실제로 적은 건을 찾게
+    if (twins.length)
+      await supabase.from('auto_log_inbox').update({ status: 'dismissed' }).in('id', twins)
     if (out.length) useAutoLogNotice.getState().push(out)
     return out
   } finally {
