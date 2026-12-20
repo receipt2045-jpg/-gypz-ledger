@@ -17,6 +17,10 @@
 /manifest.webmanifest
   Content-Type: application/manifest+json
 
+# 아이폰 앱 유니버설 링크 (2026-12-21) — 확장자가 없는 파일이라 JSON이라고 알려 준다. 팀 ID·앱 ID는 ios/App 프로젝트와 같아야 한다
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+
 # 화면을 앱에 담은 앱(capacitor://localhost)도 칼럼 본문을 받아 가게 — 누구나 보는 글이라 열어 둔다 (2026-12-18)
 /columns/*
   Access-Control-Allow-Origin: *

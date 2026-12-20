@@ -28,8 +28,7 @@
 - [x] 푸시는 아이폰에서 당분간 꺼 둠(`pushNative.ts`의 `pushSupported`) — 아래 2번을 하기 전엔 등록해도 알림이 안 간다.
 
 ## 남은 일 — 계정이 있어야 하는 것 (순서대로)
-1. **Apple 개발자 계정** (연 129,000원) → Xcode › Settings › Accounts에 로그인 → App 타깃 › Signing & Capabilities에서 팀 고르기.
-   팀 ID(10자리)를 알려 주면 유니버설 링크 파일을 만든다.
+1. ~~Apple 개발자 계정·팀 고르기~~ — 했다(2026-12-21, 팀 ID `RSKNYJ2TU6`). 실제 아이폰에 올리려면 아이폰을 맥에 한 번 연결해 기기를 등록해야 한다(프로비저닝 프로파일이 그때 만들어진다).
 2. **Apple로 로그인**
    - developer.apple.com › Identifiers › `moabuli.app` › Sign In with Apple 체크
    - Supabase › Authentication › Providers › Apple 켜기 › Client IDs에 `moabuli.app` 입력(앱에서만 쓰면 Secret Key는 비워도 된다)
@@ -42,7 +41,9 @@
    - developer.apple.com › Keys › APNs 키(.p8) 만들기 → Firebase 콘솔 › 프로젝트 설정 › 클라우드 메시징 › Apple 앱에 올리기
    - Firebase에 iOS 앱(`moabuli.app`) 추가 → `GoogleService-Info.plist` 받아 `ios/App/App/`에 넣기
    - 그 뒤 코드: Firebase Messaging을 붙여 FCM 토큰을 받게 하고 `pushSupported`의 아이폰 막는 줄을 뺀다. 내보낼 때 `aps-environment`는 Xcode가 production으로 바꾼다.
-5. **유니버설 링크** — 팀 ID가 나오면 `public/.well-known/apple-app-site-association`(확장자 없음, `_headers`에 `Content-Type: application/json`)을 만든다. 앱 쪽 받는 코드(`nativeShell.ts` appUrlOpen)와 권한은 이미 있다.
+5. **유니버설 링크** — 파일은 만들었다(2026-12-21): `public/.well-known/apple-app-site-association`, 팀 ID `RSKNYJ2TU6`. **main에 합쳐 moabuli.com에 올라가야** 동작한다.
+   - 원팀·원팀 이야기·달력·안내·상담(`/consult`)·파일 주소는 앱으로 열지 않고 브라우저에 둔다. 나머지 moabuli.com 링크는 앱이 깔려 있으면 앱으로 열린다(안드로이드와 같다).
+   - 확인: 배포 뒤 `https://moabuli.com/.well-known/apple-app-site-association` 이 JSON으로 열리는지, 실제 아이폰의 메모 앱에 링크를 적고 눌러 앱이 열리는지.
 6. **심사 준비** — App Store Connect 개인정보 라벨, 심사용 계정(이메일·비밀번호), 스크린샷.
 
 ## 남은 일 — 정해야 하는 것

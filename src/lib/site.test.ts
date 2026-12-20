@@ -58,3 +58,20 @@ describe('appRouteOf — moabuli.com 링크를 앱 안 화면 경로로', () => 
     expect(appRouteOf(href)).toBeNull()
   })
 })
+
+describe('아이폰 유니버설 링크 파일 (2026-12-21)', () => {
+  it('앱 ID가 Xcode 프로젝트의 팀·번들 ID와 같고, 따로 만든 페이지는 앱으로 열지 않는다', async () => {
+    const { readFileSync } = await import('node:fs')
+    const aasa = JSON.parse(readFileSync('public/.well-known/apple-app-site-association', 'utf8'))
+    const project = readFileSync('ios/App/App.xcodeproj/project.pbxproj', 'utf8')
+    const team = /DEVELOPMENT_TEAM = (\w+);/.exec(project)?.[1]
+    const bundle = /PRODUCT_BUNDLE_IDENTIFIER = ([\w.]+);/.exec(project)?.[1]
+    const detail = aasa.applinks.details[0]
+    expect(detail.appIDs).toEqual([`${team}.${bundle}`])
+    const excluded = detail.components.filter((c: { exclude?: boolean }) => c.exclude).map((c: { '/': string }) => c['/'])
+    expect(excluded).toEqual(expect.arrayContaining(['/oneteam*', '/calendar*', '/guide*', '*.*']))
+    // 마지막 규칙이 나머지 전부 — 앞의 제외 규칙이 먼저 걸려야 한다
+    expect(detail.components.at(-1)['/']).toBe('*')
+    expect(readFileSync('public/_headers', 'utf8')).toContain('/.well-known/apple-app-site-association\n  Content-Type: application/json')
+  })
+})
