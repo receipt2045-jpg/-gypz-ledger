@@ -8,6 +8,7 @@
 import { Capacitor } from '@capacitor/core'
 import { App } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
+import { APP_RETURN } from './appReturn'
 import { isNative } from './native'
 import { OUR_HOSTS, appRouteOf, bundledApp } from './site'
 
@@ -67,7 +68,8 @@ export function installNativeShell(): void {
   if (Capacitor.getPlatform() === 'ios') {
     document
       .querySelector('meta[name="viewport"]')
-      ?.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover')
+      // maximum-scale=1은 main.tsx가 아이폰에 넣는 값 — 입력칸을 누를 때 저절로 확대되지 않게
+      ?.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover')
   }
 
   listen(
@@ -82,6 +84,8 @@ export function installNativeShell(): void {
   listen(
     () =>
       App.addListener('appUrlOpen', ({ url }) => {
+        // 앱 로그인이 돌아오는 주소(moabuli://auth)는 로그인 쪽(kakaoLogin.ts)이 받는다
+        if (url.startsWith(APP_RETURN)) return
         if (!isOurUrl(url)) console.warn('[nativeShell] 우리 주소가 아니라 무시한 앱 링크', url)
         else if (routeInside(url)) return
         else if (bundledApp()) openOutside(url)

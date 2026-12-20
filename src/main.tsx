@@ -8,6 +8,7 @@ import { hashFromPath } from './lib/pathToHash'
 import { isNative } from './lib/native'
 import { installNativeShell } from './lib/nativeShell'
 import { installPush } from './lib/pushNative'
+import { appReturnUrl, showAppReturn } from './lib/appReturn'
 
 // 앱 파일이 다 받아져 실행을 시작했다는 표시 — 못 뜰 때 안내(public/boot-check.js)가 어디서 멈췄는지 보여 준다
 ;(window as unknown as { __mbStart?: number }).__mbStart = Date.now()
@@ -52,13 +53,19 @@ window.addEventListener('vite:preloadError', (event) => {
   window.location.reload()
 })
 
-// GitHub Pages는 SPA 경로 새로고침 시 404를 반환하므로 해시 라우팅 사용
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <ErrorBoundary>
-      <HashRouter>
-        <App />
-      </HashRouter>
-    </ErrorBoundary>
-  </React.StrictMode>,
-)
+// 아이폰 앱에서 시작한 카카오 로그인이 돌아온 화면이면 앱으로 넘기고, 가계부 화면은 띄우지 않는다 (lib/appReturn.ts)
+const backToApp = isNative() ? null : appReturnUrl(window.location)
+if (backToApp) {
+  showAppReturn(backToApp, document.getElementById('root')!)
+} else {
+  // GitHub Pages는 SPA 경로 새로고침 시 404를 반환하므로 해시 라우팅 사용
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <ErrorBoundary>
+        <HashRouter>
+          <App />
+        </HashRouter>
+      </ErrorBoundary>
+    </React.StrictMode>,
+  )
+}
