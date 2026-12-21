@@ -8,6 +8,7 @@
 //   node scripts/columns/confirm-live.cjs 100016,100017        → 뜰 때까지 기다렸다가 '올라감' (안 뜨면 '확인 필요')
 //   node scripts/columns/confirm-live.cjs 100016 --fail "이유"  → 바로 '확인 필요' + 메모
 // 노션은 NOTION_TOKEN(노션 연결 「모아불리 칼럼」 열쇠)으로 고친다. 열쇠가 없으면 노션은 건너뛴다.
+// 뜬 칼럼은 텔레그램 부부방에도 제목·링크를 보낸다(column-notify). 끄려면 COLUMN_NOTIFY=0.
 const fs = require('fs')
 const path = require('path')
 
@@ -16,6 +17,7 @@ const SITE = process.env.CONFIRM_SITE || 'https://moabuli.com' // 시험할 때�
 const DATABASE = '43645262f37a8107a4b8f04aff72792b' // 원고함 「칼럼 원고」 표
 const WAIT_MIN = Number(process.env.CONFIRM_WAIT_MIN || 25)
 const EVERY_SEC = 30
+const NOTIFY_URL = 'https://sygmpteafxlrhfbipkep.supabase.co/functions/v1/column-notify'
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const nowKst = () =>
@@ -103,6 +105,23 @@ async function mark(id, ok, memo) {
   console.log(`노션 ${id}: ${ok ? '올라감' : '확인 필요'} — ${memo}`)
 }
 
+/** 사이트에 뜬 칼럼 제목·링크를 텔레그램 부부방에 (2026-12-21, supabase/functions/column-notify).
+ *  제목은 함수가 사이트에서 직접 읽고, 같은 번호는 한 번만 보낸다. 실패해도 칼럼은 올라갔으니 경고만. */
+async function telegram(id) {
+  if (process.env.COLUMN_NOTIFY === '0') return
+  try {
+    const res = await fetch(`${NOTIFY_URL}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: Number(id) }),
+    })
+    const r = await res.json().catch(() => ({}))
+    console.log(`텔레그램 ${id}: ${r.sent ? '보냈어요' : `안 보냄 (${r.why || res.status})`}`)
+  } catch (e) {
+    console.log(`::warning::텔레그램 ${id} 알림을 못 보냈어요(${e.message})`)
+  }
+}
+
 async function main() {
   const ids = (process.argv[2] || '')
     .split(',')
@@ -126,6 +145,7 @@ async function main() {
         left.delete(id)
         console.log(`${id} 사이트에 떴어요`)
         await mark(id, true, `사이트에 뜬 것까지 확인했어요. 이제 링크 공유해도 돼요 (${nowKst()})`)
+        await telegram(id)
       } else last[id] = r
     }
     if (left.size) await sleep(EVERY_SEC * 1000)
