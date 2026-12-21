@@ -610,8 +610,15 @@ export async function signOutEverywhere() {
  * 2026-11-26 보안 점검: 예전엔 RPC delete_my_account만 불러서 로그인 계정과 계정에 묶인 기록이 남았다.
  */
 export async function deleteMyAccount() {
+  // 아이폰 앱에서 Apple로 가입한 계정은 Apple 창으로 한 번 더 확인해 Apple 연결까지 끊는다 (2026-12-21, 심사 5.1.1(v))
+  const { data: who } = await supabase.auth.getUser()
+  const { appleCodeForDelete } = await import('./appleLogin')
+  const apple = await appleCodeForDelete(who.user?.app_metadata?.providers as string[] | undefined)
+  if (apple === 'cancel') throw new Error('Apple 계정 확인을 마쳐야 탈퇴돼요')
   clearQueue()
-  const { data, error } = await supabase.functions.invoke('delete-account', { body: {} })
+  const { data, error } = await supabase.functions.invoke('delete-account', {
+    body: apple === 'skip' ? {} : { appleCode: apple },
+  })
   if (error || !(data as { ok?: boolean } | null)?.ok) throw new Error('잠시 뒤 다시 해 주세요')
 }
 

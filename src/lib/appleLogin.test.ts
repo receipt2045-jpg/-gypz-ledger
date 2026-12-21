@@ -13,7 +13,7 @@ const login = vi.fn(async (_o: unknown) => ({ result: { idToken: 'APPLE.TOKEN' }
 vi.mock('@capgo/capacitor-social-login', () => ({
   SocialLogin: { initialize: (o: unknown) => initialize(o), login: (o: unknown) => login(o) },
 }))
-import { appleLoginEnabled, loginWithApple } from './appleLogin'
+import { appleCodeForDelete, appleLoginEnabled, loginWithApple } from './appleLogin'
 import { loginWithGoogle } from './googleLogin'
 
 async function sha256(text: string) {
@@ -80,5 +80,31 @@ describe('loginWithGoogle — 아이폰 앱', () => {
     expect(sent.provider).toBe('google')
     expect(got.provider).toBe('google')
     expect(await sha256(got.nonce)).toBe(sent.options.nonce)
+  })
+})
+
+describe('appleCodeForDelete — 탈퇴 전 Apple 연결 끊기용 코드 (2026-12-21)', () => {
+  it('Apple로 가입한 아이폰 앱 계정만 Apple 창을 띄워 코드를 받는다', async () => {
+    login.mockResolvedValueOnce({ result: { idToken: 'X', accessToken: { token: 'ONE.TIME.CODE' } } as never })
+    expect(await appleCodeForDelete(['apple'])).toBe('ONE.TIME.CODE')
+    expect((login.mock.calls[0][0] as { provider: string }).provider).toBe('apple')
+  })
+
+  it('Apple 계정이 아니거나 아이폰 앱이 아니면 창 없이 넘어간다', async () => {
+    expect(await appleCodeForDelete(['email', 'kakao'])).toBe('skip')
+    expect(await appleCodeForDelete(undefined)).toBe('skip')
+    platform.mockReturnValue('android')
+    expect(await appleCodeForDelete(['apple'])).toBe('skip')
+    native.mockReturnValue(false)
+    platform.mockReturnValue('web')
+    expect(await appleCodeForDelete(['apple'])).toBe('skip')
+    expect(login).not.toHaveBeenCalled()
+  })
+
+  it('창을 닫으면 탈퇴를 멈추고, 다른 오류면 연결 끊기 없이 탈퇴한다', async () => {
+    login.mockRejectedValueOnce(new Error('AuthorizationError error 1001'))
+    expect(await appleCodeForDelete(['apple'])).toBe('cancel')
+    login.mockRejectedValueOnce(new Error('network'))
+    expect(await appleCodeForDelete(['apple'])).toBe('skip')
   })
 })

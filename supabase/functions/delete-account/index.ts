@@ -5,8 +5,59 @@
 // 개인정보처리방침의 "탈퇴하면 바로 파기"와 달랐다.
 // 이제: 본인 확인 → delete_my_account(본인 권한) → 푸시 데이터 → 혼자 쓰던 가계부면 주식 사진도 → 계정 삭제.
 // 계정을 지우면 user_id로 묶인 표는 on delete cascade / set null로 함께 정리된다.
-// 설정(Secrets): 기본 제공 SUPABASE_URL · SUPABASE_ANON_KEY · SUPABASE_SERVICE_ROLE_KEY만 쓴다.
+// 설정(Secrets): 기본 제공 SUPABASE_URL · SUPABASE_ANON_KEY · SUPABASE_SERVICE_ROLE_KEY.
+// 2026-12-21 Apple 연결 끊기(심사 5.1.1(v)): 아이폰 앱이 Apple 창에서 받은 일회용 코드(appleCode)를 보내면
+// Apple에서 토큰으로 바꿔 바로 끊는다. 필요한 Secrets — APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY(.p8 내용 통째로),
+// APPLE_CLIENT_ID(없으면 moabuli.app). 없거나 실패해도 탈퇴는 그대로 한다(로그만 남김).
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { importPKCS8, SignJWT } from 'npm:jose@5'
+
+/** Apple 일회용 코드 → refresh token → 연결 끊기. 성공하면 true */
+async function revokeApple(code: string): Promise<boolean> {
+  const team = Deno.env.get('APPLE_TEAM_ID')
+  const kid = Deno.env.get('APPLE_KEY_ID')
+  const pem = Deno.env.get('APPLE_PRIVATE_KEY')
+  const clientId = Deno.env.get('APPLE_CLIENT_ID') || 'moabuli.app'
+  if (!team || !kid || !pem) {
+    console.warn('[delete-account] Apple 열쇠가 없어 연결 끊기는 건너뜀')
+    return false
+  }
+  // 한 줄로 붙여 넣어 \n 글자가 된 경우도 받는다
+  const key = await importPKCS8(pem.replaceAll('\\n', '\n'), 'ES256')
+  const secret = await new SignJWT({})
+    .setProtectedHeader({ alg: 'ES256', kid })
+    .setIssuer(team)
+    .setSubject(clientId)
+    .setAudience('https://appleid.apple.com')
+    .setIssuedAt()
+    .setExpirationTime('5m')
+    .sign(key)
+  const form = (o: Record<string, string>) =>
+    new URLSearchParams({ client_id: clientId, client_secret: secret, ...o })
+  const headers = { 'Content-Type': 'application/x-www-form-urlencoded' }
+  const tokenRes = await fetch('https://appleid.apple.com/auth/token', {
+    method: 'POST',
+    headers,
+    body: form({ grant_type: 'authorization_code', code }),
+  })
+  const tok = (await tokenRes.json().catch(() => ({}))) as {
+    refresh_token?: string
+    access_token?: string
+    error?: string
+  }
+  const token = tok.refresh_token ?? tok.access_token
+  if (!token) {
+    console.warn('[delete-account] Apple 토큰 교환 실패', tokenRes.status, tok.error)
+    return false
+  }
+  const revokeRes = await fetch('https://appleid.apple.com/auth/revoke', {
+    method: 'POST',
+    headers,
+    body: form({ token, token_type_hint: tok.refresh_token ? 'refresh_token' : 'access_token' }),
+  })
+  if (!revokeRes.ok) console.warn('[delete-account] Apple 연결 끊기 실패', revokeRes.status)
+  return revokeRes.ok
+}
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -68,6 +119,12 @@ Deno.serve(async (req) => {
           }
         }
       }
+    }
+
+    // Apple로 가입한 계정 — Apple 쪽 연결도 끊는다 (실패해도 탈퇴는 계속)
+    const body = (await req.json().catch(() => ({}))) as { appleCode?: unknown }
+    if (typeof body.appleCode === 'string' && body.appleCode && body.appleCode.length < 2000) {
+      await revokeApple(body.appleCode).catch((e) => console.warn('[delete-account] Apple', e))
     }
 
     const { error: delErr } = await admin.auth.admin.deleteUser(user.id)

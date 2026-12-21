@@ -56,3 +56,22 @@ describe('개인정보처리방침 — 아이폰 앱 (2026-12-21)', () => {
     expect(html).toContain('안드로이드는 구글, 아이폰은 Apple')
   })
 })
+
+describe('개인정보처리방침 — 아이폰 심사 전 보강 (2026-12-21)', () => {
+  const must = ['캡처로 적기·주식 캡처', '주식 일지 사진', '내집마련 상담 신청', '상담이 끝나고 1년 뒤 파기', 'Telegram FZ-LLC', 'Apple 계정과 서비스의 연결도 함께 해제', '이용자가 올린 캡처 사진']
+  it('앱 안 방침에 다 있다', () => {
+    render(
+      <MemoryRouter initialEntries={['/legal/privacy']}>
+        <Routes>
+          <Route path="/legal/:doc" element={<Legal />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    const text = (document.body.textContent ?? '').replace(/\s+/g, ' ')
+    for (const m of must) expect(text).toContain(m)
+  })
+  it('정적 사본에도 다 있다', () => {
+    const flat = html.replace(/\s+/g, ' ')
+    for (const m of must) expect(flat).toContain(m)
+  })
+})
