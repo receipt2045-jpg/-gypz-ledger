@@ -380,7 +380,7 @@ export default function ConsultInfo() {
             이렇게 해요
           </h2>
           <div className="flow">
-            {FLOW.map(([t, d], i) => (
+            {(noPay ? FLOW_APP : FLOW).map(([t, d], i) => (
               <div key={t}>
                 <i>{i + 1}</i>
                 <b>{t}</b>
@@ -427,9 +427,11 @@ export default function ConsultInfo() {
               </a>
             </div>
           )}
-          <Link className="applied" to="/consult/apply">
-            이미 결제하셨으면 신청서 쓰러 가기
-          </Link>
+          {!noPay && (
+            <Link className="applied" to="/consult/apply">
+              이미 결제하셨으면 신청서 쓰러 가기
+            </Link>
+          )}
           <p style={{ marginTop: 14, fontSize: 13.5, color: "var(--sub)" }}>
             결영이네, 문의는 카카오톡 채널로 주세요
           </p>
@@ -474,4 +476,10 @@ const FLOW: [string, string][] = [
   ],
   ["일정 연락", "신청서를 보고 적어주신 연락처로 날짜를 맞춰요"],
   ["온라인 상담", "화면 공유로 지도를 같이 보면서 진행해요"],
+];
+
+/** 아이폰 앱에선 결제 단계와 결제 이야기를 뺀 순서 (2026-12-21 결영 "상담 결제 안내 글 아이폰에서 숨겨줘", 심사 3.1) */
+const FLOW_APP: [string, string][] = [
+  ["상담 신청서 작성", "현금, 월급, 관심 지역, 봐둔 단지를 적어주세요"],
+  ...FLOW.slice(2),
 ];
