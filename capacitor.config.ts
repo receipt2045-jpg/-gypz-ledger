@@ -27,7 +27,9 @@ const config: CapacitorConfig = {
   webDir: bundled ? 'dist' : 'android-web',
   server: bundled ? bundledServer : remoteServer,
   android: { backgroundColor: '#F2F4F6' },
-  ios: { backgroundColor: '#F2F4F6' },
+  // 아이패드도 낸다(2026-12-21 결영 "아이패드도 해야지"). 아이패드는 기본값이면 맥 사파리인 척(데스크톱 모드)해서
+  // 아이폰과 다르게 동작할 수 있다 — 모바일 모드로 맞춘다. 화면 너비로 나뉘는 배치(1024px부터 PC 왼쪽 메뉴)는 그대로.
+  ios: { backgroundColor: '#F2F4F6', preferredContentMode: 'mobile' },
   plugins: {
     // 구글 로그인(아이폰 앱은 Apple도)만 쓴다 — facebook을 끄면 Facebook SDK와 광고 ID·AdServices 권한이 앱에 안 들어간다.
     // 이 값은 `npx cap sync` 때 플러그인 쪽 gradle.properties로 옮겨지므로, 빌드 전에 꼭 sync한다.

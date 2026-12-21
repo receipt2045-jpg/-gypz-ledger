@@ -46,7 +46,7 @@
 5. **유니버설 링크** — 파일은 만들었다(2026-12-21): `public/.well-known/apple-app-site-association`, 팀 ID `RSKNYJ2TU6`. **main에 합쳐 moabuli.com에 올라가야** 동작한다.
    - 원팀·원팀 이야기·달력·안내·상담(`/consult`)·파일 주소는 앱으로 열지 않고 브라우저에 둔다. 나머지 moabuli.com 링크는 앱이 깔려 있으면 앱으로 열린다(안드로이드와 같다).
    - 확인: 배포 뒤 `https://moabuli.com/.well-known/apple-app-site-association` 이 JSON으로 열리는지, 실제 아이폰의 메모 앱에 링크를 적고 눌러 앱이 열리는지.
-6. **심사 준비** — App Store Connect 개인정보 라벨, 심사용 계정(이메일·비밀번호), 스크린샷.
+6. **심사 준비** — App Store Connect 개인정보 라벨, 심사용 계정(이메일·비밀번호), 스크린샷(아이폰 6.9인치 + 아이패드 13인치 — 2026-12-21 아이패드도 내기로 함, `TARGETED_DEVICE_FAMILY = "1,2"`, `preferredContentMode: 'mobile'`).
 
 ## 남은 일 — 정해야 하는 것
 - [x] 새 칼럼 — 목록을 moabuli.com에서 받아 온다(2026-12-21, `lib/columnsLive.ts`, 빌드 때 `/columns/index.json`을 올림). 칼럼은 이제 앱 업데이트 없이 보인다.
