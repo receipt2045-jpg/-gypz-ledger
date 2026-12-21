@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ChevronRight, Pencil } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Pencil } from 'lucide-react'
 import AssetGlance, { type EditTarget } from '../components/AssetGlance'
 import Card from '../components/Card'
 import StockJournalCard from '../components/StockJournalCard'
@@ -75,7 +75,15 @@ export default function Assets() {
   return (
     <div className="animate-fade-up space-y-4">
       <header className="flex items-center justify-between gap-2 px-1 pt-2">
-        <h1 className="text-[18px] font-bold text-ink">
+        {/* 자산 탭을 아래 메뉴에서 내렸다 — 홈 '순자산' 카드로 들어오므로 홈으로 돌아가는 길 (2026-12-21) */}
+        <h1 className="flex items-center gap-1 text-[18px] font-bold text-ink">
+          <button
+            onClick={() => navigate('/')}
+            aria-label="홈으로"
+            className="-ml-1.5 flex h-8 w-8 items-center justify-center rounded-full text-sub active:bg-line lg:hidden"
+          >
+            <ChevronLeft size={22} />
+          </button>
           우리집 자산
           {savedMsg && (
             <span role="status" className="ml-2 text-[12.5px] font-semibold text-brand">

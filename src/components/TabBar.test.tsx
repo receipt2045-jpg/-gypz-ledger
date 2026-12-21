@@ -11,10 +11,10 @@ const labels = () =>
     .filter(Boolean)
 
 describe('하단 탭 — 2026-09-30 개편', () => {
-  it('왼쪽부터 가계부 · 부수입 · 홈 · 자산 · 돈 공부 순이다 (2026-11-19 부수입 탭, 설정은 홈 톱니바퀴로)', () => {
+  it('왼쪽부터 가계부 · 부수입 · 홈 · 돈 공부 · 설정 순이다 (2026-12-21 2안: 자산은 홈 순자산 카드로)', () => {
     seedStore({})
     renderScreen(<TabBar />)
-    expect(labels()).toEqual(['가계부', '부수입', '홈', '자산', '돈 공부'])
+    expect(labels()).toEqual(['가계부', '부수입', '홈', '돈 공부', '설정'])
   })
 
   it('자산 로드맵·게시판 탭은 없다', () => {
@@ -27,10 +27,9 @@ describe('하단 탭 — 2026-09-30 개편', () => {
   it('각 탭이 맞는 화면으로 간다', () => {
     seedStore({})
     renderScreen(<TabBar />)
-    const href = (name: string | RegExp) =>
-      screen.getByRole('link', { name }).getAttribute('href')
+    const href = (name: string | RegExp) => screen.getByRole('link', { name }).getAttribute('href')
     expect(href('가계부')).toBe('/monthly')
-    expect(href('자산')).toBe('/assets')
+    expect(href('설정')).toBe('/settings')
     expect(href('돈 공부')).toBe('/info')
     expect(href('부수입')).toBe('/side')
   })

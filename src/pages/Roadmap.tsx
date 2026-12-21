@@ -67,7 +67,7 @@ export default function Roadmap() {
   }
 
   return (
-    <PcShell active="/assets">
+    <PcShell active="/">
       <div className="min-h-screen bg-bg pb-16">
         <div className="mx-auto w-full max-w-app lg:max-w-[1040px] lg:px-5 lg:pt-5">
           <div className="flex items-center gap-1 px-3 pt-3">

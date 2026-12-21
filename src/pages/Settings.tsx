@@ -3,6 +3,7 @@ import SiteFooter from '../components/SiteFooter'
 import PcColumns from '../components/PcColumns'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import HomeCatsPicker from '../components/HomeCatsPicker'
 import {
   Copy,
   Check,
@@ -518,6 +519,9 @@ export default function Settings() {
                 ))}
               </div>
             </Card>
+
+            {/* 홈 '이번 달 변동지출' 카드에 띄울 종류 (2026-12-21) */}
+            <HomeCatsPicker />
           </>
         }
         right={

@@ -20,7 +20,14 @@ const dayKey = (d: Date) => d.toLocaleDateString('sv-SE')
  *
  * 세 줄: ① 고백 스트릭 ② 변동지출 게이지(고백 누적 ÷ 예산) ③ 오늘 쓸 카드
  */
-export default function TodayCard({ ym }: { ym?: string } = {}) {
+export default function TodayCard({
+  ym,
+  gauge = true,
+}: {
+  ym?: string
+  /** 변동지출 게이지 줄 — 홈은 '이번 달 변동지출' 카드가 따로 있어 끈다 (2026-12-21) */
+  gauge?: boolean
+} = {}) {
   const navigate = useNavigate()
   const { confessions, memberNo, ledgers, profile } = useLedgerStore()
 
@@ -106,48 +113,50 @@ export default function TodayCard({ ym }: { ym?: string } = {}) {
       </button>
 
       {/* ② 변동지출 게이지 */}
-      <div className="border-t border-line px-4 py-3">
-        {budget > 0 ? (
-          <>
-            <div className="mb-1.5 flex items-baseline justify-between">
-              <span className="text-[12.5px] font-medium text-sub">
-                {isNow ? '이번 달' : formatYmKorean(thisYm)} 변동지출 ·{' '}
-                {settledPast ? '정산' : '기록 합계'}
+      {gauge && (
+        <div className="border-t border-line px-4 py-3">
+          {budget > 0 ? (
+            <>
+              <div className="mb-1.5 flex items-baseline justify-between">
+                <span className="text-[12.5px] font-medium text-sub">
+                  {isNow ? '이번 달' : formatYmKorean(thisYm)} 변동지출 ·{' '}
+                  {settledPast ? '정산' : '기록 합계'}
+                </span>
+                <span className="tnum text-[12.5px] font-bold text-ink">
+                  {/* 14,000원이 '1만원'으로 잘리면 기록한 사람이 갸웃한다 — 10만 밑은 원 단위 그대로 */}
+                  {confessed < 100_000 ? formatWon(confessed) : abbreviateKRW(confessed)}{' '}
+                  <span className="font-medium text-cap">/ {abbreviateKRW(budget)}</span>
+                </span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-line">
+                <div
+                  className={`h-full rounded-full transition-all ${over ? 'bg-danger' : 'bg-brand'}`}
+                  style={{ width: `${Math.min(100, Math.round(ratio * 100))}%` }}
+                />
+              </div>
+              <p className="mt-1.5 text-[11.5px] text-cap">
+                {over
+                  ? `예산보다 ${abbreviateKRW(confessed - budget)} 넘었어요`
+                  : isNow
+                    ? `기록한 만큼 채워져요 · ${abbreviateKRW(budget - confessed)} 남음`
+                    : thisYm > nowYm
+                      ? '아직 오지 않은 달이에요 · 예산만 보여요'
+                      : `예산 안에서 ${abbreviateKRW(budget - confessed)} 덜 썼어요`}
+              </p>
+            </>
+          ) : (
+            <button
+              onClick={() => navigate('/budget', { state: { ym: thisYm } })}
+              className="flex w-full items-center justify-between text-left"
+            >
+              <span className="text-[13px] font-medium text-sub">
+                이번 달 예산을 먼저 세워 보세요. 기록이 게이지로 쌓여요
               </span>
-              <span className="tnum text-[12.5px] font-bold text-ink">
-                {/* 14,000원이 '1만원'으로 잘리면 기록한 사람이 갸웃한다 — 10만 밑은 원 단위 그대로 */}
-                {confessed < 100_000 ? formatWon(confessed) : abbreviateKRW(confessed)}{' '}
-                <span className="font-medium text-cap">/ {abbreviateKRW(budget)}</span>
-              </span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-line">
-              <div
-                className={`h-full rounded-full transition-all ${over ? 'bg-danger' : 'bg-brand'}`}
-                style={{ width: `${Math.min(100, Math.round(ratio * 100))}%` }}
-              />
-            </div>
-            <p className="mt-1.5 text-[11.5px] text-cap">
-              {over
-                ? `예산보다 ${abbreviateKRW(confessed - budget)} 넘었어요`
-                : isNow
-                  ? `기록한 만큼 채워져요 · ${abbreviateKRW(budget - confessed)} 남음`
-                  : thisYm > nowYm
-                    ? '아직 오지 않은 달이에요 · 예산만 보여요'
-                    : `예산 안에서 ${abbreviateKRW(budget - confessed)} 덜 썼어요`}
-            </p>
-          </>
-        ) : (
-          <button
-            onClick={() => navigate('/budget', { state: { ym: thisYm } })}
-            className="flex w-full items-center justify-between text-left"
-          >
-            <span className="text-[13px] font-medium text-sub">
-              이번 달 예산을 먼저 세워 보세요. 기록이 게이지로 쌓여요
-            </span>
-            <ChevronRight size={15} className="shrink-0 text-cap" />
-          </button>
-        )}
-      </div>
+              <ChevronRight size={15} className="shrink-0 text-cap" />
+            </button>
+          )}
+        </div>
+      )}
 
       {/* ③ 오늘 쓸 카드 */}
       <button

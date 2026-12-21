@@ -127,6 +127,8 @@ export async function fetchHouseholdData(householdId: string): Promise<Household
     // 아이 생일·매달 들어오는 돈 (2026-10-27, household-child-recurring.sql)
     childBirths: (h.child_births ?? undefined) as Profile['childBirths'],
     childRecurring: (h.child_recurring ?? undefined) as Profile['childRecurring'],
+    // 홈에 보여줄 변동지출 (2026-12-21, household-home-cats.sql)
+    homeCats: (h.home_cats ?? undefined) as Profile['homeCats'],
   }
   const ledgers: MonthlyLedger[] = (lg.data ?? []).map((r) => ({
     ym: r.ym,
@@ -275,6 +277,8 @@ export async function pushProfile(householdId: string, profile: Profile) {
       // 아이 생일·매달 들어오는 돈 — 정한 집만 보낸다
       ...(profile.childBirths !== undefined ? { child_births: profile.childBirths } : {}),
       ...(profile.childRecurring !== undefined ? { child_recurring: profile.childRecurring } : {}),
+      // 홈에 보여줄 변동지출 — household-home-cats.sql을 실행한 DB에서, 고른 집만 보낸다
+      ...(profile.homeCats !== undefined ? { home_cats: profile.homeCats } : {}),
     })
     .eq('id', householdId)
   if (error) throw error

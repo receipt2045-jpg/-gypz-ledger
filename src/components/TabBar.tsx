@@ -1,5 +1,5 @@
-import { NavLink } from 'react-router-dom'
-import { BookOpen, ChefHat, Coins, Home, Landmark, Newspaper, Settings } from 'lucide-react'
+import { NavLink, useLocation } from 'react-router-dom'
+import { BookOpen, Coins, Home, Newspaper, Settings } from 'lucide-react'
 import { useLedgerStore } from '../lib/store'
 
 /**
@@ -11,6 +11,9 @@ import { useLedgerStore } from '../lib/store'
  *
  * 2026-11-19 부수입 탭을 넣었다 — 가계부 · 부수입 · 홈 · 자산 · 돈 공부.
  * 설정은 홈 오른쪽 위 톱니바퀴로 (PC 왼쪽 메뉴엔 그대로).
+ *
+ * 2026-12-21 2안 — 홈이 자산·소비 대시보드가 되면서 자산 탭을 내렸다(홈 '순자산' 카드 → 우리집 자산).
+ * 가계부 · 부수입 · 홈 · 돈 공부 · 설정. 집밥은 홈 위 아이콘과 가계부 '집밥 식단 달력'으로.
  */
 const LEFT = [
   { to: '/monthly', label: '가계부', Icon: BookOpen },
@@ -18,8 +21,8 @@ const LEFT = [
 ] as const
 
 const RIGHT = [
-  { to: '/assets', label: '자산', Icon: Landmark },
   { to: '/info', label: '돈 공부', Icon: Newspaper },
+  { to: '/settings', label: '설정', Icon: Settings },
 ] as const
 
 /** 오늘 날짜 키 (로컬 기준) — reactions.streakOf와 같은 방식 */
@@ -112,16 +115,16 @@ const SIDE = [
   { to: '/', label: '홈', Icon: Home, end: true },
   { to: '/monthly', label: '가계부', Icon: BookOpen, end: false },
   { to: '/side', label: '부수입', Icon: Coins, end: false },
-  { to: '/assets', label: '자산', Icon: Landmark, end: false },
   { to: '/info', label: '돈 공부', Icon: Newspaper, end: false },
-  // 집밥 (2026-11-26 결영 요청 · 11-30부터 12월 식단 달력 /meals)
-  { to: '/meals', label: '집밥', Icon: ChefHat, end: false },
   { to: '/settings', label: '설정', Icon: Settings, end: false },
 ] as const
 
-/** PC(가로 1024px 이상) 왼쪽 메뉴 — 아래 탭 다섯 칸 + 설정 (2026-10-06, 11-19 부수입) */
-export function SideNav({ active }: { active?: string } = {}) {
+/** PC(가로 1024px 이상) 왼쪽 메뉴 — 아래 탭과 같은 다섯 칸 (2026-10-06, 11-19 부수입, 12-21 2안) */
+export function SideNav({ active: given }: { active?: string } = {}) {
   const confessedToday = useConfessedToday()
+  // 자산·로드맵은 메뉴에서 내렸다 — 홈 '순자산' 카드로 들어가므로 홈에 불을 켠다 (2026-12-21)
+  const { pathname } = useLocation()
+  const active = given ?? (/^\/(assets|roadmap)/.test(pathname) ? '/' : undefined)
   return (
     <nav
       aria-label="메뉴"

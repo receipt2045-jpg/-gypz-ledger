@@ -7,6 +7,7 @@ import {
   BarChart3,
   Check,
   ChefHat,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Settings,
@@ -20,8 +21,7 @@ import { assetTrend } from '../lib/assetTrend'
 import { useFxRates } from '../lib/fx'
 import { type MonthPoint } from '../components/MonthlyCombo'
 import { LazyMonthlyCombo } from '../components/LazyCharts'
-import ProgressBar from '../components/ProgressBar'
-import StatGauges from '../components/StatGauges'
+import { FlowCards, NetWorthCard, VariableGaugeCard } from '../components/HomeDashboard'
 import TodayCard from '../components/TodayCard'
 import StartGuide from '../components/StartGuide'
 import { useLedgerStore } from '../lib/store'
@@ -37,24 +37,33 @@ import {
   abbreviateKRW,
   currentYm,
   formatMonthKorean,
-  formatPercent,
   formatWon,
   formatYmKorean,
+  periodLabel,
   shiftYm,
-  signedAbbrev,
 } from '../lib/format'
 import { TERM_TIP } from '../lib/constants'
 import { NO_CONTRIBUTIONS, totalLeft } from '../lib/budgetPlan'
-import { computeRoadmap, roadmapInput } from '../lib/roadmap'
 import PushAskSheet from '../components/PushAskSheet'
+import {
+  homeCatRows,
+  periodNumbers,
+  periodYms,
+  pickHomeCats,
+  type HomePeriod,
+} from '../lib/homeDashboard'
 
 /**
- * 홈 = 대시보드만. 기록(고백·예산·정산·자산 등록)은 각 탭에서:
- * 고백 → 하단 가운데 탭 / 예산·정산 → 가계부 탭 / 자산 등록 → 자산 탭
+ * 홈 = 자산·소비 대시보드 (2026-12-21 2안). 기록·예산·정산은 가계부 탭에서.
+ * 위에서부터: 기간 고르기 → 한 달 순서 → ① 순자산 → ② 수입·지출·저축·투자 → ③ 이번 달 변동지출.
+ * 자산 탭은 아래 메뉴에서 내렸다 — ① 카드를 누르면 우리집 자산으로 간다.
  */
 export default function Home() {
   const navigate = useNavigate()
-  const { ledgers, snapshots, profile } = useLedgerStore()
+  const { ledgers, snapshots, profile, confessions, categories } = useLedgerStore()
+  // 기간 — 한 달(한 달 시작일 기준) / 그해 1월부터(연간 리포트)
+  const [period, setPeriod] = useState<HomePeriod>('month')
+  const [periodMenu, setPeriodMenu] = useState(false)
 
   // 보고 있는 달 — 정산해도 자동으로 넘어가지 않고, ◀▶로 직접 선택
   const latestLedgerYm = ledgers.length ? ledgers[ledgers.length - 1].ym : activeYm(ledgers)
@@ -73,7 +82,31 @@ export default function Home() {
   const trend = useMemo(() => assetTrend(snapshots, profile, rates), [snapshots, profile, rates])
   const editAsset = (to: EditTarget) => navigate('/asset-setup', { state: to })
   const prev = series.length >= 2 ? series[series.length - 2].value : netWorth
-  const delta = signedAbbrev(netWorth - prev)
+  // 연간 리포트에선 '지난달보다' 대신 연초와 견준다 — 작년 12월 자산, 없으면 올해 처음 넣은 달
+  const yearStartNet = useMemo(() => {
+    const y = Number(ym.slice(0, 4))
+    const before = snapshots.filter((x) => x.ym <= `${y - 1}-12`)
+    if (before.length) return netWorthOf(resolveSnapshot(snapshots, `${y - 1}-12`))
+    const first = snapshots
+      .filter((x) => x.ym.startsWith(`${y}-`) && x.ym <= ym)
+      .sort((a, b) => a.ym.localeCompare(b.ym))[0]
+    return first ? netWorthOf(resolveSnapshot(snapshots, first.ym)) : netWorth
+  }, [snapshots, ym, netWorth])
+
+  // ②·③ 숫자 — 한 달이면 홈 링과 같은 가계부, 연간이면 그해 있는 달만 더한다(연간 리포트 기준)
+  const nums = useMemo(
+    () =>
+      periodNumbers(
+        (m) => (period === 'month' ? resolveLedger(ledgers, m) : ledgers.find((l) => l.ym === m)),
+        confessions,
+        periodYms(ym, period),
+      ),
+    [ledgers, confessions, ym, period],
+  )
+  const homeCats = pickHomeCats(categories.variable, nums.variableCats, profile.homeCats)
+  const catRows = homeCatRows(homeCats, nums.variableCats)
+  const periodTitle = period === 'year' ? `${ym.slice(0, 4)}년 연간 리포트` : formatYmKorean(ym)
+  const periodSub = period === 'year' ? `1월 ~ ${formatMonthKorean(ym)} 누적` : periodLabel(ym)
 
   // 최근 6개월 지출·순자산 콤보 데이터
   const combo: MonthPoint[] = series.map((pt) => ({
@@ -82,13 +115,6 @@ export default function Home() {
     netWorth: pt.value,
   }))
 
-  const targetRatio = profile.targetNetWorth > 0 ? netWorth / profile.targetNetWorth : 0
-  // 목표 카드 한 줄 — 로드맵 페이지와 같은 계산 (지금 달 기준)
-  const reachYm = useMemo(() => {
-    const now = currentYm()
-    const input = roadmapInput(profile, netWorthOf(resolveSnapshot(snapshots, now)), now)
-    return input.target > 0 && input.monthlySaving > 0 ? computeRoadmap(input).reachYm : null
-  }, [profile, snapshots])
   const settledMembers = ledger.settledMembers ?? []
   const memberNames: [string, string] = [profile.member1Name, profile.member2Name]
 
@@ -127,27 +153,73 @@ export default function Home() {
       <PushAskSheet />
       {/* 결제 알림으로 바로 적은 것 (2026-12-20) */}
       <AutoLogNotice />
-      {/* 달 선택 + 설정 */}
-      <div className="relative flex items-center justify-center gap-3 pt-2">
-        <button
-          onClick={() => setYm(shiftYm(ym, -1))}
-          className="flex h-8 w-8 items-center justify-center rounded-full text-sub active:bg-line"
-          aria-label="이전 달"
-        >
-          <ChevronLeft size={20} />
-        </button>
-        <span className="min-w-[110px] text-center text-[16px] font-bold text-ink">
-          {formatYmKorean(ym)}
-        </span>
-        <button
-          onClick={() => setYm(shiftYm(ym, 1))}
-          disabled={ym >= maxYm}
-          className="flex h-8 w-8 items-center justify-center rounded-full text-sub active:bg-line disabled:opacity-25"
-          aria-label="다음 달"
-        >
-          <ChevronRight size={20} />
-        </button>
-        <div className="absolute right-0 flex items-center">
+      {/* 기간 고르기(◀ 2026년 12월 ⌄ ▶) + 연간 리포트·집밥·설정 */}
+      <div className="flex items-center justify-between gap-2 pt-2">
+        <div className="relative flex items-center gap-0.5">
+          <button
+            onClick={() => setYm(shiftYm(ym, period === 'year' ? -12 : -1))}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-sub active:bg-line"
+            aria-label={period === 'year' ? '이전 해' : '이전 달'}
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <button
+            onClick={() => setPeriodMenu((v) => !v)}
+            aria-haspopup="menu"
+            aria-expanded={periodMenu}
+            className="flex min-w-[110px] flex-col items-start px-1"
+          >
+            <span className="flex items-center gap-0.5 text-[16px] font-bold text-ink">
+              {periodTitle}
+              <ChevronDown size={16} className="text-cap" />
+            </span>
+            <span className="tnum text-[11.5px] font-medium text-cap">{periodSub}</span>
+          </button>
+          <button
+            onClick={() => setYm(shiftYm(ym, period === 'year' ? 12 : 1))}
+            disabled={period === 'year' ? ym.slice(0, 4) >= maxYm.slice(0, 4) : ym >= maxYm}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-sub active:bg-line disabled:opacity-25"
+            aria-label={period === 'year' ? '다음 해' : '다음 달'}
+          >
+            <ChevronRight size={20} />
+          </button>
+          {periodMenu && (
+            <div
+              role="menu"
+              className="absolute left-8 top-full z-20 mt-1 w-[150px] overflow-hidden rounded-card bg-card py-1 shadow-cta"
+            >
+              {(
+                [
+                  ['이번 달', () => (setPeriod('month'), setYm(currentYm()))],
+                  ['월별', () => setPeriod('month')],
+                  [
+                    '연간 리포트',
+                    () => (setPeriod('year'), ym > currentYm() && setYm(currentYm())),
+                  ],
+                ] as const
+              ).map(([label, pick]) => {
+                const on =
+                  label === '연간 리포트'
+                    ? period === 'year'
+                    : period === 'month' && (label === '이번 달') === (ym === currentYm())
+                return (
+                  <button
+                    key={label}
+                    role="menuitem"
+                    onClick={() => {
+                      pick()
+                      setPeriodMenu(false)
+                    }}
+                    className={`block w-full px-4 py-2.5 text-left text-[14px] active:bg-bg ${on ? 'font-bold text-brand' : 'font-medium text-ink'}`}
+                  >
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
+        <div className="flex shrink-0 items-center">
           <button
             onClick={() => navigate('/yearly')}
             className="flex h-8 w-8 items-center justify-center rounded-full text-cap active:bg-line"
@@ -201,24 +273,46 @@ export default function Home() {
       {/* 처음 쓰는 집 — 할 일 하나씩 (2026-10-23). 다 끝내거나 닫으면 사라진다 */}
       <StartGuide />
 
-      {/* 순자산 헤더 */}
-      <header className="px-1">
-        <p className="text-[13px] text-cap">
-          {formatMonthKorean(ym)} 순자산
-          <InfoTip text={TERM_TIP.netWorth} />
-        </p>
-        <h1 className="tnum mt-1 text-[34px] font-extrabold leading-tight tracking-tight text-ink">
-          {abbreviateKRW(netWorth)}
-        </h1>
-        <p
-          className={`mt-1 text-[14px] font-semibold ${delta.zero ? 'text-cap' : delta.positive ? 'text-brand' : 'text-danger'}`}
-        >
-          지난달보다 {delta.zero ? '변동 없음' : delta.text}
-        </p>
-      </header>
+      {/* ① 순자산 — 자산 종류별 비율 + 누구 이름으로. 누르면 우리집 자산 (2026-12-21 2안) */}
+      <NetWorthCard
+        title={`${formatMonthKorean(ym)} 순자산`}
+        netWorth={netWorth}
+        prevNetWorth={period === 'year' ? yearStartNet : prev}
+        compareLabel={period === 'year' ? '연초보다' : '지난달보다'}
+        items={snapshot.items}
+        owners={[profile.member1Name, profile.member2Name, '공동', ...(profile.childNames ?? [])]}
+        onOpen={() => navigate('/assets')}
+      />
 
-      {/* 세워 둔 목표 한 줄(🎯)은 뺐다 (2026-12-12) — 목표 세우기 화면을 9/30에 빼서 고치거나 지울 곳이 없었고,
-          세운 때 자산이 비어 있으면 0%에서 안 움직였다. "첫 화면에 이건 뭐야?" */}
+      {/* ② 수입 · 지출 · 저축·투자 — 예전 홈 링 이름 그대로 */}
+      <FlowCards
+        income={nums.summary.income}
+        incomeByMember={nums.incomeByMember}
+        memberNames={memberNames}
+        expense={nums.summary.expense}
+        budget={nums.budget}
+        savingInvest={nums.summary.saving + nums.summary.investment}
+        savingInvestRate={nums.summary.savingInvestRate}
+        onOpen={() => navigate('/monthly')}
+      />
+
+      {/* ③ 이번 달 변동지출 — 설정에서 고른 종류(없으면 예산 큰 5개). 소비 기록을 저장하면 바로 다시 센다 */}
+      {homeCats.length > 0 && (
+        <VariableGaugeCard
+          title={
+            period === 'year'
+              ? `${ym.slice(0, 4)}년 변동지출`
+              : ym === currentYm()
+                ? '이번 달 변동지출'
+                : `${formatMonthKorean(ym)} 변동지출`
+          }
+          total={nums.variable}
+          rows={catRows}
+          future={period === 'month' && ym > currentYm()}
+          onRow={() => navigate('/monthly')}
+          onPick={() => navigate('/settings', { state: { focus: 'home-cats' } })}
+        />
+      )}
 
       {/* 전체 자산 흐름 — 홈에서도 바로 (2026-11-17 의견). 점을 누르면 그 달 표 */}
       <AssetTrend series={trend.series} onEdit={editAsset} />
@@ -231,7 +325,8 @@ export default function Home() {
         left={
           <>
             {/* 오늘 카드 — 매일의 기록이 예산·연말정산으로 이어지는 허브 */}
-            <TodayCard ym={ym} />
+            {/* 변동지출 게이지는 위 ③ 카드로 옮겼다 (2026-12-21) */}
+            <TodayCard ym={ym} gauge={false} />
 
             {/* 이번 달 할 일 — 월초 예산 / 월말 정산 */}
             {todo && (
@@ -255,15 +350,6 @@ export default function Home() {
         }
         right={
           <>
-            {/* 미니 게이지 4종 (수입·지출·저축률·순자산) */}
-            <StatGauges
-              income={s.income}
-              expense={s.expense}
-              savingInvestRate={s.savingInvestRate}
-              netWorth={netWorth}
-              targetNetWorth={profile.targetNetWorth}
-            />
-
             {/* 잉여현금 + 정산 상태 */}
             <Card onClick={() => navigate('/monthly')}>
               {ledger.closed ? (
@@ -324,38 +410,6 @@ export default function Home() {
                 <TrendingUp size={16} className="text-brand" />
               </div>
               <LazyMonthlyCombo data={combo} />
-            </Card>
-
-            {/* 10년 목표 진행바 */}
-            <Card onClick={() => navigate('/roadmap')}>
-              <div className="mb-2 flex items-center justify-between">
-                <p className="text-[15px] font-bold text-ink">10년 목표 순자산</p>
-                <ChevronRight size={18} className="text-cap" />
-              </div>
-              <div className="mb-2 flex items-end justify-between">
-                <span className="tnum text-[20px] font-extrabold text-brand">
-                  {formatPercent(targetRatio)}
-                </span>
-                <span className="tnum text-[13px] font-medium text-sub">
-                  목표 {abbreviateKRW(profile.targetNetWorth)}
-                </span>
-              </div>
-              <ProgressBar ratio={targetRatio} />
-              {profile.targetNetWorth > netWorth && (
-                <p className="mt-2 text-[13px] font-medium text-sub">
-                  목표까지{' '}
-                  <b className="tnum text-brand">
-                    {abbreviateKRW(profile.targetNetWorth - netWorth)}
-                  </b>{' '}
-                  남았어요.{' '}
-                  {reachYm
-                    ? `지금 속도면 ${formatYmKorean(reachYm)}이에요`
-                    : '로드맵에서 목표를 정해 보세요'}
-                </p>
-              )}
-              {profile.targetNetWorth > 0 && netWorth >= profile.targetNetWorth && (
-                <p className="mt-2 text-[13px] font-bold text-brand">10년 목표에 닿았어요</p>
-              )}
             </Card>
 
             {/* 폰에서는 맨 아래에 */}

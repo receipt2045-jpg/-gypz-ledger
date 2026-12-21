@@ -39,6 +39,8 @@ export interface Profile {
   childBirths?: Record<string, string>
   /** 아이 앞으로 매달 들어오는 돈 (2026-10-27) — lib/childRecurring */
   childRecurring?: ChildRecurring[]
+  /** 홈 '이번 달 변동지출'에 띄울 종류 (2026-12-21, 설정에서 고름). 없으면 예산 큰 5개, 빈 배열이면 숨김 */
+  homeCats?: string[]
 }
 
 /** 매달 들어오는 아이 돈. 25일이 지나 앱을 열면 그달 기록을 자동으로 적는다 */
