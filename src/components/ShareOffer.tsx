@@ -3,6 +3,7 @@ import { ChevronRight, ExternalLink } from 'lucide-react'
 import { shareOfPath } from '../lib/shareViews'
 import { AD_SLOTS, COUPANG_DISCLOSURE, offerFor, picksFor } from '../lib/shareOffers'
 import { shareFormat, type ShareItem } from '../lib/shares'
+import { payHidden } from '../lib/groble'
 
 /**
  * 자료 글 맨 끝 수익 칸 (2026-11-30, 결영: 원팀·쿠팡·광고칸·상담).
@@ -14,6 +15,8 @@ export default function ShareOffer() {
   const item = shareOfPath(pathname)
   if (!item) return null
   const offer = offerFor(item)
+  // 아이폰 앱: 상담 광고는 싣지 않는다 (2026-12-21, 심사 3.1.1 — 결제를 앱 밖에서 받는 상품)
+  if (payHidden()) return offer === 'coupang' ? <CoupangPicks item={item} /> : null
   // 칼럼은 분류와 상관없이 늘 1:1 상담 홍보를 붙인다 — 재테크·절약 칼럼엔 아무 광고가 없었다
   // (2026-12-15 결영: "오늘 올라간 칼럼에는 광고 문구가 안 보이던데"). 쿠팡 상품이 있으면 그 아래에.
   if (shareFormat(item) === '칼럼')

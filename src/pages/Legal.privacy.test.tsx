@@ -16,7 +16,7 @@ describe('개인정보처리방침 — 푸시 알림 (2026-11-04)', () => {
         </Routes>
       </MemoryRouter>,
     )
-    expect(screen.getByText('시행일 2026-12-18')).toBeInTheDocument()
+    expect(screen.getByText('시행일 2026-12-21')).toBeInTheDocument()
     const text = document.body.textContent ?? ''
     expect(text).toContain('푸시 토큰')
     expect(text).toContain('Firebase Cloud Messaging')
@@ -27,7 +27,7 @@ describe('개인정보처리방침 — 푸시 알림 (2026-11-04)', () => {
   })
 
   it('정적 사본(public/privacy.html)도 같이 고쳤다', () => {
-    expect(html).toContain('시행일 2026-12-18')
+    expect(html).toContain('시행일 2026-12-21')
     expect(html).toContain('푸시 토큰')
     expect(html).toContain('Firebase Cloud Messaging')
     expect(html).toContain('(광고)')
@@ -45,7 +45,14 @@ describe('개인정보처리방침 — 카카오 로그인 (2026-12-18)', () => 
         </Routes>
       </MemoryRouter>,
     )
-    expect(document.body.textContent).toContain('구글·카카오 계정 식별정보')
-    expect(html).toContain('구글·카카오 계정 식별정보')
+    expect(document.body.textContent).toContain('구글·카카오·Apple 계정 식별정보')
+    expect(html).toContain('구글·카카오·Apple 계정 식별정보')
+  })
+})
+
+describe('개인정보처리방침 — 아이폰 앱 (2026-12-21)', () => {
+  it('Apple 로그인과 아이폰 음성 인식(Apple)을 정적 사본에도 적었다', () => {
+    expect(html).toContain('구글·카카오·Apple 계정 식별정보')
+    expect(html).toContain('안드로이드는 구글, 아이폰은 Apple')
   })
 })

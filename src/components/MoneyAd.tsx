@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { openShare } from './ShareMore'
 import { COLLAB_EMAIL, COLLAB_URL, adOfDay } from '../lib/shareOffers'
+import { payHidden } from '../lib/groble'
 
 /**
  * 돈 공부 광고 자리 (2026-12-01 결영: "광고 받을 자리도 남겨주고").
@@ -11,6 +12,8 @@ import { COLLAB_EMAIL, COLLAB_URL, adOfDay } from '../lib/shareOffers'
 export default function MoneyAd({ variant }: { variant: 'band' | 'box' }) {
   const navigate = useNavigate()
   const ad = adOfDay()
+  // 아이폰 앱: 결제를 앱 밖에서 받는 상담 광고는 싣지 않는다 (2026-12-21, 심사 3.1.1). 협찬 광고는 그대로 보인다
+  if (ad.id === 'consult' && payHidden()) return null
   const go = () => (ad.to ? openShare(navigate, ad.to) : window.open(ad.href, '_blank', 'noopener'))
   const tag = (
     <span className="rounded border border-line px-1.5 py-px text-[10.5px] font-bold text-cap">
