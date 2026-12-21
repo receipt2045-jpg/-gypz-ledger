@@ -26,6 +26,7 @@ import { shareItem, useShareViews, viewsLabel } from '../lib/shareViews'
 import { fetchPosts, POST_KIND_LABEL, postSummary, type Post } from '../lib/posts'
 import { newsOgImage } from '../lib/newsOg'
 import { COLLAB_EMAIL, COLLAB_URL, ONETEAM_URL, adOfDay } from '../lib/shareOffers'
+import { useColumnsLive } from '../lib/columnsLive'
 
 type Views = Record<string, number>
 
@@ -39,6 +40,7 @@ type Views = Record<string, number>
  * - 수익 칸은 결영이 고른 넷: 원팀프로젝트 · 쿠팡 파트너스(글 끝) · 광고칸 · 상담 연결 (lib/shareOffers)
  */
 export default function Share() {
+  useColumnsLive((s) => s.v) // 아이폰 앱이 새 칼럼을 받아 오면 다시 그린다
   const navigate = useNavigate()
   const isPc = useIsPc()
   const inApp = useLedgerStore((st) => st.status === 'ready')

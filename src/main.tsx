@@ -9,6 +9,7 @@ import { isNative } from './lib/native'
 import { installNativeShell } from './lib/nativeShell'
 import { installPush } from './lib/pushNative'
 import { appReturnUrl, showAppReturn } from './lib/appReturn'
+import { startColumnsLive } from './lib/columnsLive'
 
 // 앱 파일이 다 받아져 실행을 시작했다는 표시 — 못 뜰 때 안내(public/boot-check.js)가 어디서 멈췄는지 보여 준다
 ;(window as unknown as { __mbStart?: number }).__mbStart = Date.now()
@@ -29,6 +30,8 @@ if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
 installNativeShell()
 // 앱일 때만: 알림 채널·토큰·알림 누르면 그 화면으로 (2026-11-04)
 installPush()
+// 화면을 앱에 담은 앱(아이폰)만: 앱을 낸 뒤에 올린 칼럼도 목록에 보이게 moabuli.com에서 목록을 받는다
+startColumnsLive()
 
 // 앱 설치용 서비스 워커 — 배포본에서만(앱에선 오프라인을 앱이 처리하므로 등록 안 함). 화면 파일은 저장하지 않는다(public/sw.js 참고)
 if (import.meta.env.PROD && 'serviceWorker' in navigator && !isNative()) {

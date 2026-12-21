@@ -72,6 +72,6 @@ describe('아이폰 유니버설 링크 파일 (2026-12-21)', () => {
     expect(excluded).toEqual(expect.arrayContaining(['/oneteam*', '/calendar*', '/guide*', '*.*']))
     // 마지막 규칙이 나머지 전부 — 앞의 제외 규칙이 먼저 걸려야 한다
     expect(detail.components.at(-1)['/']).toBe('*')
-    expect(readFileSync('public/_headers', 'utf8')).toContain('/.well-known/apple-app-site-association\n  Content-Type: application/json')
+    expect(readFileSync('public/_headers', 'utf8').replace(/\r\n/g, '\n')).toContain('/.well-known/apple-app-site-association\n  Content-Type: application/json')
   })
 })

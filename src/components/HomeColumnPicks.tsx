@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { ShareCover } from './CuteArt'
 import { openShare } from './ShareMore'
 import { COLUMN_SHARES } from '../lib/columns'
+import { useColumnsLive } from '../lib/columnsLive'
 import { shareDate } from '../lib/shares'
 
 /**
@@ -11,6 +12,7 @@ import { shareDate } from '../lib/shares'
  */
 export default function HomeColumnPicks({ count = 4 }: { count?: number }) {
   const navigate = useNavigate()
+  useColumnsLive((s) => s.v) // 아이폰 앱이 새 칼럼을 받아 오면 다시 그린다
   const picks = [...COLUMN_SHARES].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, count)
   if (picks.length === 0) return null
   return (

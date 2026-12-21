@@ -93,7 +93,7 @@ const TOPIC: [RegExp, string][] = [
 export const columnEmoji = (c: Pick<ColumnMeta, 'title' | 'board'>) =>
   TOPIC.find(([re]) => re.test(c.title))?.[1] ?? EMOJI[c.board] ?? '📰'
 
-export const COLUMN_SHARES: ShareItem[] = COLUMNS.map((c) => ({
+export const columnShare = (c: ColumnMeta): ShareItem => ({
   slug: `column-${c.id}`,
   path: `/column/${c.id}`,
   title: c.title,
@@ -105,7 +105,9 @@ export const COLUMN_SHARES: ShareItem[] = COLUMNS.map((c) => ({
   tint: 'bg-blue-50',
   // 카페 표지 사진은 분위기가 안 맞아서 큰 글씨만 (2026-12-01)
   coverText: c.coverText,
-}))
+})
+
+export const COLUMN_SHARES: ShareItem[] = COLUMNS.map(columnShare)
 
 export const columnOf = (id: number) => COLUMNS.find((c) => c.id === id)
 

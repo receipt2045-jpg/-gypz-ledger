@@ -13,6 +13,7 @@ import {
 } from '../lib/columns'
 import { shareFullDay } from '../lib/shares'
 import { siteFile } from '../lib/site'
+import { useColumnsLive } from '../lib/columnsLive'
 
 /**
  * 결영이네 칼럼 한 편 (2026-12-01, 카페 「결영 X 머니그랩 게시판」에서 옮김).
@@ -22,6 +23,9 @@ import { siteFile } from '../lib/site'
 export default function Column() {
   const { id: raw = '' } = useParams()
   const id = Number(raw)
+  // 아이폰 앱: 앱을 낸 뒤 올린 칼럼은 목록을 받아 온 뒤에야 찾을 수 있다 (lib/columnsLive.ts)
+  useColumnsLive((s) => s.v)
+  const ready = useColumnsLive((s) => s.ready)
   const meta = columnOf(id)
   const [body, setBody] = useState<ColumnBody | null | undefined>(undefined)
 
@@ -36,7 +40,7 @@ export default function Column() {
     }
   }, [id, meta])
 
-  if (!meta) return <Navigate to="/share?t=칼럼" replace />
+  if (!meta) return ready ? <Navigate to="/share?t=칼럼" replace /> : null
 
   const kicker = meta.writer === '머니그랩' ? '모아불리 머니그랩 칼럼' : '모아불리 칼럼'
   const parts = body ? split(body.blocks) : { intro: [], sections: [], sum: [] }

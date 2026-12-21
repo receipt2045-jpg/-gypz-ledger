@@ -11,6 +11,7 @@ import MoneyAd from '../components/MoneyAd'
 import { ShareCover } from '../components/CuteArt'
 import { openShare } from '../components/ShareMore'
 import { COLUMN_SHARES } from '../lib/columns'
+import { useColumnsLive } from '../lib/columnsLive'
 import { COLLAB_EMAIL, COLLAB_URL } from '../lib/shareOffers'
 import { shareDate } from '../lib/shares'
 
@@ -26,6 +27,7 @@ import { shareDate } from '../lib/shares'
  * 4,000명 단톡방이 그대로 들어오면 관리 없이는 못 버틴다.
  */
 export default function Info() {
+  useColumnsLive((s) => s.v) // 아이폰 앱이 새 칼럼을 받아 오면 다시 그린다
   const navigate = useNavigate()
   const [posts, setPosts] = useState<Post[] | null>(null)
   const [admin, setAdmin] = useState(false)

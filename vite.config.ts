@@ -190,6 +190,11 @@ function ogPages(): Plugin {
         mkdirSync(join(outDir, page.dir), { recursive: true })
         writeFileSync(join(outDir, page.dir, 'index.html'), ogHtml(html, page))
       }
+      // 칼럼 목록 — 화면을 앱에 담은 아이폰 앱이 새 칼럼을 여기서 받아 간다 (lib/columnsLive.ts, 2026-12-21)
+      if (existsSync(COLUMN_INDEX)) {
+        mkdirSync(join(outDir, 'columns'), { recursive: true })
+        writeFileSync(join(outDir, 'columns', 'index.json'), readFileSync(COLUMN_INDEX, 'utf-8'))
+      }
     },
   }
 }
