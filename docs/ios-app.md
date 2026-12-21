@@ -26,6 +26,7 @@
 - [x] Apple로 로그인 코드 — `appleLogin.ts`, 로그인 화면 버튼. **Supabase에서 Apple 로그인을 켜야 버튼이 보인다.**
 - [x] 구글 로그인 아이폰 코드 — `VITE_GOOGLE_IOS_CLIENT_ID`가 있어야 동작한다(없으면 "준비 중" 안내).
 - [x] 권한 파일 `ios/App/App/App.entitlements` — 푸시·Apple 로그인·연결된 도메인(moabuli.com).
+- [x] 카메라 권한 문구(`NSCameraUsageDescription`)·개인정보 매니페스트(`PrivacyInfo.xcprivacy`, 추적 안 함·수집 항목·UserDefaults/파일 시각 이유) (2026-12-21)
 - [x] 아이콘·스플래시 — `scripts/make-icons.py`가 만든다(Pillow 필요).
 - [x] 푸시는 아이폰에서 당분간 꺼 둠(`pushNative.ts`의 `pushSupported`) — 아래 2번을 하기 전엔 등록해도 알림이 안 간다.
 
