@@ -31,7 +31,7 @@
 
 ## 남은 일 — 계정이 있어야 하는 것 (순서대로)
 1. ~~Apple 개발자 계정·팀 고르기~~ — 했다(2026-12-21, 팀 ID `RSKNYJ2TU6`). 실제 아이폰에 올리려면 아이폰을 맥에 한 번 연결해 기기를 등록해야 한다(프로비저닝 프로파일이 그때 만들어진다).
-2. **Apple로 로그인**
+2. ~~**Apple로 로그인**~~ — 했다(2026-12-21). Supabase Apple 공급자를 켜고 Client IDs에 `moabuli.app`을 넣었다. 실제 아이폰에서 로그인 확인. Client IDs 값이 번들 ID와 글자 하나라도 다르면 "Unacceptable audience in id_token" 오류가 난다.
    - developer.apple.com › Identifiers › `moabuli.app` › Sign In with Apple 체크
    - Supabase › Authentication › Providers › Apple 켜기 › Client IDs에 `moabuli.app` 입력(앱에서만 쓰면 Secret Key는 비워도 된다)
 3. **구글 로그인**

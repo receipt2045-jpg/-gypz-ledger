@@ -17,6 +17,13 @@ export const userCancelled = (err: unknown) => (err as { code?: string } | null)
 export const onIos = () => Capacitor.getPlatform() === 'ios'
 
 /**
+ * 구글 버튼을 보여도 되는가 (2026-12-21).
+ * 아이폰 앱은 iOS용 클라이언트 ID가 들어오기 전까지 숨긴다 — 눌러도 "준비 중"만 나오는 버튼은 심사에서 걸린다.
+ * VITE_GOOGLE_IOS_CLIENT_ID를 넣고 다시 빌드하면 저절로 나타난다.
+ */
+export const googleLoginEnabled = () => !onIos() || !!import.meta.env.VITE_GOOGLE_IOS_CLIENT_ID
+
+/**
  * 한 번 쓰고 버리는 값(nonce). 로그인 창에는 hashed를, Supabase에는 raw를 넘긴다 —
  * Supabase가 토큰 속 값이 raw의 SHA-256인지 확인한다.
  */

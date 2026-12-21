@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase'
 import { publicOrigin } from '../lib/site'
 import { pendingInvite } from '../lib/invite'
 import { stashMarketingChoice } from '../lib/marketing'
-import { loginWithGoogle as googleSignIn } from '../lib/googleLogin'
+import { googleLoginEnabled, loginWithGoogle as googleSignIn } from '../lib/googleLogin'
 import { kakaoLoginEnabled, loginWithKakao as kakaoSignIn } from '../lib/kakaoLogin'
 import { appleLoginEnabled, loginWithApple as appleSignIn } from '../lib/appleLogin'
 
@@ -50,6 +50,7 @@ export default function Login({
   const [kakao, setKakao] = useState(false)
   // Apple 로그인 — 아이폰 앱이고 Supabase에서 켜져 있을 때만 (2026-12-20)
   const [apple, setApple] = useState(false)
+  const google = googleLoginEnabled()
 
   useEffect(() => {
     let alive = true
@@ -234,14 +235,16 @@ export default function Login({
             </button>
           )}
 
-          {/* 구글 로그인 */}
-          <button
-            onClick={loginWithGoogle}
-            className={`${kakao || apple ? 'mt-2.5' : 'mt-7'} flex h-13 w-full items-center justify-center gap-2.5 rounded-btn border border-line bg-white py-3.5 text-[15px] font-bold text-ink shadow-card active:bg-line`}
-          >
-            <GoogleIcon />
-            구글로 계속하기
-          </button>
+          {/* 구글 로그인 — 아이폰 앱은 iOS용 ID가 생길 때까지 숨긴다 */}
+          {google && (
+            <button
+              onClick={loginWithGoogle}
+              className={`${kakao || apple ? 'mt-2.5' : 'mt-7'} flex h-13 w-full items-center justify-center gap-2.5 rounded-btn border border-line bg-white py-3.5 text-[15px] font-bold text-ink shadow-card active:bg-line`}
+            >
+              <GoogleIcon />
+              구글로 계속하기
+            </button>
+          )}
 
           <div className="my-5 flex items-center gap-3">
             <div className="h-px flex-1 bg-line" />
@@ -321,7 +324,7 @@ export default function Login({
                 <a href="#/legal/terms" className="text-brand underline">
                   이용약관
                 </a>
-                에 동의합니다. ({[kakao && '카카오', apple && 'Apple', '구글'].filter(Boolean).join('·')} 로그인 포함)
+                에 동의합니다. ({[kakao && '카카오', apple && 'Apple', google && '구글'].filter(Boolean).join('·')} 로그인 포함)
               </span>
             </label>
 
