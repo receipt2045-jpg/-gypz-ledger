@@ -65,19 +65,17 @@ describe('자료 나눔 분류 (2026-11-21)', () => {
     expect(screen.queryByRole('heading', { name: '새로 올라온 자료' })).not.toBeInTheDocument()
   })
 
-  it('종류: 머니툰은 /money, 집밥은 집밥, 코픽스는 계산기, 세제 비교는 비교·정리', () => {
+  it('종류: 집밥은 집밥, 코픽스는 계산기, 세제 비교는 비교·정리', () => {
     const fmt = Object.fromEntries(allSharesByDate().map((s) => [s.slug, shareFormat(s)]))
-    expect(fmt['money-jaechohwan']).toBe('머니툰')
     expect(fmt.meals).toBe('집밥')
     expect(fmt.cofix).toBe('계산기')
     expect(fmt.moraxella).toBe('비교·정리')
   })
 
-  it('쿠팡·설문은 짠테크, 재건축 정리표는 내집마련', () => {
+  it('쿠팡·설문은 짠테크', () => {
     const cats = Object.fromEntries(allSharesByDate().map((s) => [s.slug, s.category]))
     expect(cats.coupang).toBe('짠테크')
     expect(cats.survey).toBe('짠테크')
-    expect(cats['money-jaechohwan']).toBe('내집마련')
   })
 })
 
@@ -86,7 +84,7 @@ describe('어피티식 첫 화면 · 수익 칸 (2026-11-30)', () => {
     open('/share')
     expect(screen.getByRole('region', { name: '대표 자료' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: '원팀프로젝트' })).toBeInTheDocument()
-    for (const t of ['계산기', '비교·정리', '머니툰', '집밥'])
+    for (const t of ['계산기', '비교·정리', '집밥'])
       expect(screen.getByRole('heading', { name: t })).toBeInTheDocument()
     expect(screen.getByRole('complementary', { name: '광고' })).toBeInTheDocument()
     // 2026-12-02 광고·협업 문의는 메일로 — 주소를 글자로도 보여 준다
@@ -125,9 +123,6 @@ describe('머니그랩 자료 숨김 (2026-11-30)', () => {
   it('목록에선 빠지고, 주소로는 그대로 찾는다', () => {
     const shown = sharesByDate().map((s) => s.slug)
     expect(shown).not.toContain('cofix')
-    expect(shown).not.toContain('money-jaechohwan')
-    // 결영이네 툰 자료(kicker 있음)는 그대로
-    expect(shown).toContain('money-joriwon-bohum')
     expect(shareOfPath('/cofix')?.slug).toBe('cofix')
     expect(otherShares('/gold').map((s) => s.slug)).not.toContain('cofix')
   })

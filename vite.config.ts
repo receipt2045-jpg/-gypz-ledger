@@ -1,5 +1,5 @@
 // 테스트 설정은 vitest.config.ts에 따로 있다 (여기 두면 rollup 타입과 충돌한다)
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -106,18 +106,6 @@ const OG_PAGES: OgPage[] = [
   },
 ]
 
-// 머니툰 자료(src/lib/moneytoon/*.json, 2026-11-19) — 파일마다 moabuli.com/money/<slug> 미리보기를 저절로
-const MT_DIR = join(process.cwd(), 'src/lib/moneytoon')
-for (const f of existsSync(MT_DIR) ? readdirSync(MT_DIR).filter((x) => x.endsWith('.json')) : []) {
-  const m = JSON.parse(readFileSync(join(MT_DIR, f), 'utf-8'))
-  OG_PAGES.push({
-    dir: `money/${m.slug}`,
-    // kicker 가 있는 자료(결영이네 툰 등)는 호랑이 대신 결영이네 이름·기본 그림
-    title: m.kicker ? `모아불리 · ${m.title}` : `${m.title} · 머니그랩 호랑이 눈높이 재테크`,
-    description: m.description,
-    image: m.kicker ? 'https://moabuli.com/og-image.png?v=1' : 'https://moabuli.com/og-moneytoon.png?v=1',
-  })
-}
 // 결영이네 칼럼(카페 글 옮김, 2026-12-01) — moabuli.com/column/<카페 글 번호> 미리보기. 그림은 카페 표지
 const COLUMN_INDEX = join(process.cwd(), 'src/lib/columns.json')
 const ogText = (t: string) =>
@@ -141,12 +129,6 @@ for (const c of existsSync(COLUMN_INDEX)
     published: c.date,
   })
 }
-OG_PAGES.push({
-  dir: 'money',
-  title: '머니툰 자료 · 머니그랩 호랑이 눈높이 재테크',
-  description: '인스타툰에서 약속한 정리본을 모아 뒀어요.',
-  image: 'https://moabuli.com/og-moneytoon.png?v=1',
-})
 
 function ogHtml(html: string, page: OgPage): string {
   const url = `https://moabuli.com/${page.dir}`

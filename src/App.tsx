@@ -65,7 +65,6 @@ import Toothpaste from './pages/Toothpaste'
 import Moraxella from './pages/Moraxella'
 import MealCalendar from './pages/MealCalendar'
 import ShareDock from './components/ShareDock'
-import MoneyToon from './pages/MoneyToon'
 import Column from './pages/Column'
 import Share from './pages/Share'
 import PublicNews from './pages/PublicNews'
@@ -105,8 +104,8 @@ export default function App() {
         <Route path="/toothpaste" element={<Toothpaste />} />
         <Route path="/moraxella" element={<Moraxella />} />
         <Route path="/meals" element={<MealCalendar />} />
-        <Route path="/money" element={<MoneyToon />} />
-        <Route path="/money/:slug" element={<MoneyToon />} />
+        {/* 머니툰은 2026-12-21 모든 버전에서 뺐다 — 예전에 나간 링크는 자료 목록으로 */}
+        <Route path="/money/*" element={<Navigate to="/share" replace />} />
         {/* 연말정산 카드 자료는 계산기 화면 하나로 합침 (2026-12-14) */}
         <Route path="/money/yeonmal-card" element={<Navigate to="/year-end-tax" replace />} />
         {/* 카페 칼럼 (2026-12-01) — 목록은 자료 나눔 '칼럼' 칸 */}

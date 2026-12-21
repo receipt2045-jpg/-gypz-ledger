@@ -99,8 +99,8 @@ describe('installNativeShell (앱)', () => {
     expect(click('https://moabuli.com/calendar/')).toBe(true)
     expect(Browser.open).toHaveBeenCalledTimes(2)
 
-    expect(window.open('https://moabuli.com/#/money/billa')).toBeNull()
-    expect(window.location.hash).toBe('#/money/billa')
+    expect(window.open('https://moabuli.com/#/gold')).toBeNull()
+    expect(window.location.hash).toBe('#/gold')
     expect(Browser.open).toHaveBeenCalledTimes(2)
     window.location.hash = ''
   })

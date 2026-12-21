@@ -280,7 +280,7 @@ export default function YearEndTax() {
               }
             />
 
-            {/* 계산기 아래 안내 — 예전 /money/yeonmal-card 자료를 합침 (2026-12-14) */}
+            {/* 계산기 아래 안내 — 예전 연말정산 카드 자료를 합침 (2026-12-14) */}
             <YearEndGuide />
 
             {/* 맨 아래 — 우리 부부 가계부 쓰기 (2026-12-14 결영) */}
