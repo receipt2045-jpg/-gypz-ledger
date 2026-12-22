@@ -1,6 +1,7 @@
 import { applyCategoryChanges, type CategoryChange } from './categoryChanges'
 import { supabase } from './supabase'
 import { forgetPushToken } from './pushNative'
+import { forgetPaymentAlerts } from './paymentAlerts'
 import { clearQueue } from './syncQueue'
 import type { ChildRecord, GiftReport } from './childMoney'
 import type { PeerRow } from './peerBenchmark'
@@ -624,6 +625,7 @@ export async function signOutEverywhere() {
   } catch (err) {
     console.warn('[push] 로그아웃 전 토큰 지우기', err)
   }
+  await forgetPaymentAlerts()
   await supabase.auth.signOut()
 }
 

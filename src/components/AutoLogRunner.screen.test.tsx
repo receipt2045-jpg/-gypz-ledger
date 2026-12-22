@@ -96,6 +96,13 @@ describe('자동 기록 알림을 눌렀을 때', () => {
     expect(screen.getByText('다이소 9,000원 · 되돌렸어요')).toBeInTheDocument()
   })
 
+  it('알림의 [수정]으로 들어오면 고치는 칸이 바로 열려 있다', async () => {
+    open('/?auto=d1&edit=1')
+    expect(await screen.findByLabelText('금액')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '다이소 수정' }))
+    expect(screen.queryByLabelText('금액')).not.toBeInTheDocument()
+  })
+
   it('수정 — 카테고리와 금액을 그 자리에서 고친다', async () => {
     open('/?auto=d1')
     await userEvent.click(await screen.findByRole('button', { name: '다이소 수정' }))

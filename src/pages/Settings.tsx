@@ -36,6 +36,7 @@ import { deleteMyPushData } from '../lib/pushPrefs'
 import NotificationSettings from '../components/NotificationSettings'
 import AutoLogSettings from '../components/AutoLogSettings'
 import { forgetPushToken } from '../lib/pushNative'
+import { forgetPaymentAlerts } from '../lib/paymentAlerts'
 import { COLOR_STYLE, MEMBER_COLORS, memberColor, type MemberColor } from '../lib/memberColors'
 import { GROUP_LABEL, GROUP_ORDER, visibleCategories } from '../lib/constants'
 import type { AppData, CategoryGroup } from '../types'
@@ -99,6 +100,7 @@ export default function Settings() {
     setDeleting(true)
     try {
       await forgetPushToken()
+      await forgetPaymentAlerts()
       // 서버의 푸시 토큰·설정·기록 삭제 — 웹에서 탈퇴해도 폰에 토큰이 남아 있을 수 있어 앱 여부와 상관없이 부른다. 실패해도 탈퇴는 계속
       await deleteMyPushData().catch((err) => console.warn('[push] 푸시 데이터 삭제 실패', err))
       await deleteMyAccount()

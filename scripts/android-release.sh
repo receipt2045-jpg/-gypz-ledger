@@ -30,7 +30,7 @@ echo "== 2/4 gradle 릴리스 빌드 ($DRIVE)"
 cmd //c "subst $DRIVE /D" >/dev/null 2>&1 || true
 cmd //c "subst $DRIVE $ROOT_WIN"
 trap 'cmd //c "subst '"$DRIVE"' /D" >/dev/null 2>&1 || true' EXIT
-env -u NoDefaultCurrentDirectoryInExePath cmd //c "$DRIVE && cd \android && gradlew.bat bundleRelease assembleRelease"
+env -u NoDefaultCurrentDirectoryInExePath cmd //c "$DRIVE && cd \android && gradlew.bat :app:testReleaseUnitTest bundleRelease assembleRelease"
 
 AAB="$ROOT/android/app/build/outputs/bundle/release/app-release.aab"
 APK="$ROOT/android/app/build/outputs/apk/release/app-release.apk"
@@ -42,6 +42,9 @@ for bad in AD_ID ADSERVICES facebook USE_BIOMETRIC USE_FINGERPRINT; do
   if grep -qi "$bad" "$MANIFEST"; then echo "  [실패] 매니페스트에 $bad 가 있어요"; fail=1; fi
 done
 grep -q "android.permission.POST_NOTIFICATIONS" "$MANIFEST" || { echo "  [실패] POST_NOTIFICATIONS 권한이 없어요"; fail=1; }
+# 결제 알림 읽기(2026-12-23): 읽기 서비스는 있어야 하고, 문자 권한은 있으면 안 된다(구글 플레이 규칙)
+grep -q "BIND_NOTIFICATION_LISTENER_SERVICE" "$MANIFEST" || { echo "  [실패] 결제 알림 읽기 서비스가 없어요"; fail=1; }
+if grep -qE "READ_SMS|RECEIVE_SMS" "$MANIFEST"; then echo "  [실패] 문자 권한이 들어갔어요"; fail=1; fi
 [ "$fail" = 0 ] || exit 1
 echo "  금지 항목 없음 (AD_ID, ADSERVICES, facebook, USE_BIOMETRIC, USE_FINGERPRINT)"
 grep -o -E 'package="[^"]*"|android:versionCode="[^"]*"|android:versionName="[^"]*"|android:allowBackup="[^"]*"' "$MANIFEST" | sed 's/^/  /'

@@ -22,13 +22,18 @@ export interface AutoLogged {
 /** 방금 알림으로 적은 것 — 기록 화면 위에 '알림으로 N건 적었어요'로 보여 준다 */
 export const useAutoLogNotice = create<{
   items: AutoLogged[]
+  /** 수정 칸이 열린 기록 — 알림의 [수정]으로 들어오면 처음부터 열려 있다 (2026-12-23) */
+  editId: string | null
+  setEdit: (id: string | null) => void
   push: (xs: AutoLogged[]) => void
   clear: () => void
 }>((set) => ({
   items: [],
+  editId: null,
+  setEdit: (editId) => set({ editId }),
   push: (xs) =>
     set((s) => ({ items: [...s.items, ...xs.filter((x) => !s.items.some((y) => y.id === x.id))] })),
-  clear: () => set({ items: [] }),
+  clear: () => set({ items: [], editId: null }),
 }))
 
 const DAY = 86_400_000

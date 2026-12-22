@@ -1,5 +1,5 @@
 // 결제 알림 바로 적기 (2026-12-20) — 앱이 열려 있으면 들어올 때·다시 볼 때·1분마다 확인함을 비워 가계부에 적는다
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useLedgerStore } from '../lib/store'
 import {
@@ -18,7 +18,9 @@ export function AutoLogRunner() {
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
   // '적었어요' 알림을 누르면 /?auto=<기록 id>로 들어온다 (2026-12-23)
-  const tapped = new URLSearchParams(search).get('auto')
+  const query = new URLSearchParams(search)
+  const tapped = query.get('auto')
+  const edit = query.get('edit') === '1'
   useEffect(() => {
     if (!hid || !memberNo || !ready) return
     const run = () => {
@@ -38,6 +40,9 @@ export function AutoLogRunner() {
     void applyAutoLog()
       .catch(() => {})
       .then(() => showAutoLogged(tapped))
+      .then((found) => {
+        if (found && edit) useAutoLogNotice.getState().setEdit(tapped)
+      })
       // 주소에서 지워 둔다 — 새로고침해도 같은 안내가 또 뜨지 않게
       .finally(() => navigate(pathname, { replace: true }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -86,7 +91,8 @@ function LoggedRow({ item }: { item: AutoLogged }) {
   const childNames = useLedgerStore((s) => s.profile.childNames)
   const update = useLedgerStore((s) => s.updateConfession)
   const remove = useLedgerStore((s) => s.removeConfession)
-  const [open, setOpen] = useState(false)
+  const open = useAutoLogNotice((s) => s.editId === item.id)
+  const setEdit = useAutoLogNotice((s) => s.setEdit)
   if (!c)
     return (
       <li className="text-[12.5px] text-cap">
@@ -114,7 +120,7 @@ function LoggedRow({ item }: { item: AutoLogged }) {
           </span>
         </span>
         <button
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => setEdit(open ? null : item.id)}
           aria-expanded={open}
           aria-label={`${item.label} 수정`}
           className={`${BTN} text-brand`}

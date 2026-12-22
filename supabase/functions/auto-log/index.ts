@@ -10,6 +10,8 @@
 //
 // Verify JWT는 꺼야 한다(로그인 토큰이 아니라 전용 키로 부른다). 키 확인은 아래에서 한다.
 // 결제를 받으면 그 사람 안드로이드 앱에 '다이소 9,000원 적었어요' 알림을 보낸다(2026-12-23).
+// 앱이 알림을 직접 읽어 보낸 결제(source: android_app)는 푸시 대신 답에 notice를 담는다 — 앱이 [수정][되돌리기]를 붙여 띄운다.
+// 그 되돌리기는 { "action": "undo", "id": "..." } 로 온다. 내가 결제한 건만 되돌릴 수 있다.
 //
 // 설정(Secrets): FIREBASE_SERVICE_ACCOUNT(push-dispatch와 같은 것, 없으면 알림만 안 간다)
 // 배포: functions deploy auto-log --no-verify-jwt
@@ -46,35 +48,77 @@ interface Owner {
   member_no: number
 }
 
-/** 쓴 사람 폰에 '적었어요' 알림. 알림이 안 가도 기록은 그대로다 — 오류는 로그만 남긴다 */
+/** '적었어요'를 띄울지 — 설정에서 껐거나 겹친 결제면 안 띄운다. 알림 설정을 만든 적이 없으면 띄운다 */
+async function wantsNotice(db: SupabaseClient, owner: Owner, id: string, it: AutoLogItem) {
+  const { data: prefs } = await db
+    .from('notification_prefs')
+    .select('auto_log_on')
+    .eq('user_id', owner.user_id)
+    .maybeSingle()
+  if (prefs?.auto_log_on === false) return false
+  // 같은 알림이 동시에 두 번 들어오면 둘 다 저장될 수 있다 — 먼저 들어온 건만 알린다
+  const at = new Date(it.paidAt).getTime()
+  const { data: first } = await db
+    .from('auto_log_inbox')
+    .select('id')
+    .eq('household_id', owner.household_id)
+    .eq('member_no', owner.member_no)
+    .eq('amount', it.amount)
+    .neq('status', 'cancelled')
+    .gte('paid_at', new Date(at - DUP_MS).toISOString())
+    .lte('paid_at', new Date(at + DUP_MS).toISOString())
+    .order('created_at')
+    .order('id')
+    .limit(1)
+  return first?.[0]?.id === id
+}
+
+/**
+ * 알림의 [되돌리기] — 앱을 열지 않아도 가계부에서 지운다.
+ * 아직 안 적은 건은 버리고, 적은 건은 기록을 지운 뒤 cancelled로 둔다 — 열려 있는 앱이 보고 화면에서도 지운다.
+ */
+async function undo(db: SupabaseClient, owner: Owner, id: string): Promise<boolean> {
+  const mine = (from: string, to: string) =>
+    db
+      .from('auto_log_inbox')
+      .update({ status: to })
+      .eq('id', id)
+      .eq('household_id', owner.household_id)
+      .eq('member_no', owner.member_no)
+      .eq('status', from)
+      .select('id')
+  const waiting = await mine('pending', 'dismissed')
+  if (waiting.error) return false
+  if (waiting.data.length) return true
+  const logged = await mine('done', 'cancelled')
+  if (logged.error) return false
+  if (logged.data.length) {
+    const { error } = await db
+      .from('confessions')
+      .delete()
+      .eq('id', id)
+      .eq('household_id', owner.household_id)
+    return !error
+  }
+  // 이미 되돌렸거나 취소된 건이면 된 것으로 답한다
+  const { data } = await db
+    .from('auto_log_inbox')
+    .select('id')
+    .eq('id', id)
+    .eq('household_id', owner.household_id)
+    .eq('member_no', owner.member_no)
+    .maybeSingle()
+  return Boolean(data)
+}
+
+/** 쓴 사람 폰에 '적었어요' 푸시. 알림이 안 가도 기록은 그대로다 — 오류는 로그만 남긴다 */
 async function notifyLogged(db: SupabaseClient, owner: Owner, id: string, it: AutoLogItem) {
   try {
     const { data: tokens } = await db
       .from('push_tokens')
       .select('token')
       .eq('user_id', owner.user_id)
-    if (!tokens?.length) return
-    const { data: prefs } = await db
-      .from('notification_prefs')
-      .select('auto_log_on')
-      .eq('user_id', owner.user_id)
-      .maybeSingle()
-    if (!prefs?.auto_log_on) return
-    // 같은 알림이 동시에 두 번 들어오면 둘 다 저장될 수 있다 — 먼저 들어온 건만 알린다
-    const at = new Date(it.paidAt).getTime()
-    const { data: first } = await db
-      .from('auto_log_inbox')
-      .select('id')
-      .eq('household_id', owner.household_id)
-      .eq('member_no', owner.member_no)
-      .eq('amount', it.amount)
-      .neq('status', 'cancelled')
-      .gte('paid_at', new Date(at - DUP_MS).toISOString())
-      .lte('paid_at', new Date(at + DUP_MS).toISOString())
-      .order('created_at')
-      .order('id')
-      .limit(1)
-    if (first?.[0]?.id !== id) return
+    if (!tokens?.length || !(await wantsNotice(db, owner, id, it))) return
 
     const sender = createFcmSender(JSON.parse(Deno.env.get('FIREBASE_SERVICE_ACCOUNT') ?? ''))
     const r = await sendToUser(
@@ -98,7 +142,14 @@ Deno.serve(async (req) => {
 
   // 단축어에서 본문을 JSON으로 고르든, 알림 글을 그대로(파일) 보내든 받는다 — 만드는 단계를 줄이려고
   const text = (await req.text()).slice(0, 8000)
-  let body: { raw_text?: unknown; text?: unknown; source?: unknown; received_at?: unknown } = {}
+  let body: {
+    raw_text?: unknown
+    text?: unknown
+    source?: unknown
+    received_at?: unknown
+    action?: unknown
+    id?: unknown
+  } = {}
   let raw = ''
   try {
     const v = JSON.parse(text)
@@ -138,6 +189,13 @@ Deno.serve(async (req) => {
     .from('auto_log_tokens')
     .update({ last_used_at: new Date().toISOString() })
     .eq('user_id', owner.user_id)
+
+  if (body.action === 'undo') {
+    const id = String(body.id ?? '')
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !(await undo(db, owner as Owner, id)))
+      return json({ ok: false, error: '되돌리지 못했어요' }, 404)
+    return json({ ok: true, undone: true })
+  }
 
   // 키부터 확인한 뒤에 본다 — 단축어에서 ▶로 시험하면(알림 없음) 키가 맞는지 이 답으로 알 수 있게
   if (!raw.trim())
@@ -217,12 +275,23 @@ Deno.serve(async (req) => {
     .select('id')
     .single()
   if (error) return json({ ok: false, error: '저장하지 못했어요' }, 500)
-  // 답은 먼저 돌려주고 알림은 뒤에서 보낸다 — 단축어·자동화 앱이 기다리지 않게
-  // @ts-expect-error EdgeRuntime은 Supabase Edge에만 있다
-  EdgeRuntime.waitUntil(notifyLogged(db, owner as Owner, saved.id as string, it))
+  const id = saved.id as string
+  let notice: { title: string; body: string } | undefined
+  if (source === 'android_app') {
+    if (await wantsNotice(db, owner as Owner, id, it).catch(() => false)) {
+      const p = autoLogPush(it, id)
+      notice = { title: p.title, body: p.body }
+    }
+  } else {
+    // 답은 먼저 돌려주고 알림은 뒤에서 보낸다 — 단축어·자동화 앱이 기다리지 않게
+    // @ts-expect-error EdgeRuntime은 Supabase Edge에만 있다
+    EdgeRuntime.waitUntil(notifyLogged(db, owner as Owner, id, it))
+  }
 
   return json({
     ok: true,
+    id,
+    notice,
     parsed: {
       amount: it.amount,
       merchant: it.merchant,

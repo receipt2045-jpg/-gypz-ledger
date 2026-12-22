@@ -9,6 +9,8 @@ import {
   revokeAutoLogKey,
   type AutoLogKeyState,
 } from '../lib/autoLog'
+import { paymentAlertsSupported } from '../lib/paymentAlerts'
+import PaymentAlertsSettings from './PaymentAlertsSettings'
 
 const when = (iso?: string) =>
   iso
@@ -24,6 +26,7 @@ const when = (iso?: string) =>
  * 설정 → 결제 알림 자동 기록 (2026-12-19)
  * 내 전용 주소를 아이폰 단축어(또는 안드로이드 자동화 앱)에 넣으면, 결제 알림이 올 때마다
  * 가계부에 바로 적힌다(12-20부터, lib/autoLogApply). 주소(키)는 만들 때 한 번만 보여 준다.
+ * 안드로이드 앱 1.3.0부터는 앱이 직접 읽어서 주소가 필요 없다(12-23, PaymentAlertsSettings).
  */
 export default function AutoLogSettings() {
   const householdId = useLedgerStore((s) => s.householdId)
@@ -48,6 +51,7 @@ export default function AutoLogSettings() {
   if (!householdId || sample) {
     return <p className="text-[13px] text-sub">로그인하면 쓸 수 있어요</p>
   }
+  if (paymentAlertsSupported()) return <PaymentAlertsSettings householdId={householdId} />
 
   const issue = async () => {
     if (busy) return

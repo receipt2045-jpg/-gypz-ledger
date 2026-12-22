@@ -44,6 +44,20 @@
 
         </activity>
 
+        <!-- 결제 알림 자동 기록 (2026-12-23): 폰 설정에서 '알림 읽기'를 허용한 사람만 돈다 -->
+        <service
+            android:name=".PaymentListener"
+            android:exported="false"
+            android:label="@string/payment_listener"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <receiver
+            android:name=".UndoReceiver"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -58,6 +72,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 결제 알림: 인터넷이 다시 되면 밀린 걸 보낸다 -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- 음성으로 소비 기록 -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- 푸시 알림 (Android 13+) -->
@@ -74,5 +90,22 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <!-- 결제 알림을 읽는 앱 — 깔려 있는지 보고 설정 화면에 이름을 보여 준다. PaymentText.APPS와 같게 -->
+        <package android:name="com.shcard.smartpay" />
+        <package android:name="com.kbcard.cxh.appcard" />
+        <package android:name="com.hyundaicard.appcard" />
+        <package android:name="net.ib.android.smcard" />
+        <package android:name="com.lcacApp" />
+        <package android:name="com.wooricard.smartapp" />
+        <package android:name="com.hanaskcard.paycla" />
+        <package android:name="nh.smart.nhallonepay" />
+        <package android:name="kvp.jjy.MispAndroid320" />
+        <package android:name="viva.republica.toss" />
+        <package android:name="com.kakaopay.app" />
+        <package android:name="com.naverfin.payapp" />
+        <package android:name="com.nhnent.payapp" />
+        <package android:name="com.samsung.android.spay" />
+        <package android:name="com.kakaobank.channel" />
+        <package android:name="com.kbankwith.smartbank" />
     </queries>
 </manifest>

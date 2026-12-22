@@ -58,7 +58,17 @@ describe('개인정보처리방침 — 아이폰 앱 (2026-12-21)', () => {
 })
 
 describe('개인정보처리방침 — 아이폰 심사 전 보강 (2026-12-21)', () => {
-  const must = ['캡처로 적기·주식 캡처', '결제 알림 자동 기록', '결제 자동 기록', '주식 일지 사진', '내집마련 상담 신청', '상담이 끝나고 1년 뒤 파기', 'Telegram FZ-LLC', 'Apple 계정과 서비스의 연결도 함께 해제', '이용자가 올린 캡처 사진']
+  const must = [
+    '캡처로 적기·주식 캡처',
+    '결제 알림 자동 기록',
+    '결제 자동 기록',
+    '주식 일지 사진',
+    '내집마련 상담 신청',
+    '상담이 끝나고 1년 뒤 파기',
+    'Telegram FZ-LLC',
+    'Apple 계정과 서비스의 연결도 함께 해제',
+    '이용자가 올린 캡처 사진',
+  ]
   it('앱 안 방침에 다 있다', () => {
     render(
       <MemoryRouter initialEntries={['/legal/privacy']}>
@@ -73,5 +83,26 @@ describe('개인정보처리방침 — 아이폰 심사 전 보강 (2026-12-21)'
   it('정적 사본에도 다 있다', () => {
     const flat = html.replace(/\s+/g, ' ')
     for (const m of must) expect(flat).toContain(m)
+  })
+})
+
+describe('개인정보처리방침 — 안드로이드 앱이 결제 알림을 직접 읽기 (2026-12-23)', () => {
+  it('무엇을 읽고 안 읽는지, 끄면 어떻게 되는지를 두 곳에 똑같이 적었다', () => {
+    render(
+      <MemoryRouter initialEntries={['/legal/privacy']}>
+        <Routes>
+          <Route path="/legal/:doc" element={<Legal />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    const flat = (s: string) => s.replace(/\s+/g, ' ')
+    for (const s of [
+      '카드·페이 앱의 결제 알림만 앱이 닫혀 있을 때도 읽어 서버로 보냅니다',
+      '카카오톡·문자와 다른 앱의 알림 내용은 읽지 않습니다',
+      '바로 멈추고 폰에 남은 것도 지웁니다',
+    ]) {
+      expect(flat(document.body.textContent ?? '')).toContain(s)
+      expect(flat(html)).toContain(s)
+    }
   })
 })
