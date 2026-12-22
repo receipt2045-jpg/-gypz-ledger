@@ -11,6 +11,7 @@ import type {
   Confession,
   MonthlyLedger,
   OccasionEntry,
+  MonthlySpend,
   Profile,
 } from '../types'
 
@@ -129,6 +130,8 @@ export async function fetchHouseholdData(householdId: string): Promise<Household
     childRecurring: (h.child_recurring ?? undefined) as Profile['childRecurring'],
     // 홈에 보여줄 변동지출 (2026-12-21, household-home-cats.sql)
     homeCats: (h.home_cats ?? undefined) as Profile['homeCats'],
+    // 매달 나가는 돈·할부 (2026-12-22, household-monthly-spends.sql)
+    monthlySpends: (h.monthly_spends ?? undefined) as Profile['monthlySpends'],
   }
   const ledgers: MonthlyLedger[] = (lg.data ?? []).map((r) => ({
     ym: r.ym,
@@ -280,6 +283,25 @@ export async function pushProfile(householdId: string, profile: Profile) {
       // 홈에 보여줄 변동지출 — household-home-cats.sql을 실행한 DB에서, 고른 집만 보낸다
       ...(profile.homeCats !== undefined ? { home_cats: profile.homeCats } : {}),
     })
+    .eq('id', householdId)
+  if (error) throw error
+}
+
+/** 매달 나가는 돈 — 배우자가 그 사이 바꾼 것까지 (프로필 저장과 따로 둬서 서로 덮어쓰지 않는다) */
+export async function fetchMonthlySpends(householdId: string): Promise<MonthlySpend[]> {
+  const { data, error } = await supabase
+    .from('households')
+    .select('monthly_spends')
+    .eq('id', householdId)
+    .single()
+  if (error) throw error
+  return (data.monthly_spends as MonthlySpend[] | null) ?? []
+}
+
+export async function pushMonthlySpends(householdId: string, list: MonthlySpend[]) {
+  const { error } = await supabase
+    .from('households')
+    .update({ monthly_spends: list })
     .eq('id', householdId)
   if (error) throw error
 }
@@ -650,6 +672,10 @@ export async function replaceAllData(householdId: string, data: AppData) {
     await Promise.all(confessions.slice(i, i + 200).map((c) => insertConfession(householdId, c)))
   await Promise.all([
     pushProfile(householdId, data.profile),
+    // 매달 나가는 돈이 든 백업만 — 없는 옛 백업이면 지금 것을 남긴다
+    ...(data.profile.monthlySpends
+      ? [pushMonthlySpends(householdId, data.profile.monthlySpends)]
+      : []),
     pushCategories(householdId, data.categories),
     ...data.ledgers.map((l) => pushLedger(householdId, l)),
     ...data.snapshots.map((s) => pushSnapshot(householdId, s)),

@@ -41,6 +41,31 @@ export interface Profile {
   childRecurring?: ChildRecurring[]
   /** 홈 '이번 달 변동지출'에 띄울 종류 (2026-12-21, 설정에서 고름). 없으면 예산 큰 5개, 빈 배열이면 숨김 */
   homeCats?: string[]
+  /** 매달 나가는 돈·할부 (2026-12-22) — lib/monthlySpends. 저장은 changeMonthlySpends로만 (프로필 저장엔 안 실린다) */
+  monthlySpends?: MonthlySpend[]
+}
+
+/** 매달 나가는 돈 한 줄. 그날이 지나 앱을 열면 그달 소비 기록에 저절로 적는다 */
+export interface MonthlySpend {
+  id: string
+  /** 기록 메모로 들어가는 이름 (예: 넷플릭스) */
+  label: string
+  kind: 'fixed' | 'variable'
+  category: string
+  /** 매달 같은 돈이면 한 달 금액, 할부면 전체 금액 */
+  amount: number
+  /** 할부 개월 수. 없으면 매달 같은 돈 */
+  count?: number
+  /** 나가는 날 1~31 (그 달에 없는 날이면 말일) */
+  day: number
+  /** 'YYYY-MM' 이 달부터 — 할부는 첫 결제 달 */
+  startYm: string
+  /** 이 달까지 적었다 'YYYY-MM' — 지운 기록이 되살아나지 않게 */
+  doneYm?: string
+  memberNo: 1 | 2
+  shared?: boolean
+  cardOwner?: 1 | 2
+  cash?: boolean
 }
 
 /** 매달 들어오는 아이 돈. 25일이 지나 앱을 열면 그달 기록을 자동으로 적는다 */

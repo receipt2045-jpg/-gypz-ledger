@@ -4,13 +4,16 @@ import { useNavigate } from 'react-router-dom'
 import {
   Baby,
   Banknote,
+  Bike,
   Bitcoin,
   BookOpen,
   Building2,
+  Bus,
   Car,
   ChevronLeft,
   ChevronRight,
   Clapperboard,
+  Coffee,
   Coins,
   Delete,
   Dog,
@@ -33,10 +36,12 @@ import {
   Trash2,
   Umbrella,
   Utensils,
+  UtensilsCrossed,
   Wallet,
 } from 'lucide-react'
 import WeeklyCostCard from '../components/WeeklyCostCard'
 import MonthSpendCard from '../components/MonthSpendCard'
+import MonthlySpends from '../components/MonthlySpends'
 import RecoCard from '../components/RecoCard'
 import MonthCalendar, { type DayMark } from '../components/MonthCalendar'
 import { NOTE_MAX } from '../components/ConfessEditRow'
@@ -49,6 +54,7 @@ import { CaptureError } from '../lib/stockDb'
 import { noSpendDays } from '../lib/noSpend'
 import { pickConfessReco, type RecoCard as Reco } from '../lib/reco'
 import { resolveLedger } from '../lib/carryover'
+import { isAutoSpend } from '../lib/monthlySpends'
 import { useLedgerStore } from '../lib/store'
 import { pickReaction, streakOf, type Reaction } from '../lib/reactions'
 import { currentYm, formatComma, formatWon } from '../lib/format'
@@ -62,6 +68,10 @@ import { isNative } from '../lib/native'
 // 카테고리 아이콘 매핑 (없으면 Coins)
 const ICONS: Record<string, typeof Coins> = {
   식비: Utensils,
+  외식: UtensilsCrossed,
+  배달: Bike,
+  카페: Coffee,
+  교통: Bus,
   생활용품: ShoppingBasket,
   건강: HeartPulse,
   육아: Baby,
@@ -340,7 +350,10 @@ export default function Confess() {
     spender === 'shared' ||
     recent.some(
       (c) =>
-        c.memberNo === spender && new Date(c.createdAt).toLocaleDateString('sv-SE') === logDate,
+        c.memberNo === spender &&
+        new Date(c.createdAt).toLocaleDateString('sv-SE') === logDate &&
+        // 저절로 적힌 통신비·할부는 오늘 쓴 게 아니다
+        !isAutoSpend(c, profile.monthlySpends ?? []),
     )
 
   const groups: { title: string; kind: CategoryGroup; cats: string[] }[] = [
@@ -1255,6 +1268,9 @@ export default function Confess() {
             <ChevronRight size={18} className="shrink-0 text-cap" />
           </button>
         )}
+
+        {/* 매달 나가는 돈·할부 (2026-12-22 의견 6건) */}
+        <MonthlySpends />
 
         {/* 우리집 기록 (처음엔 최근 14일, 더 보기로 30일씩) — 잘못 쓴 건 여기서 바로 고치거나 지운다 */}
         {/* 최근 14일에 기록이 없어도 '지난 기록 더 보기'는 보여야 한다 (2026-11-19 점검) */}

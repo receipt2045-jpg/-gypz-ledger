@@ -1,7 +1,7 @@
 import { catchUpLoan } from './loan'
 import { catchUpSaving } from './saving'
 import { renameOwner, repairOwners } from './assetOwner'
-import { swapConfession, swapLedger, swapProfile } from './memberSwap'
+import { swapConfession, swapLedger, swapProfile, swapSpend } from './memberSwap'
 import { currentYm, setMonthStartDay } from './format'
 import { applyCategoryChanges, changesFromSnapshot, type CategoryChange } from './categoryChanges'
 import { create } from 'zustand'
@@ -11,12 +11,14 @@ import type {
   CategoryGroup,
   Confession,
   MonthlyLedger,
+  MonthlySpend,
   OccasionEntry,
   Profile,
 } from '../types'
 import { DEFAULT_CATEGORIES, GIFT_INCOME, SUPPORT_INCOME, findCategoryGroup } from './constants'
 import { genId, resolveSnapshot } from './carryover'
 import { dueMonths, payDate, recurringId } from './childRecurring'
+import { alreadyLogged, dueSpendMonths, markDone, spendRecord } from './monthlySpends'
 import { YEAREND_SAVE_KEY } from './yearEndTax'
 import { buildSeed, sampleConfessions } from '../seed'
 import { readGuestData, readGuestMe, saveGuestData, saveGuestSide } from './guest'
@@ -52,6 +54,13 @@ async function sendOp(op: PendingOp, hid: string): Promise<void> {
       return
     case 'aliases':
       return db.pushAliases(hid, op.payload)
+    case 'monthlySpends':
+      await db.pushMonthlySpends(hid, op.payload)
+      // 앱을 열 때 읽은 서버 목록은 이 저장 전 것이라 화면도 맞춘다
+      useLedgerStore.setState((s) => ({
+        profile: { ...s.profile, monthlySpends: op.payload },
+      }))
+      return
     case 'confession':
       return db.insertConfession(hid, op.payload)
     case 'confessionDelete':
@@ -116,6 +125,34 @@ function saveCategoryChange(hid: string | null, change: CategoryChange) {
         useLedgerStore.setState({ categories: merged })
     })
     .catch(onSaveFailed(op))
+}
+
+/**
+ * 매달 나가는 돈 저장 — 서버 최신 목록에 이 변경만 얹는다. 연달아 바꿔도 순서대로 보낸다.
+ * 실패하면 지금 화면의 목록을 큐에 넣어 나중에 보낸다.
+ */
+let spendChain: Promise<void> = Promise.resolve()
+let spendSeq = 0
+function saveMonthlySpends(hid: string, change: (list: MonthlySpend[]) => MonthlySpend[]) {
+  const n = ++spendSeq
+  const mine = () => useLedgerStore.getState().householdId === hid
+  spendChain = spendChain.then(async () => {
+    if (!mine()) return
+    try {
+      const merged = change(await db.fetchMonthlySpends(hid))
+      await db.pushMonthlySpends(hid, merged)
+      dropQueued('monthlySpends')
+      if (n === spendSeq && mine())
+        useLedgerStore.setState((s) => ({
+          profile: { ...s.profile, monthlySpends: merged },
+          pendingSync: pendingCount(),
+        }))
+    } catch (err) {
+      if (!mine()) return
+      const payload = useLedgerStore.getState().profile.monthlySpends ?? []
+      onSaveFailed({ kind: 'monthlySpends', key: 'monthlySpends', payload })(err)
+    }
+  })
 }
 
 /**
@@ -241,6 +278,10 @@ interface LedgerState extends AppData {
   ensureIncomeCategories: () => void
   /** 아이 앞으로 매달 들어오는 돈 — 들어오는 날이 지난 달을 자동으로 적는다 (2026-10-27) */
   runChildRecurring: (now?: Date) => void
+  /** 매달 나가는 돈·할부 목록 바꾸기 (lib/monthlySpends의 putSpend·dropSpend) */
+  changeMonthlySpends: (change: (list: MonthlySpend[]) => MonthlySpend[]) => void
+  /** 날짜가 지난 매달 나가는 돈을 소비 기록에 적는다 (앱을 열 때·새로 정했을 때) */
+  runMonthlySpends: (now?: Date) => void
   /** 서버 최신 카테고리로 맞춘다 — 배우자·다른 기기에서 추가한 것까지 고를 때 보이게 */
   refreshCategories: () => Promise<void>
   // 데이터 관리
@@ -290,6 +331,7 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
       console.error('[sync] 고백 로그 동기화 실패:', err)
     }
     get().runChildRecurring()
+    get().runMonthlySpends()
   },
 
   // 샘플 둘러보기: 시드(예시) 데이터를 로컬에서만 보여줌.
@@ -332,6 +374,7 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
       confessionsFrom: null,
       aliases: saved?.aliases ?? {},
     })
+    get().runMonthlySpends()
   },
 
   clear: () =>
@@ -470,6 +513,7 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
     if (hid) {
       const op: PendingOp = { kind: 'profile', key: 'profile', payload: profile }
       pushLatest(op, () => db.pushProfile(hid, profile))
+      if (profile.monthlySpends?.length) saveMonthlySpends(hid, (list) => list.map(swapSpend))
     }
     for (const l of s.ledgers) get().saveLedger(swapLedger(l))
   },
@@ -605,6 +649,34 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
     if (changed) get().updateProfile({ childRecurring: next })
   },
 
+  changeMonthlySpends: (change) => {
+    set((s) => ({
+      profile: {
+        ...s.profile,
+        monthlySpends: change(s.profile.monthlySpends ?? []),
+      },
+    }))
+    const hid = get().householdId
+    if (hid) saveMonthlySpends(hid, change)
+  },
+
+  runMonthlySpends: (now = new Date()) => {
+    const s = get()
+    const rules = s.profile.monthlySpends ?? []
+    // 내 구성원 번호를 모르면 서버가 기록을 거부한다 (아이 수당과 같은 규칙)
+    if (rules.length === 0 || (s.householdId && !s.memberNo)) return
+    const done = new Map<string, string>()
+    for (const rule of rules) {
+      const due = dueSpendMonths(rule, now)
+      for (const ym of due) {
+        const rec = spendRecord(rule, ym)
+        if (!alreadyLogged(rec, get().confessions, rules)) get().addConfession(rec)
+      }
+      if (due.length) done.set(rule.id, due[due.length - 1])
+    }
+    if (done.size) get().changeMonthlySpends(markDone(done))
+  },
+
   ensureIncomeCategories: () => {
     const s = get()
     // 아이를 등록한 집에만 — 아이를 나중에 등록하면 그때 넣는다
@@ -674,11 +746,17 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
     clearQueue()
     set({ pendingSync: 0 })
     if (hid) db.clearHouseholdRecords(hid).catch(reportSyncError)
+    // 매달 나가는 돈도 지운다 — 남겨 두면 처음부터 다시 쓰려는 집에 다음 달부터 또 적힌다
+    if (get().profile.monthlySpends?.length) get().changeMonthlySpends(() => [])
   },
 
   importData: (data) => {
     set({
-      profile: data.profile,
+      // 매달 나가는 돈이 없는 옛 백업이면 지금 것을 남긴다
+      profile: {
+        ...data.profile,
+        monthlySpends: data.profile.monthlySpends ?? get().profile.monthlySpends,
+      },
       ledgers: data.ledgers,
       snapshots: data.snapshots,
       occasions: data.occasions,

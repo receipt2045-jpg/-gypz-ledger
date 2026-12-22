@@ -43,9 +43,9 @@ describe('parseConfessionText — 카테고리 매칭', () => {
     const r = parseConfessionText('배달 2만3천원', cats)
     expect(r.entries[0]).toMatchObject({ category: '배달', kind: 'variable', amount: 23_000 })
   })
-  it('내장 별칭: 점심→식비, 커피→카페, 택시→자동차', () => {
+  it('내장 별칭: 점심→식비, 커피→카페, 택시→교통', () => {
     const r = parseConfessionText('점심 9천원, 커피 5,500원, 택시 12,000원', cats)
-    expect(r.entries.map((e) => e.category)).toEqual(['식비', '카페', '자동차'])
+    expect(r.entries.map((e) => e.category)).toEqual(['식비', '카페', '교통'])
     expect(r.entries.map((e) => e.amount)).toEqual([9_000, 5_500, 12_000])
   })
   it('학습 별칭이 내장보다 우선', () => {
@@ -76,7 +76,7 @@ describe('parseConfessionText — 카테고리 매칭', () => {
 
   it('쉼표 없이 말한 세 건도 각각 인식한다', () => {
     const r = parseConfessionText('점심 9천원 택시 12000원 넷플릭스 17000원', cats)
-    expect(r.entries.map((e) => e.category)).toEqual(['식비', '자동차', '구독'])
+    expect(r.entries.map((e) => e.category)).toEqual(['식비', '교통', '구독'])
     expect(r.entries.map((e) => e.amount)).toEqual([9000, 12000, 17000])
   })
 
@@ -93,7 +93,21 @@ describe('parseConfessionText — 카테고리 매칭', () => {
   it('한 건은 그대로 한 건 (다건 분리가 오작동하지 않음)', () => {
     const r = parseConfessionText('택시 12,000원', cats)
     expect(r.entries).toHaveLength(1)
-    expect(r.entries[0]).toMatchObject({ category: '자동차', amount: 12000 })
+    expect(r.entries[0]).toMatchObject({ category: '교통', amount: 12000 })
+  })
+
+  it('택시·버스는 교통 칸이 없는 집이면 자동차, 배운 말이 있으면 그 말대로 (2026-12-22)', () => {
+    const old = {
+      ...cats,
+      variable: cats.variable.filter((c) => c !== '교통'),
+    }
+    expect(parseConfessionText('버스 1500원', old).entries[0].category).toBe('자동차')
+    const named = { ...old, variable: [...old.variable, '교통비'] }
+    expect(parseConfessionText('버스 1500원', named).entries[0].category).toBe('교통비')
+    expect(parseConfessionText('택시 9천원', cats, { 택시: '식비' }).entries[0].category).toBe(
+      '식비',
+    )
+    expect(parseConfessionText('주유 5만원', cats).entries[0].category).toBe('자동차')
   })
 
   it("'3만 5천원' 같은 복합 표기는 한 건으로 본다", () => {

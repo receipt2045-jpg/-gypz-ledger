@@ -9,6 +9,7 @@ import {
   readGuestSide,
 } from '../lib/guest'
 import { remoteSide } from '../lib/sideDb'
+import { putSpend } from '../lib/monthlySpends'
 import { rememberGuest } from '../lib/preview'
 
 /**
@@ -82,6 +83,8 @@ export default function GuestImportSheet() {
     for (const sn of plan.snapshots) st.saveSnapshot(sn)
     for (const o of plan.occasions) st.addOccasion(o)
     for (const c of plan.confessions) st.addConfession(c)
+    if (plan.monthlySpends.length)
+      st.changeMonthlySpends((list) => plan.monthlySpends.reduce((l, r) => putSpend(r)(l), list))
     finish()
     setPhase('done')
   }

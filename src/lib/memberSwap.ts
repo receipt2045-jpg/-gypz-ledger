@@ -1,4 +1,4 @@
-import type { Confession, MonthlyLedger, Profile } from '../types'
+import type { Confession, MonthlyLedger, MonthlySpend, Profile } from '../types'
 
 /**
  * 구성원 1·2 자리 바꾸기 — 기록이 이름을 따라간다 (2026-10-07 제보).
@@ -28,7 +28,17 @@ export function swapProfile(p: Profile): Profile {
       events: p.roadmap.events.map((e) => (e.member ? { ...e, member: other(e.member) } : e)),
     }
   }
+  if (p.monthlySpends) next.monthlySpends = p.monthlySpends.map(swapSpend)
   return next
+}
+
+/** 매달 나가는 돈의 사람·카드 주인도 같이 (2026-12-22) */
+export function swapSpend(r: MonthlySpend): MonthlySpend {
+  return {
+    ...r,
+    memberNo: other(r.memberNo),
+    ...(r.cardOwner ? { cardOwner: other(r.cardOwner) } : {}),
+  }
 }
 
 export function swapLedger(l: MonthlyLedger): MonthlyLedger {

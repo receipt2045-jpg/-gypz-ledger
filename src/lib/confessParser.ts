@@ -369,6 +369,9 @@ function daysAgoOf(text: string): number | undefined {
   return m[0] === '오늘' ? 0 : m[0] === '어제' ? 1 : 2
 }
 
+/** 대중교통 — '주유·주차'는 자동차 그대로 */
+const TRANSIT = /택시|버스|지하철|교통|기차|KTX|SRT/i
+
 function findCategory(
   text: string,
   categories: Categories,
@@ -394,6 +397,13 @@ function findCategory(
   // 1.5) 수입 칸 이름을 그대로 적은 것 ('부수입 5만원')
   const inc = categories.income.find((c) => c !== '기타' && text.includes(c))
   if (inc) return { category: inc, kind: 'income' }
+  // 1.6) 교통비 칸이 있는 집은 택시·버스를 '자동차'가 아니라 그 칸으로 (2026-12-22) — 배운 말이 먼저
+  if (TRANSIT.test(text) && !Object.keys(aliases).some((w) => text.includes(w))) {
+    for (const kind of expenseGroups) {
+      const cat = categories[kind].find((c) => c.includes('교통'))
+      if (cat) return { category: cat, kind }
+    }
+  }
   // 2) 별칭 사전 (학습 별칭이 내장보다 우선)
   const dict = { ...BUILTIN_ALIASES, ...aliases }
   for (const [word, cat] of Object.entries(dict)) {

@@ -7,10 +7,11 @@ import type {
   CategoryGroup,
   Confession,
   MonthlyLedger,
+  MonthlySpend,
   OccasionEntry,
 } from '../types'
 import type { SideIncome, SideSettlement } from './sideIncome'
-import { swapConfession, swapLedger } from './memberSwap'
+import { swapConfession, swapLedger, swapSpend } from './memberSwap'
 
 const DATA_KEY = 'moabuli.guest.v1'
 const NOTICE_KEY = 'moabuli.guest.noticeSeen'
@@ -95,7 +96,8 @@ export function guestRecordCount(data: AppData | null): number {
     (data.confessions?.length ?? 0) +
     data.ledgers.length +
     data.snapshots.filter((s) => s.items.length > 0).length +
-    data.occasions.length
+    data.occasions.length +
+    (data.profile.monthlySpends?.length ?? 0)
   )
 }
 
@@ -122,6 +124,8 @@ export interface GuestMove {
   snapshots: AssetSnapshot[]
   occasions: Omit<OccasionEntry, 'id'>[]
   categories: { group: CategoryGroup; name: string }[]
+  /** 매달 나가는 돈 (2026-12-22) — 이미 적은 달(doneYm)도 같이 옮겨 두 번 적히지 않는다 */
+  monthlySpends: MonthlySpend[]
   /** 우리집이 1일 시작이고 로그인 전에 다른 날로 정해 뒀으면 그 날 */
   monthStartDay?: number
 }
@@ -167,6 +171,7 @@ export function guestToHousehold(
       })),
     occasions: guest.occasions.map(({ id: _id, ...rest }) => rest),
     categories,
+    monthlySpends: (guest.profile.monthlySpends ?? []).map((r) => (mine ? swapSpend(r) : r)),
     monthStartDay: day && day !== 1 && (home.profile.monthStartDay ?? 1) === 1 ? day : undefined,
   }
 }
