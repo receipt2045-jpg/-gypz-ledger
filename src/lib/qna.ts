@@ -256,7 +256,7 @@ export const CONSULT_PLANS: { key: ConsultPlan; title: string; desc: string; fit
   {
     key: 'premium',
     title: '프리미엄 상담',
-    desc: '100만원 · 3개월, 계약할 때까지 함께',
+    desc: '100만원 · 최대 3개월, 그 전에 계약하면 계약한 날까지',
     fit: '몇 달 안에 집을 사려고, 자금 계획부터 계약 전 점검까지 같이 보고 싶은 집',
   },
   {

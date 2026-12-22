@@ -294,15 +294,16 @@ export default function ConsultInfo() {
             </div>
             <div className="plan best">
               <span className="tag" style={{ color: "var(--pink)" }}>
-                계약할 때까지
+                계약까지 같이 준비
               </span>
               <h3>프리미엄 상담</h3>
               <div className="price">
-                100만 원<small>3개월</small>
+                100만 원<small>최대 3개월</small>
               </div>
               <ul>
                 <li>기본 상담 60분 전부</li>
-                <li>3개월 동안 자금 계획부터 같이</li>
+                <li>최대 3개월, 그 전에 계약하면 계약한 날까지</li>
+                <li>자금 계획부터 같이</li>
                 <li>임장 다녀온 단지 같이 보기</li>
                 <li>계약 전 마지막 점검</li>
               </ul>
