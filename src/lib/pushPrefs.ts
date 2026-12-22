@@ -11,11 +11,15 @@ export interface NotificationPrefs {
   reminderTime: string
   settleOn: boolean
   newsOn: boolean
+  /** 결제가 자동으로 적히면 알림 (2026-12-23) */
+  autoLogOn: boolean
   promoOn: boolean
   promoConsentAt: string | null
 }
 
-export type PrefsPatch = Partial<Pick<NotificationPrefs, 'reminderOn' | 'reminderTime' | 'settleOn' | 'newsOn'>>
+export type PrefsPatch = Partial<
+  Pick<NotificationPrefs, 'reminderOn' | 'reminderTime' | 'settleOn' | 'newsOn' | 'autoLogOn'>
+>
 
 export const DEFAULT_REMINDER_TIME = '21:00'
 
@@ -28,7 +32,20 @@ export const TIME_SLOTS: string[] = Array.from(
 /** 'HH:MM' → "밤 9시", "오후 2시 30분" (0–5 밤, 6–10 아침, 11 오전, 12 낮, 13–17 오후, 18–20 저녁, 21–23 밤) */
 export function timeLabel(hhmm: string): string {
   const [h, m] = hhmm.split(':').map(Number)
-  const word = h <= 5 ? '밤' : h <= 10 ? '아침' : h === 11 ? '오전' : h === 12 ? '낮' : h <= 17 ? '오후' : h <= 20 ? '저녁' : '밤'
+  const word =
+    h <= 5
+      ? '밤'
+      : h <= 10
+        ? '아침'
+        : h === 11
+          ? '오전'
+          : h === 12
+            ? '낮'
+            : h <= 17
+              ? '오후'
+              : h <= 20
+                ? '저녁'
+                : '밤'
   const h12 = h % 12 === 0 ? 12 : h % 12
   return `${word} ${h12}시${m ? ` ${m}분` : ''}`
 }
@@ -81,6 +98,7 @@ interface PrefsRow {
   reminder_time: string
   settle_on: boolean
   news_on: boolean
+  auto_log_on: boolean
   promo_on: boolean
   promo_consent_at: string | null
 }
@@ -90,6 +108,7 @@ const fromRow = (r: PrefsRow): NotificationPrefs => ({
   reminderTime: String(r.reminder_time).slice(0, 5),
   settleOn: r.settle_on,
   newsOn: r.news_on,
+  autoLogOn: r.auto_log_on,
   promoOn: r.promo_on,
   promoConsentAt: r.promo_consent_at,
 })
@@ -101,7 +120,9 @@ export async function fetchPrefs(): Promise<NotificationPrefs | null> {
   if (!uid) return null
   const { data, error } = await supabase
     .from('notification_prefs')
-    .select('reminder_on, reminder_time, settle_on, news_on, promo_on, promo_consent_at')
+    .select(
+      'reminder_on, reminder_time, settle_on, news_on, auto_log_on, promo_on, promo_consent_at',
+    )
     .eq('user_id', uid)
     .maybeSingle()
   if (error) throw error
@@ -141,6 +162,7 @@ export async function updatePrefs(patch: PrefsPatch): Promise<void> {
   if (patch.reminderTime !== undefined) row.reminder_time = patch.reminderTime
   if (patch.settleOn !== undefined) row.settle_on = patch.settleOn
   if (patch.newsOn !== undefined) row.news_on = patch.newsOn
+  if (patch.autoLogOn !== undefined) row.auto_log_on = patch.autoLogOn
   const { error } = await supabase.from('notification_prefs').update(row).eq('user_id', uid)
   if (error) throw error
 }
@@ -149,14 +171,22 @@ export async function updatePrefs(patch: PrefsPatch): Promise<void> {
 export async function setPromo(on: boolean, now: Date): Promise<void> {
   const uid = await myId()
   const row = on
-    ? { promo_on: true, promo_consent_at: now.toISOString(), promo_reconfirm_sent_at: null, updated_at: now.toISOString() }
+    ? {
+        promo_on: true,
+        promo_consent_at: now.toISOString(),
+        promo_reconfirm_sent_at: null,
+        updated_at: now.toISOString(),
+      }
     : { promo_on: false, updated_at: now.toISOString() }
   const { error } = await supabase.from('notification_prefs').update(row).eq('user_id', uid)
   if (error) throw error
 }
 
 export async function registerToken(token: string): Promise<void> {
-  const { error } = await supabase.rpc('register_push_token', { p_token: token, p_platform: 'android' })
+  const { error } = await supabase.rpc('register_push_token', {
+    p_token: token,
+    p_platform: 'android',
+  })
   if (error) throw error
 }
 

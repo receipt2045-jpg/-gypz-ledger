@@ -161,4 +161,23 @@ describe('가게 이름 정리', () => {
     )
     expect(r2.ok && r2.item.merchant).toBe('이디야커피')
   })
+
+  it('신한카드 알림 — 칸 이름(승인금액·가맹점명)은 가게로 읽지 않는다 (2026-12-23)', () => {
+    const r = parseAutoLog(
+      '신한카드\n[신한카드(1945)승인] 장*빈\n- 승인금액: 9,000원(일시불)\n- 승인일시: 12/22 18:10\n- 가맹점명: 주식회사 아성다이소\n- 누적금액: 512,000원',
+      new Date('2026-12-22T18:11:00+09:00'),
+    )
+    expect(r).toEqual({
+      ok: true,
+      item: {
+        amount: 9000,
+        merchant: '다이소',
+        hint: '생활용품',
+        pay: '신한카드',
+        paidAt: '2026-12-22T09:10:00.000Z',
+      },
+    })
+    const cut = parseAutoLog('[신한카드(1945)승인] 장*빈 - 승인금액: 9,000원(일시불) 스타벅스')
+    expect(cut.ok && cut.item.merchant).toBe('스타벅스')
+  })
 })

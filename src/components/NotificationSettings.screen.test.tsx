@@ -35,6 +35,7 @@ const PREFS: NotificationPrefs = {
   reminderTime: '21:00',
   settleOn: true,
   newsOn: true,
+  autoLogOn: true,
   promoOn: false,
   promoConsentAt: null,
 }
@@ -168,5 +169,11 @@ describe('설정 > 알림', () => {
     await userEvent.click(settle)
     expect(await screen.findByText('바꾸지 못했어요. 잠시 후 다시 해 주세요')).toBeInTheDocument()
     await waitFor(() => expect(settle).toHaveAttribute('aria-checked', 'true'))
+  })
+
+  it('결제 자동 기록 알림만 따로 끈다 (2026-12-23)', async () => {
+    render(<NotificationSettings />)
+    await userEvent.click(await screen.findByRole('switch', { name: '결제 자동 기록' }))
+    expect(h.updatePrefs).toHaveBeenCalledWith({ autoLogOn: false })
   })
 })

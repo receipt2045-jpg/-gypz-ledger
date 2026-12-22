@@ -8,7 +8,7 @@ import { supabase } from './supabase'
 import { useLedgerStore } from './store'
 import { captureToDrafts } from './spendCapture'
 import { visibleCategories } from './constants'
-import { deleteConfession } from './db'
+import { deleteConfession, fetchConfessions } from './db'
 import { fetchAutoLogPending, pendingToCaptureItems, type AutoLogPending } from './autoLog'
 
 export interface AutoLogged {
@@ -26,7 +26,8 @@ export const useAutoLogNotice = create<{
   clear: () => void
 }>((set) => ({
   items: [],
-  push: (xs) => set((s) => ({ items: [...s.items, ...xs] })),
+  push: (xs) =>
+    set((s) => ({ items: [...s.items, ...xs.filter((x) => !s.items.some((y) => y.id === x.id))] })),
   clear: () => set({ items: [] }),
 }))
 
@@ -179,4 +180,31 @@ export async function applyAutoLog(): Promise<AutoLogged[]> {
   } finally {
     running = false
   }
+}
+
+/**
+ * '적었어요' 알림을 눌러 들어왔을 때 그 기록을 위에 보여 준다 (2026-12-23).
+ * 배우자 폰이 먼저 적었으면 내 화면엔 아직 없을 수 있어 최근 기록을 한 번 더 읽는다.
+ */
+export async function showAutoLogged(id: string): Promise<boolean> {
+  const { householdId: hid } = useLedgerStore.getState()
+  const find = () => useLedgerStore.getState().confessions.find((c) => c.id === id)
+  if (hid && !find()) {
+    const c = (await fetchConfessions(hid, new Date(Date.now() - 9 * DAY)).catch(() => [])).find(
+      (x) => x.id === id,
+    )
+    if (c && !find()) useLedgerStore.setState((s) => ({ confessions: [c, ...s.confessions] }))
+  }
+  const c = find()
+  if (!c) return false
+  useAutoLogNotice.getState().push([
+    {
+      id,
+      memberNo: c.memberNo === 2 ? 2 : 1,
+      label: c.note || c.category,
+      amount: c.amount,
+      category: c.category,
+    },
+  ])
+  return true
 }

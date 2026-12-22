@@ -22,7 +22,9 @@ export type AutoLogParse =
   | { ok: false; reason: 'not_payment' | 'transfer' | 'no_amount' }
 
 const CANCEL = /취소/
-const NOT_PAYMENT = /거절|한도\s*초과|인증\s*번호|OTP|승인\s*불가|잔액\s*부족|비밀번호/
+// 끝의 '원 적었어요'는 모아불리가 보낸 자동 기록 알림(autoLogPush.ts)이다 (2026-12-23)
+const NOT_PAYMENT =
+  /거절|한도\s*초과|인증\s*번호|OTP|승인\s*불가|잔액\s*부족|비밀번호|원\s*적었어요/
 // 계좌 이체·송금·충전·입금은 쓴 돈이 아니다 (아내→남편, 저축 통장으로 옮기기 등)
 const TRANSFER = /이체|송금|충전|입금|자동\s*납부\s*예정/
 
@@ -87,6 +89,7 @@ const ALIAS: Record<string, string> = {
   우아한형제들: '배달의민족',
   쿠팡이츠서비스: '쿠팡이츠',
   위대한상상: '요기요',
+  아성다이소: '다이소',
   컬리: '마켓컬리',
   카카오모빌리티: '카카오T',
   씨제이올리브영: '올리브영',
@@ -185,6 +188,11 @@ export function hintOf(merchant: string): string {
 
 /** 금액·날짜·카드·결제 말을 걷어 내고 남은 글에서 가게 이름을 찾는다 */
 function merchantOf(text: string): string {
+  // '- 가맹점명: 주식회사 아성다이소'처럼 이름표가 붙어 있으면 그 칸 그대로 (신한카드, 2026-12-23)
+  const named = text.match(
+    /(?:가맹점명?|사용처|이용처|거래처)\s*:\s*(\S.*?)(?=\s+-\s|\s+[가-힣]{2,6}\s*:|\s*$)/,
+  )
+  if (named) return named[1]
   // "결제 완료 (이디야커피)"처럼 괄호 안에 가게가 있으면 그게 가게 — 카드 끝자리 (1234)는 빼고
   const paren = [...text.matchAll(/\(([^()]{2,40})\)/g)]
     .map((m) => m[1].trim())
@@ -203,6 +211,8 @@ function merchantOf(text: string): string {
     .replace(/\S*\*\S*/g, ' ')
     .replace(new RegExp(CARD.source, 'g'), ' ')
     .replace(new RegExp(PAY.source, 'gi'), ' ')
+    // '승인금액:'·'승인일시:' 같은 칸 이름
+    .replace(/(승인|이용|결제|거래|사용)\s*(금액|일시(?!불)|일자|시각|시간|번호)/g, ' ')
     .replace(
       /일시불|할부\s*\d*\s*개월|\d+\s*개월|승인|결제\s*(완료|되었습니다|됐어요)?|내역|알림|안내|출금|사용|체크|신용|카드|\S+님|Web발신|해외|국내/g,
       ' ',

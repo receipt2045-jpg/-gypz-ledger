@@ -9,9 +9,14 @@
 // 아래 3분 확인을 둘 다 지나도 앱이 한 번만 적는다.
 //
 // Verify JWT는 꺼야 한다(로그인 토큰이 아니라 전용 키로 부른다). 키 확인은 아래에서 한다.
-// 설정(Secrets): 기본값 SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 말고는 없음.
-import { createClient } from 'npm:@supabase/supabase-js'
-import { parseAutoLog } from '../_shared/autoLogParse.ts'
+// 결제를 받으면 그 사람 안드로이드 앱에 '다이소 9,000원 적었어요' 알림을 보낸다(2026-12-23).
+//
+// 설정(Secrets): FIREBASE_SERVICE_ACCOUNT(push-dispatch와 같은 것, 없으면 알림만 안 간다)
+// 배포: functions deploy auto-log --no-verify-jwt
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js'
+import { parseAutoLog, type AutoLogItem } from '../_shared/autoLogParse.ts'
+import { autoLogPush } from '../_shared/autoLogPush.ts'
+import { createFcmSender, sendToUser } from '../_shared/fcm.ts'
 
 /** 한 집에 하루 이만큼만 받는다 — 키가 새어도 확인함이 넘치지 않게 */
 const DAILY_LIMIT = 300
@@ -33,6 +38,55 @@ const json = (body: unknown, status = 200) =>
 async function sha256(s: string) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+interface Owner {
+  user_id: string
+  household_id: string
+  member_no: number
+}
+
+/** 쓴 사람 폰에 '적었어요' 알림. 알림이 안 가도 기록은 그대로다 — 오류는 로그만 남긴다 */
+async function notifyLogged(db: SupabaseClient, owner: Owner, id: string, it: AutoLogItem) {
+  try {
+    const { data: tokens } = await db
+      .from('push_tokens')
+      .select('token')
+      .eq('user_id', owner.user_id)
+    if (!tokens?.length) return
+    const { data: prefs } = await db
+      .from('notification_prefs')
+      .select('auto_log_on')
+      .eq('user_id', owner.user_id)
+      .maybeSingle()
+    if (!prefs?.auto_log_on) return
+    // 같은 알림이 동시에 두 번 들어오면 둘 다 저장될 수 있다 — 먼저 들어온 건만 알린다
+    const at = new Date(it.paidAt).getTime()
+    const { data: first } = await db
+      .from('auto_log_inbox')
+      .select('id')
+      .eq('household_id', owner.household_id)
+      .eq('member_no', owner.member_no)
+      .eq('amount', it.amount)
+      .neq('status', 'cancelled')
+      .gte('paid_at', new Date(at - DUP_MS).toISOString())
+      .lte('paid_at', new Date(at + DUP_MS).toISOString())
+      .order('created_at')
+      .order('id')
+      .limit(1)
+    if (first?.[0]?.id !== id) return
+
+    const sender = createFcmSender(JSON.parse(Deno.env.get('FIREBASE_SERVICE_ACCOUNT') ?? ''))
+    const r = await sendToUser(
+      sender,
+      tokens.map((t) => t.token as string),
+      autoLogPush(it, id),
+    )
+    if (r.invalid.length) await db.from('push_tokens').delete().in('token', r.invalid)
+    console.log(JSON.stringify({ push: { ok: r.ok, errors: r.errors, invalid: r.invalid.length } }))
+  } catch (err) {
+    console.error('[auto-log] 알림', err instanceof Error ? err.name : 'unknown')
+  }
 }
 
 Deno.serve(async (req) => {
@@ -93,15 +147,6 @@ Deno.serve(async (req) => {
     )
 
   const parsed = parseAutoLog(raw, received)
-  // 임시 점검(2026-12-20): 결제로 못 읽은 알림만 남긴다 — 카드사 문구를 맞추려고. 긴 숫자는 가린다. 다 맞추면 지운다
-  if (!parsed.ok && parsed.reason !== 'cancel')
-    console.log(
-      JSON.stringify({
-        check: parsed.reason,
-        text: raw.slice(0, 300).replace(/\d{4,}(?![\d,]*\s*원)/g, '####'),
-      }),
-    )
-
   if (!parsed.ok) {
     if (parsed.reason === 'cancel') {
       // 같은 금액 건을 '취소됨'으로 — 이미 가계부에 적은 건(done)이면 앱이 그 기록을 지운다 (2026-12-20 바로 적기)
@@ -157,17 +202,24 @@ Deno.serve(async (req) => {
     .limit(1)
   if (dup?.length) return json({ ok: true, duplicate: true })
 
-  const { error } = await db.from('auto_log_inbox').insert({
-    household_id: hid,
-    member_no: no,
-    amount: it.amount,
-    merchant: it.merchant || null,
-    hint: it.hint || null,
-    pay: it.pay || null,
-    paid_at: it.paidAt,
-    source,
-  })
+  const { data: saved, error } = await db
+    .from('auto_log_inbox')
+    .insert({
+      household_id: hid,
+      member_no: no,
+      amount: it.amount,
+      merchant: it.merchant || null,
+      hint: it.hint || null,
+      pay: it.pay || null,
+      paid_at: it.paidAt,
+      source,
+    })
+    .select('id')
+    .single()
   if (error) return json({ ok: false, error: '저장하지 못했어요' }, 500)
+  // 답은 먼저 돌려주고 알림은 뒤에서 보낸다 — 단축어·자동화 앱이 기다리지 않게
+  // @ts-expect-error EdgeRuntime은 Supabase Edge에만 있다
+  EdgeRuntime.waitUntil(notifyLogged(db, owner as Owner, saved.id as string, it))
 
   return json({
     ok: true,

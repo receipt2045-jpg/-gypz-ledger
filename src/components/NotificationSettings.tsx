@@ -172,6 +172,12 @@ function AppNotificationSettings() {
         onChange={(v) => change({ settleOn: v })}
       />
       <SwitchRow
+        label="결제 자동 기록"
+        desc="결제가 가계부에 적힐 때마다"
+        checked={prefs.autoLogOn}
+        onChange={(v) => change({ autoLogOn: v })}
+      />
+      <SwitchRow
         label="오늘의 경제·공지"
         desc="매일 아침 8시"
         checked={prefs.newsOn}

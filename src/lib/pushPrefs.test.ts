@@ -11,6 +11,7 @@ const h = vi.hoisted(() => {
       reminder_time: '21:00:00',
       settle_on: true,
       news_on: true,
+      auto_log_on: true,
       promo_on: true,
       promo_consent_at: '2026-11-04T01:00:00.000Z',
     } as Record<string, unknown> | null,
@@ -49,6 +50,7 @@ beforeEach(() => {
     reminder_time: '21:00:00',
     settle_on: true,
     news_on: true,
+    auto_log_on: true,
     promo_on: true,
     promo_consent_at: '2026-11-04T01:00:00.000Z',
   }
@@ -95,6 +97,7 @@ describe('DB', () => {
       reminderTime: '21:00',
       settleOn: true,
       newsOn: true,
+      autoLogOn: true,
       promoOn: true,
       promoConsentAt: '2026-11-04T01:00:00.000Z',
     })
