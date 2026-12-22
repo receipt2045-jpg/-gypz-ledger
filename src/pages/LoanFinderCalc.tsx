@@ -492,7 +492,11 @@ export default function LoanFinderCalc() {
                 <li>지금 받은 한도는 다시 못 받을 수 있어요</li>
                 <li>1주택이면 이자 소득공제가 있어요</li>
                 <li>갚을 거면 신용대출·카드론이 먼저예요</li>
-                <li>그 돈으로 투자하는 게 나아요</li>
+                <li>
+                  그 돈으로 투자하는 게 나아요
+                  <br />
+                  투자는 손실이 날 수도 있어요
+                </li>
               </ol>
             </details>
           </Card>
