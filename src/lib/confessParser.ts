@@ -334,6 +334,9 @@ const INCOME_WORDS: [RegExp, string][] = [
   [/세뱃돈|축하금|용돈.{0,12}(받|주심|주셨|주셔)|(받은|주신)\s*용돈/, '용돈·선물'],
 ]
 
+/** 대중교통 — '주유·주차'는 자동차 그대로 */
+const TRANSIT = /택시|버스|지하철|교통|기차|KTX|SRT/i
+
 function findCategory(
   text: string,
   categories: Categories,
@@ -351,6 +354,13 @@ function findCategory(
   for (const kind of expenseGroups) {
     for (const cat of categories[kind]) {
       if (cat !== '기타' && text.includes(cat)) return { category: cat, kind }
+    }
+  }
+  // 1.5) 교통비 칸이 있는 집은 택시·버스를 '자동차'가 아니라 그 칸으로 (2026-12-22) — 배운 말이 먼저
+  if (TRANSIT.test(text) && !Object.keys(aliases).some((w) => text.includes(w))) {
+    for (const kind of expenseGroups) {
+      const cat = categories[kind].find((c) => c.includes('교통'))
+      if (cat) return { category: cat, kind }
     }
   }
   // 2) 별칭 사전 (학습 별칭이 내장보다 우선)

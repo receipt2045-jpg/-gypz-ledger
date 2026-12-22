@@ -3,6 +3,7 @@ import type {
   Categories,
   Confession,
   MonthlyLedger,
+  MonthlySpend,
   OccasionEntry,
   Profile,
 } from '../types'
@@ -27,6 +28,7 @@ export type PendingOp = { hid?: string } & (
   // 예전(2026-10-07 전) 큐에 남아 있을 수 있는 '목록 통째' 저장 — 보낼 때 빠진 것만 더한다
   | { kind: 'categories'; key: string; payload: Categories }
   | { kind: 'categoryChange'; key: string; payload: CategoryChange }
+  | { kind: 'monthlySpends'; key: string; payload: MonthlySpend[] }
   | { kind: 'aliases'; key: string; payload: Record<string, string> }
   | { kind: 'confession'; key: string; payload: Confession }
   | { kind: 'confessionDelete'; key: string; payload: { id: string } }

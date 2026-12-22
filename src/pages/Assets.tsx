@@ -99,6 +99,12 @@ export default function Assets() {
         </button>
       </header>
 
+      {/* 의견 7건(9-30~12-08): "쓴 돈이 자산에서 저절로 빠지나요?", "자산 탭 작성 기준을 모르겠어요" */}
+      <p className="-mt-2 px-1 text-[12.5px] leading-relaxed text-sub">
+        한 달에 한 번, 통장에 남은 돈을 그대로 적어 주세요. 이미 쓴 돈이 빠진 금액이라 소비 기록은
+        여기서 또 빼지 않아요
+      </p>
+
       {items.length === 0 && (
         <Card onClick={() => navigate('/asset-setup')}>
           <p className="text-[15px] font-bold text-ink">아직 등록된 자산이 없어요</p>

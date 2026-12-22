@@ -17,12 +17,14 @@ create table public.households (
   start_year int not null default date_part('year', now()),
   -- 모을 돈 목표 {amount, targetYm, name?, role1?, role2?, reason?, createdYm?}. 없으면 로드맵이 입력 화면을 띄운다
   goal jsonb,
+  -- 매달 나가는 돈·할부 목록 (household-monthly-spends.sql)
+  monthly_spends jsonb,
   categories jsonb not null default '{
     "income": ["주수입", "부수입", "투자수익", "기타"],
     "saving": ["주택청약", "예금", "적금", "연금", "목적저금", "기타"],
     "investment": ["주식", "부동산", "코인", "기타"],
     "fixed": ["보험", "통신", "용돈", "주거", "구독", "기타"],
-    "variable": ["식비", "배달", "카페", "생활용품", "건강", "육아", "꾸밈", "자기계발", "여행", "자동차", "문화생활", "세금", "반려견", "경조사", "기타"]
+    "variable": ["식비", "외식", "배달", "카페", "교통", "생활용품", "건강", "육아", "꾸밈", "자기계발", "여행", "자동차", "문화생활", "세금", "반려견", "경조사", "기타"]
   }'::jsonb,
   created_at timestamptz not null default now()
 );
