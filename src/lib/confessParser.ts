@@ -417,6 +417,17 @@ function findCategory(
 
 // ── 메인 ──────────────────────────────────────
 
+/** 이름만 보고 나간 돈 칸 고르기 (2026-12-22, 매달 나가는 돈) — '넷플릭스'가 첫 칸(보험)으로 적히지 않게 */
+export function guessSpendCategory(
+  name: string,
+  categories: Categories,
+  aliases: Record<string, string>,
+): { category: string; kind: 'fixed' | 'variable' } | null {
+  const found = findCategory(name, categories, aliases)
+  if (!found || (found.kind !== 'fixed' && found.kind !== 'variable')) return null
+  return { category: found.category, kind: found.kind }
+}
+
 export function parseConfessionText(
   text: string,
   categories: Categories,

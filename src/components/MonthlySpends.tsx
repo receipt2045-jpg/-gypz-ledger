@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronDown, Plus } from 'lucide-react'
 import { useLedgerStore } from '../lib/store'
 import { genId } from '../lib/carryover'
+import { guessSpendCategory } from '../lib/confessParser'
 import { addMonths, lastDueYm } from '../lib/childRecurring'
 import {
   dropSpend,
@@ -126,7 +127,8 @@ function SpendRow({ rule, onEdit }: { rule: MonthlySpend; onEdit: () => void }) 
 }
 
 function SpendForm({ rule, onClose }: { rule?: MonthlySpend; onClose: () => void }) {
-  const { profile, categories, memberNo, changeMonthlySpends, runMonthlySpends } = useLedgerStore()
+  const { profile, categories, aliases, memberNo, changeMonthlySpends, runMonthlySpends } =
+    useLedgerStore()
   const me: 1 | 2 = memberNo ?? 1
   const names: [string, string] = [profile.member1Name, profile.member2Name]
   const today = new Date()
@@ -139,23 +141,27 @@ function SpendForm({ rule, onClose }: { rule?: MonthlySpend; onClose: () => void
   const [nth, setNth] = useState(1)
   const [day, setDay] = useState(rule?.day ?? today.getDate())
   const [from, setFrom] = useState<'this' | 'next'>('this')
-  const [cat, setCat] = useState(
-    rule
-      ? `${rule.kind}:${rule.category}`
-      : categories.fixed[0]
-        ? `fixed:${categories.fixed[0]}`
-        : `variable:${categories.variable[0]}`,
-  )
-  // 할부로 산 물건이 첫 고정지출(보험)로 적히지 않게, 카테고리를 아직 안 골랐으면 변동지출 '기타'로
+  // 카테고리를 아직 안 골랐으면 이름을 보고 고르고, 모르는 이름은 '기타'로 — 첫 고정지출(보험)로 적히지 않게.
+  // 운영에서 만든 집엔 '기타'가 없는 곳이 많다 — 그땐 할부는 생활용품, 매달 같은 돈은 구독
+  const autoCat = (name: string, on: boolean) => {
+    const g = guessSpendCategory(name, categories, aliases)
+    if (g) return `${g.kind}:${g.category}`
+    const { fixed: f, variable: v } = categories
+    const pick = (list: string[], sub: string) =>
+      ['기타', sub].find((c) => list.includes(c)) ?? list[0]
+    return (on && v.length) || !f.length
+      ? `variable:${pick(v, '생활용품')}`
+      : `fixed:${pick(f, '구독')}`
+  }
+  const [cat, setCat] = useState(rule ? `${rule.kind}:${rule.category}` : autoCat('', false))
   const [catTouched, setCatTouched] = useState(!!rule)
   const pickSplit = (on: boolean) => {
     setSplit(on)
-    if (catTouched) return
-    const v = categories.variable
-    // 운영에서 만든 집엔 '기타'가 없는 곳이 많다 — 그땐 생활용품
-    if (on && v.length)
-      setCat(`variable:${['기타', '생활용품'].find((c) => v.includes(c)) ?? v[0]}`)
-    else if (!on && categories.fixed[0]) setCat(`fixed:${categories.fixed[0]}`)
+    if (!catTouched) setCat(autoCat(label, on))
+  }
+  const typeLabel = (name: string) => {
+    setLabel(name)
+    if (!catTouched) setCat(autoCat(name, split))
   }
   const [who, setWho] = useState<1 | 2 | 'shared'>(
     rule ? (rule.shared ? 'shared' : rule.memberNo) : me,
@@ -212,7 +218,7 @@ function SpendForm({ rule, onClose }: { rule?: MonthlySpend; onClose: () => void
       )}
       <input
         value={label}
-        onChange={(e) => setLabel(e.target.value)}
+        onChange={(e) => typeLabel(e.target.value)}
         aria-label="이름"
         placeholder={split ? '이름 (예: 냉장고)' : '이름 (예: 넷플릭스)'}
         className={field}

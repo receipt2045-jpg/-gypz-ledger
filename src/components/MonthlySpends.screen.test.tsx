@@ -29,6 +29,24 @@ describe('매달 나가는 돈 카드', () => {
     })
   })
 
+  it('이름을 보고 칸을 고르고, 직접 고른 칸은 바꾸지 않는다', async () => {
+    const { user } = renderScreen(<MonthlySpends />)
+    await user.click(screen.getByText('매달 나가는 돈 · 할부'))
+    await user.click(screen.getByText('추가하기'))
+    const name = screen.getByLabelText('이름')
+    const cat = screen.getByLabelText('카테고리')
+    expect(cat).toHaveValue('fixed:기타')
+    await user.type(name, '넷플릭스')
+    expect(cat).toHaveValue('fixed:구독')
+    await user.clear(name)
+    await user.type(name, '아이 보험')
+    expect(cat).toHaveValue('fixed:보험')
+    await user.selectOptions(cat, 'fixed:통신')
+    await user.clear(name)
+    await user.type(name, '넷플릭스')
+    expect(cat).toHaveValue('fixed:통신')
+  })
+
   it('다음 달부터로 넣으면 지금은 안 적히고, 고치기·지우기가 된다', async () => {
     const { user } = renderScreen(<MonthlySpends />)
     await user.click(screen.getByText('매달 나가는 돈 · 할부'))
