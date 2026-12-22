@@ -13,9 +13,9 @@ export default function AppFrame() {
       <div className="relative flex w-full max-w-app flex-col bg-bg shadow-[0_0_60px_rgba(0,0,0,0.06)] lg:max-w-none lg:shadow-none">
         <main className="flex-1 px-5 pb-28 pt-4 lg:mx-auto lg:w-full lg:max-w-[1040px] lg:px-10 lg:pb-16 lg:pt-8">
           <Outlet />
+          <FeedbackFab />
         </main>
         <TabBar />
-        <FeedbackFab />
       </div>
     </div>
   )

@@ -9,10 +9,55 @@ import type {
   MonthlyLedger,
   OccasionEntry,
 } from '../types'
+import type { SideIncome, SideSettlement } from './sideIncome'
 import { swapConfession, swapLedger } from './memberSwap'
 
 const DATA_KEY = 'moabuli.guest.v1'
 const NOTICE_KEY = 'moabuli.guest.noticeSeen'
+const SIDE_KEY = 'moabuli.guest.side.v1'
+const ME_KEY = 'moabuli.guest.me'
+
+export interface GuestSide {
+  entries: SideIncome[]
+  settles: SideSettlement[]
+}
+
+/** 로그인 없이 적은 부수입 — 화면만 나가도 사라져서 이 기기에 남긴다 (2026-12-22 초보자 검수) */
+export function readGuestSide(): GuestSide {
+  try {
+    const v = JSON.parse(localStorage.getItem(SIDE_KEY) ?? 'null') as GuestSide | null
+    if (Array.isArray(v?.entries) && Array.isArray(v?.settles)) return v
+  } catch {
+    /* 못 읽으면 빈 칸에서 */
+  }
+  return { entries: [], settles: [] }
+}
+
+export function saveGuestSide(v: GuestSide) {
+  try {
+    localStorage.setItem(SIDE_KEY, JSON.stringify(v))
+  } catch {
+    /* 저장이 막힌 브라우저 */
+  }
+}
+
+/** 로그인 없이 쓰는 사람이 남편(1)인지 아내(2)인지 — 아직 안 골랐으면 null */
+export function readGuestMe(): 1 | 2 | null {
+  try {
+    const v = localStorage.getItem(ME_KEY)
+    return v === '1' ? 1 : v === '2' ? 2 : null
+  } catch {
+    return null
+  }
+}
+
+export function saveGuestMe(no: 1 | 2) {
+  try {
+    localStorage.setItem(ME_KEY, String(no))
+  } catch {
+    /* 못 적으면 다음에 다시 묻는다 */
+  }
+}
 
 export function readGuestData(): AppData | null {
   try {
@@ -36,6 +81,8 @@ export function saveGuestData(data: AppData) {
 export function clearGuestData() {
   try {
     localStorage.removeItem(DATA_KEY)
+    localStorage.removeItem(SIDE_KEY)
+    localStorage.removeItem(ME_KEY)
   } catch {
     /* 지울 수 없으면 그대로 둔다 */
   }
@@ -81,12 +128,17 @@ export interface GuestMove {
 
 /**
  * 로그인 전에 적은 걸 우리집 가계부에 넣을 모양으로 바꾼다.
- * - 로그인 전엔 늘 '나 = 구성원 1'로 적혔다 → 내가 2번이면 1·2를 맞바꾼다.
+ * - 로그인 전에 고른 '나'(안 골랐으면 1)와 우리집에서의 내 번호가 다르면 1·2를 맞바꾼다.
  * - 자산 주인은 이름 글자로 적혀 있다 → 로그인 전 이름을 우리집 이름으로.
  * - 우리집에 이미 있는 달의 정산·자산은 덮어쓰지 않는다. 소비 기록·비정기 지출은 더한다.
  */
-export function guestToHousehold(guest: AppData, home: AppData, myNo: 1 | 2): GuestMove {
-  const mine = myNo === 2
+export function guestToHousehold(
+  guest: AppData,
+  home: AppData,
+  myNo: 1 | 2,
+  guestMe: 1 | 2 = 1,
+): GuestMove {
+  const mine = myNo !== guestMe
   const names: Record<string, string> = {
     [guest.profile.member1Name]: mine ? home.profile.member2Name : home.profile.member1Name,
     [guest.profile.member2Name]: mine ? home.profile.member1Name : home.profile.member2Name,

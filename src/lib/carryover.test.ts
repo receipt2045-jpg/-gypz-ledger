@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   assetEditYm,
+  currentAssets,
   openingYm,
   displayYm,
   effectiveAmount,
@@ -225,5 +226,36 @@ describe('openingYm — 가계부를 열 때 처음 보이는 달 (2026-11-17)',
   })
   it('이번 달을 일찍 정산해도 이번 달', () => {
     expect(openingYm([{ ym: '2026-11', items: [], closed: true }], now)).toBe('2026-11')
+  })
+})
+
+describe('이번 달 정산을 끝낸 뒤 넣는 자산 (2026-12-22 초보자 검수)', () => {
+  const now = currentYm()
+  const next = shiftYm(now, 1)
+  const item = (amount: number) => ({
+    id: 'a',
+    kind: 'asset' as const,
+    group: 'cash' as const,
+    name: '통장',
+    amount,
+  })
+  const closed = [{ ym: now, items: [], closed: true, settledMembers: [1, 2] as (1 | 2)[] }]
+
+  it('다음 달이 아니라 이번 달에 저장한다', () => {
+    expect(assetEditYm(closed, [])).toBe(now)
+  })
+  it('이미 다음 달로 저장된 집은 이번 달에도 그 자산이 보인다', () => {
+    const snaps = [{ ym: next, items: [item(100)] }]
+    expect(resolveSnapshot(snaps, now).items[0].amount).toBe(100)
+    expect(currentAssets(snaps).items[0].amount).toBe(100)
+    expect(assetEditYm(closed, snaps)).toBe(next)
+  })
+  it('이번 달 자산이 따로 있으면 그 달 기록은 그대로다', () => {
+    const snaps = [
+      { ym: now, items: [item(50)] },
+      { ym: next, items: [item(100)] },
+    ]
+    expect(resolveSnapshot(snaps, now).items[0].amount).toBe(50)
+    expect(currentAssets(snaps).items[0].amount).toBe(100)
   })
 })

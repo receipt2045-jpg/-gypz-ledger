@@ -11,13 +11,26 @@ export interface ParsedEntry {
   note?: string
   raw: string // 원문 조각 (확인 화면 표시용)
   matched: boolean // 카테고리를 자신 있게 찾았는지 (false면 기타로 폴백)
+  /** 말에 '어제'·'3일 전'이 있으면 오늘에서 며칠 전인지 (2026-12-22) — 다음 날짜 말이 나올 때까지 이어진다 */
+  daysAgo?: number
+  /** '현금'·'계좌이체'로 냈다고 적은 것 */
+  cash?: boolean
+  /** 환불·취소라고 적은 것 — 쓴 돈으로 적으면 안 된다 */
+  refund?: boolean
+  /** 금액 앞에 '-'가 붙은 것 — 쓴 돈인지 돌려받은 돈인지 한 번 봐 달라고 알린다 */
+  minus?: boolean
 }
 
 export interface ParseResult {
   entries: ParsedEntry[]
   /** 금액을 못 찾아 버린 조각들 (확인 화면에서 안내) */
   skipped: string[]
+  /** 금액이 너무 커서(10억 이상) 뺀 조각 */
+  tooBig: string[]
 }
+
+/** 한 건에 적을 수 있는 가장 큰 금액 */
+export const MAX_ENTRY = 999_999_999
 
 /** 내장 별칭 사전 — 단어(또는 접두어) → 기본 카테고리명 */
 // 사용자가 카테고리를 고치면 가구 별칭(category_aliases)이 여기에 덮어써진다.
@@ -263,7 +276,7 @@ function findAmounts(text: string): AmountMatch[] {
     const after = text[r.end] ?? ''
     const ok =
       r.amount > 0 &&
-      r.amount <= 999_999_999 &&
+      r.amount <= MAX_ENTRY &&
       // 낱말 중간에서 시작한 수사는 버린다 ("고기만두"의 만)
       !(r.startsKorean && HANGUL.test(prev)) &&
       // 뒤에 한글이 붙으면 수사가 아니라 낱말이다 (천천히·만나서·이만큼)
@@ -275,7 +288,9 @@ function findAmounts(text: string): AmountMatch[] {
       out.push({ amount: Math.round(r.amount), start: i, end: r.end })
       i = r.end
     } else {
-      i++
+      // 숫자는 통째로 건너뛴다 — 한 글자씩 넘기면 '999999999999원'의 뒤쪽만 읽어 9억 9,999만원이 됐다 (2026-12-22)
+      const digits = /^\d[\d,]*(?:\.\d+)?/.exec(text.slice(i))
+      i = r.amount > MAX_ENTRY ? r.end : i + (digits ? digits[0].length : 1)
     }
   }
   return out
@@ -286,7 +301,8 @@ function cleanLabel(s: string): string {
   return s
     .replace(/\s+/g, ' ')
     .replace(/^[\s,·]+|[\s,·]+$/g, '')
-    .replace(/(에|은|는|이|가|을|를|로|으로)$/, '')
+    .replace(/\s+-$|^-$/, '') // '스타벅스 -5000원'에서 남은 '-'
+    .replace(/(에서|에|은|는|이|가|을|를|로|으로)$/, '')
     .trim()
 }
 
@@ -332,7 +348,26 @@ const INCOME_WORDS: [RegExp, string][] = [
   [/아동수당|부모급여|양육수당|첫만남|지원금/, '아동수당·지원금'],
   // '용돈'만 있으면 쓴 돈(고정비 용돈) — 받은 말이 붙어야 들어온 돈
   [/세뱃돈|축하금|용돈.{0,12}(받|주심|주셨|주셔)|(받은|주신)\s*용돈/, '용돈·선물'],
+  // 월급 (2026-12-22 초보자 검수: '월급 300만원 받음'이 쓴 돈으로) — '월급날 치킨', '월급으로 장보기'는 쓴 돈
+  [
+    /(월급|급여|상여금?|보너스|성과급)(?!\s*(날|턱|쟁이|로\s|으로|에서|타서|탄|받아서|받고|받은\s*(걸|돈|거)))/,
+    '주수입',
+  ],
+  [/(알바비|아르바이트비|부업\s*수입|강의료)(?!\s*(로|으로))/, '부수입'],
 ]
+
+// '오늘의집'은 가게 이름, '3일 전집'은 전 파는 집
+const DAY_WORD = /그저께|그제|어제|오늘(?!의\s*집)|(\d{1,2})일\s*전(?:에|\s|$)/
+const CASH_WORD = /현금(?!\s*(영수증|인출))(?:으로)?|계좌\s*이체(?:로)?/
+const REFUND_WORD = /(환불|취소)(?!\s*(수수료|위약금))|돌려\s*받/
+
+/** '어제' = 1, '3일 전' = 3. 없으면 undefined */
+function daysAgoOf(text: string): number | undefined {
+  const m = DAY_WORD.exec(text)
+  if (!m) return undefined
+  if (m[1]) return Number(m[1])
+  return m[0] === '오늘' ? 0 : m[0] === '어제' ? 1 : 2
+}
 
 function findCategory(
   text: string,
@@ -346,6 +381,9 @@ function findCategory(
   for (const [re, cat] of INCOME_WORDS) {
     if (re.test(context) && categories.income.includes(cat))
       return { category: cat, kind: 'income' }
+    // '주수입' 이름을 바꾼 집은 첫 수입 칸으로
+    if (cat === '주수입' && re.test(context) && categories.income[0])
+      return { category: categories.income[0], kind: 'income' }
   }
   // 1) 사용자 카테고리명이 직접 들어 있으면 최우선
   for (const kind of expenseGroups) {
@@ -353,6 +391,9 @@ function findCategory(
       if (cat !== '기타' && text.includes(cat)) return { category: cat, kind }
     }
   }
+  // 1.5) 수입 칸 이름을 그대로 적은 것 ('부수입 5만원')
+  const inc = categories.income.find((c) => c !== '기타' && text.includes(c))
+  if (inc) return { category: inc, kind: 'income' }
   // 2) 별칭 사전 (학습 별칭이 내장보다 우선)
   const dict = { ...BUILTIN_ALIASES, ...aliases }
   for (const [word, cat] of Object.entries(dict)) {
@@ -379,11 +420,33 @@ export function parseConfessionText(
 
   const entries: ParsedEntry[] = []
   const skipped: string[] = []
+  const tooBig: string[] = []
+  let daysAgo: number | undefined
 
-  for (const seg of segments) {
+  for (const whole of segments) {
+    // 날짜·결제 말은 뜻만 읽고 메모에선 뺀다 — '어제 마트에서' → 어제, '마트'
+    daysAgo = daysAgoOf(whole) ?? daysAgo
+    const cash = CASH_WORD.test(whole)
+    // '현금'이 들어간 종류를 만든 집은 그 이름을 지우지 않는다
+    const named = Object.values(categories).some((l) => l.some((c) => c.includes('현금')))
+    const seg = whole
+      .replace(DAY_WORD, ' ')
+      .replace(named ? /$^/ : CASH_WORD, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    const extra = {
+      ...(daysAgo ? { daysAgo } : {}),
+      ...(cash ? { cash: true } : {}),
+      ...(REFUND_WORD.test(seg) ? { refund: true } : {}),
+      ...(/(^|\s)[-−]\s?\d/.test(seg) ? { minus: true } : {}),
+    }
     const parts = splitByAmounts(seg)
+    if (!parts.length && (/\d[\d,]{9,}/.test(seg) || /\d\s*억/.test(seg))) {
+      tooBig.push(whole)
+      continue
+    }
     if (!parts.length) {
-      skipped.push(seg)
+      skipped.push(whole)
       continue
     }
     for (const part of parts) {
@@ -397,7 +460,7 @@ export function parseConfessionText(
       const note = part.label || undefined
       const raw = part.label ? `${part.label} ${part.amount}원` : seg
       if (found) {
-        entries.push({ ...found, amount: part.amount, note, raw, matched: true })
+        entries.push({ ...found, amount: part.amount, note, raw, matched: true, ...extra })
       } else {
         // 폴백은 반드시 이 가구에 실재하는 카테고리여야 함
         // ('기타'를 지운 가구에서 화면 표시와 저장값이 어긋나는 것 방지)
@@ -411,9 +474,10 @@ export function parseConfessionText(
           note,
           raw,
           matched: false,
+          ...extra,
         })
       }
     }
   }
-  return { entries, skipped }
+  return { entries, skipped, tooBig }
 }

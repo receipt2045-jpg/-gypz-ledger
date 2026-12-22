@@ -121,9 +121,14 @@ export function remoteSide(householdId: string): SideApi {
   }
 }
 
-export function localSide(seed: { entries: SideIncome[]; settles: SideSettlement[] }): SideApi {
+export function localSide(
+  seed: { entries: SideIncome[]; settles: SideSettlement[] },
+  /** 바뀔 때마다 — 로그인 없이 쓰는 사람 것은 이 기기에 남긴다 */
+  save?: (v: { entries: SideIncome[]; settles: SideSettlement[] }) => void,
+): SideApi {
   let entries = [...seed.entries]
   let settles = [...seed.settles]
+  const keep = () => save?.({ entries, settles })
   return {
     async load() {
       return { entries: [...entries], settles: [...settles] }
@@ -131,26 +136,32 @@ export function localSide(seed: { entries: SideIncome[]; settles: SideSettlement
     async add(n) {
       const e: SideIncome = { ...n, id: crypto.randomUUID(), createdAt: new Date().toISOString() }
       entries = [e, ...entries]
+      keep()
       return e
     },
     async addMany(rows) {
       const have = new Set(entries.map((e) => e.id))
       entries = [...rows.filter((r) => !have.has(r.id)), ...entries]
+      keep()
     },
     async update(id, patch) {
       entries = entries.map((e) => (e.id === id ? { ...e, ...patch } : e))
+      keep()
     },
     async remove(id) {
       entries = entries.filter((e) => e.id !== id)
+      keep()
     },
     async settle(ym, allocations) {
       settles = [
         ...settles.filter((s) => s.ym !== ym),
         { ym, allocations, closedAt: new Date().toISOString() },
       ]
+      keep()
     },
     async unsettle(ym) {
       settles = settles.filter((s) => s.ym !== ym)
+      keep()
     },
   }
 }

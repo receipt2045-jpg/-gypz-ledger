@@ -35,6 +35,15 @@ export function abbreviateKRW(n: number): string {
   return `${sign}${parts.join(' ')}원`
 }
 
+/**
+ * 화면에서 서로 빼 보는 금액 — 만원으로 안 떨어지면 1억 밑은 원까지 다 쓴다.
+ * 만원 밑을 버리면 '23만원/141만원 · 117만원 남음'처럼 셈이 안 맞아 보였다 (2026-12-22 초보자 검수).
+ */
+export function wonOrShort(n: number): string {
+  const abs = Math.abs(n)
+  return abs < 100_000 || (n % 10_000 !== 0 && abs < 100_000_000) ? formatWon(n) : abbreviateKRW(n)
+}
+
 /** 증감 표기: 부호 + 축약. positive 여부도 함께 반환 */
 export function signedAbbrev(n: number): { text: string; positive: boolean; zero: boolean } {
   const zero = Math.round(n) === 0

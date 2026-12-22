@@ -1,6 +1,14 @@
 import { useState } from 'react'
 import { useLedgerStore } from '../lib/store'
-import { clearGuestData, guestRecordCount, guestToHousehold, readGuestData } from '../lib/guest'
+import {
+  clearGuestData,
+  guestRecordCount,
+  guestToHousehold,
+  readGuestData,
+  readGuestMe,
+  readGuestSide,
+} from '../lib/guest'
+import { remoteSide } from '../lib/sideDb'
 import { rememberGuest } from '../lib/preview'
 
 /**
@@ -9,7 +17,10 @@ import { rememberGuest } from '../lib/preview'
  */
 export default function GuestImportSheet() {
   const [guest] = useState(readGuestData)
-  const count = guestRecordCount(guest)
+  const [side] = useState(readGuestSide)
+  const count = guestRecordCount(guest) + side.entries.length
+  const [sideFailed, setSideFailed] = useState(false)
+  const [moving, setMoving] = useState(false)
   const [phase, setPhase] = useState<'ask' | 'done' | 'hidden'>(() => {
     if (count > 0) return 'ask'
     // 적은 게 없으면 조용히 정리만
@@ -18,16 +29,53 @@ export default function GuestImportSheet() {
     return 'hidden'
   })
 
-  if (phase === 'hidden' || !guest) return null
+  if (phase === 'hidden') return null
 
   const finish = () => {
     clearGuestData()
     rememberGuest(false)
   }
 
-  const move = () => {
+  const move = async () => {
+    if (moving) return
+    setMoving(true)
     const st = useLedgerStore.getState()
-    const plan = guestToHousehold(guest, st.exportData(), st.memberNo ?? 1)
+    const guestMe = readGuestMe() ?? 1
+    const myNo = st.memberNo ?? 1
+    const plan = guest ? guestToHousehold(guest, st.exportData(), myNo, guestMe) : null
+    // 부수입 먼저 (2026-12-22) — 서버에 못 넣으면 이 기기 것을 지우지 않고 다시 누르게 한다.
+    // 정해진 id로 넣어서 두 번 눌러도 겹치지 않는다
+    if (side.entries.length && st.householdId) {
+      const api = remoteSide(st.householdId)
+      const flip = myNo !== guestMe
+      try {
+        await api.addMany(
+          side.entries.map((e) => (flip ? { ...e, memberNo: e.memberNo === 1 ? 2 : 1 } : e)),
+        )
+        // 마감한 달 — 그 달 가계부를 같이 옮길 때만. 우리집에 이미 있는 마감은 그대로 둔다
+        const have = new Set((await api.load()).settles.map((x) => x.ym))
+        for (const x of side.settles) {
+          if (have.has(x.ym) || !plan?.ledgers.some((l) => l.ym === x.ym)) continue
+          await api.settle(
+            x.ym,
+            x.allocations.map((al) =>
+              flip && al.to === 'living'
+                ? { ...al, split: { 1: al.split[2], 2: al.split[1] } }
+                : al,
+            ),
+          )
+        }
+      } catch {
+        setSideFailed(true)
+        setMoving(false)
+        return
+      }
+    }
+    if (!plan) {
+      finish()
+      setPhase('done')
+      return
+    }
     for (const c of plan.categories) st.addCategory(c.group, c.name)
     if (plan.monthStartDay) st.updateProfile({ monthStartDay: plan.monthStartDay })
     for (const l of plan.ledgers) st.saveLedger(l)
@@ -66,11 +114,17 @@ export default function GuestImportSheet() {
               우리집 가계부로 옮길까요? 이미 정산·자산을 적어 둔 달은 그대로 두고, 소비 기록은
               더해요.
             </p>
+            {sideFailed && (
+              <p role="alert" className="mt-3 text-[13px] font-bold text-danger">
+                옮기지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요
+              </p>
+            )}
             <button
-              onClick={move}
+              onClick={() => void move()}
+              disabled={moving}
               className="mt-5 h-12 w-full rounded-btn bg-brand text-[15px] font-bold text-white active:bg-brand-dark"
             >
-              옮기기
+              {moving ? '옮기는 중…' : '옮기기'}
             </button>
             <button
               onClick={() => {

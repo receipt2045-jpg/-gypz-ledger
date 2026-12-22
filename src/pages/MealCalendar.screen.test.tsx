@@ -149,7 +149,7 @@ describe('우리집 기준으로 바꾸기 (2026-12-06 결영: 이번 주 집밥
     fireEvent.click(screen.getByRole('button', { name: /^1-1/ }))
     // 2.5 → 3.5인분 = 1.4배: 앞다리살 350g 8,300원 → 490g 11,600원
     expect(screen.getByText('490g · 11,600원')).toBeInTheDocument()
-    expect(screen.getByText(/한 번 장볼 때 50,000원 → .*넘어요/)).toBeInTheDocument()
+    expect(screen.getByText(/한 번 장볼 때 50,000원\(과일 빼고\) → .*넘어요/)).toBeInTheDocument()
   })
 
   it('못 먹는 재료는 장보기에서 빼고, 들어간 끼니에 표시한다 — 달걀은 계란도', () => {

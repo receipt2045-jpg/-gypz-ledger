@@ -5,6 +5,9 @@ import { evaluate, isExpr } from '../lib/calc'
 import { abbreviateKRW, formatComma, parseNumber } from '../lib/format'
 import { useNumberText } from '../lib/useNumberText'
 
+/** 한 칸에 넣을 수 있는 가장 큰 금액 — 1조원 */
+const MAX_WON = 1_000_000_000_000
+
 interface AmountInputProps {
   value: number
   onChange: (n: number) => void
@@ -20,6 +23,11 @@ interface AmountInputProps {
   man?: boolean
   /** 1.5돈처럼 소수를 받는 칸 (2026-11-19 점검: 점이 지워져 1.5가 15가 됐다) — 콤마·계산식은 안 쓴다 */
   decimal?: boolean
+  /**
+   * 이보다 작으면 만원으로 적은 건지 되묻는다 (2026-12-22 초보자 검수: 예산은 만원, 연말정산은 원 단위라
+   * 연봉 칸에 5000을 넣어도 그럴듯한 틀린 답이 나왔다)
+   */
+  askBelow?: number
   /** 화면 읽기 이름 — 칸 위 글씨가 label로 묶이지 않을 때 */
   ariaLabel?: string
 }
@@ -40,6 +48,7 @@ export default function AmountInput({
   man = false,
   decimal = false,
   ariaLabel,
+  askBelow,
 }: AmountInputProps) {
   const dec = useNumberText(value, onChange, { blankZero: true })
   const scale = man ? 10_000 : 1
@@ -50,10 +59,17 @@ export default function AmountInput({
   const display = decimal ? dec.text : (draft ?? (shown === 0 ? '' : formatComma(shown)))
   const preview = draft !== null ? evaluate(draft) : null
 
+  // 1조원이 넘으면 받지 않고 알린다 — 9를 스무 번 치면 값이 바뀌고 '10,000,000,000,000,000억'이 됐다 (2026-12-22)
+  const [tooBig, setTooBig] = useState(false)
+  const put = (won: number) => {
+    setTooBig(won > MAX_WON)
+    if (won <= MAX_WON) onChange(won)
+  }
+
   const commit = () => {
     if (draft === null) return
     const v = evaluate(draft)
-    if (v !== null) onChange(Math.max(0, v) * scale)
+    if (v !== null) put(Math.max(0, v) * scale)
     setDraft(null)
   }
 
@@ -76,7 +92,7 @@ export default function AmountInput({
             if (decimal) return dec.change(raw)
             if (isExpr(raw)) return setDraft(raw)
             setDraft(null)
-            onChange(Math.max(0, parseNumber(raw)) * scale)
+            put(Math.max(0, parseNumber(raw)) * scale)
           }}
           onBlur={commit}
           onKeyDown={(e) => {
@@ -104,6 +120,19 @@ export default function AmountInput({
             : '계산식을 마저 써 주세요'}
         </p>
       )}
+      {askBelow && !man && draft === null && value > 0 && value < askBelow && (
+        <p className="mt-1 text-right text-[12px] font-bold text-amber-700">
+          {formatComma(value)}원이 맞나요?{' '}
+          <button type="button" onClick={() => put(value * 10_000)} className="underline">
+            {abbreviateKRW(value * 10_000)}으로 바꾸기
+          </button>
+        </p>
+      )}
+      {tooBig && (
+        <p role="alert" className="mt-1 pr-1 text-right text-[12px] font-bold text-danger">
+          1조원까지 넣을 수 있어요
+        </p>
+      )}
       {man && draft === null && value >= 100_000_000 && (
         <p className="tnum mt-1 pr-1 text-right text-[12px] font-medium text-sub">
           {abbreviateKRW(value)}
@@ -115,7 +144,7 @@ export default function AmountInput({
           suffix={unit}
           onClose={() => setCalcOpen(false)}
           onDone={(n) => {
-            onChange(n * scale)
+            put(n * scale)
             setCalcOpen(false)
           }}
         />

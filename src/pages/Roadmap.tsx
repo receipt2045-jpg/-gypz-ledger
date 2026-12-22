@@ -5,7 +5,7 @@ import AmountInput from '../components/AmountInput'
 import PcShell from '../components/PcShell'
 import { useIsPc } from '../lib/useIsPc'
 import { useLedgerStore } from '../lib/store'
-import { genId, netWorthOf, resolveSnapshot } from '../lib/carryover'
+import { genId, netWorthOf, currentAssets } from '../lib/carryover'
 import { abbreviateKRW, currentYm, shiftYm } from '../lib/format'
 import {
   EVENT_META,
@@ -39,7 +39,7 @@ export default function Roadmap() {
     updateProfile({ roadmap: { ...roadmap, ...patch } })
 
   const nowYm = currentYm()
-  const netWorth = netWorthOf(resolveSnapshot(snapshots, nowYm))
+  const netWorth = netWorthOf(currentAssets(snapshots))
   const isExample = !(roadmap.monthlySaving && roadmap.monthlySaving > 0)
   const real = roadmapInput(profile, netWorth, nowYm)
   const input = isExample

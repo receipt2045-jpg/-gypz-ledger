@@ -130,7 +130,10 @@ function Together({
       <p className="tnum mt-0.5 text-[28px] font-extrabold tracking-tight text-ink">
         {abbreviateKRW(total)}
       </p>
-      {delta !== 0 && (
+      {prev === 0 && total > 0 && (
+        <p className="text-[13px] font-semibold text-cap">첫 자산 기록이에요</p>
+      )}
+      {delta !== 0 && prev !== 0 && (
         <p className={`tnum text-[13px] font-semibold ${delta > 0 ? 'text-brand' : 'text-danger'}`}>
           지난달보다 {delta > 0 ? '+' : '−'}
           {abbreviateKRW(Math.abs(delta))}

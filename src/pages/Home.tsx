@@ -31,6 +31,7 @@ import {
   netWorthSeries,
   resolveLedger,
   resolveSnapshot,
+  currentAssets,
   summarize,
 } from '../lib/carryover'
 import {
@@ -74,7 +75,7 @@ export default function Home() {
   const ledger = resolveLedger(ledgers, ym)
   const s = summarize(ledger)
 
-  const snapshot = resolveSnapshot(snapshots, ym)
+  const snapshot = ym === currentYm() ? currentAssets(snapshots) : resolveSnapshot(snapshots, ym)
   const netWorth = netWorthOf(snapshot)
   const series = netWorthSeries(snapshots, ym, 6)
   // 전체 자산 흐름 — 자산 탭과 같은 그래프. 점을 누르면 지난달과 견준 표 (2026-11-17 의견)
@@ -270,6 +271,10 @@ export default function Home() {
         />
       </div>
 
+      <p className="-mt-2 px-1 text-[12px] text-cap">
+        정산은 월말에 이번 달 번 돈·쓴 돈을 맞춰 보는 일이에요
+      </p>
+
       {/* 처음 쓰는 집 — 할 일 하나씩 (2026-10-23). 다 끝내거나 닫으면 사라진다 */}
       <StartGuide />
 
@@ -278,6 +283,7 @@ export default function Home() {
         title={`${formatMonthKorean(ym)} 순자산`}
         netWorth={netWorth}
         prevNetWorth={period === 'year' ? yearStartNet : prev}
+        first={!snapshots.some((x) => x.ym < ym && x.items.length > 0)}
         compareLabel={period === 'year' ? '연초보다' : '지난달보다'}
         items={snapshot.items}
         owners={[profile.member1Name, profile.member2Name, '공동', ...(profile.childNames ?? [])]}

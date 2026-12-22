@@ -229,7 +229,7 @@ export function computeHomeCost(input: HomeCostInput) {
       {
         label: '국민주택채권 (근저당)',
         amount: won((mBond * input.bondDiscount) / 100),
-        note: `채권최고액 ${Math.round(max / 10_000).toLocaleString('ko-KR')}만원의 1%`,
+        note: `채권최고액 ${Math.round(max / 10_000).toLocaleString('ko-KR')}만원의 1%를 사서 바로 팔면 할인율 ${input.bondDiscount}%만큼`,
       },
     )
   }

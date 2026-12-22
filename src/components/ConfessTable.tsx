@@ -20,6 +20,7 @@ import type { CategoryGroup, Confession, Profile } from '../types'
  * 오늘의 소비 기록 '우리집 기록'도 "여기도").
  * 머리줄 칸 이름 옆 ▾ = 엑셀 거르기. 칸을 눌러 바로 고치고 (2026-11-26 "다른 표들도 칸에서 바로"),
  * 휴지통은 묻고 지운다.
+ * 금액은 폰 첫 화면에 보이게 앞쪽에 (2026-12-22 초보자 검수: 390px에서 금액 칸이 비어 보였다).
  */
 
 const dayOf = (c: { createdAt: string }) => new Date(c.createdAt).toLocaleDateString('sv-SE')
@@ -193,20 +194,20 @@ export default function ConfessTable({
         <FilterSummary rows={shown} month={sumMonth} onClear={() => onFilter({})} />
       )}
       <div className="no-scrollbar -mx-4 overflow-x-auto px-4">
-        <table className="w-full min-w-[710px] table-fixed border-collapse">
+        <table className="w-full min-w-[740px] table-fixed border-collapse">
           <colgroup>
             <col className="w-[60px]" />
+            <col className="w-[112px]" />
+            <col className="w-[96px]" />
             <col className="w-[76px]" />
-            <col className="w-[116px]" />
-            <col className="w-[100px]" />
             <col className="w-[84px]" />
-            <col className="w-[88px]" />
+            <col className="w-[112px]" />
             <col />
             <col className="w-[36px]" />
           </colgroup>
           <thead>
             <tr className="bg-bg text-left text-[11.5px] font-bold text-sub">
-              {['날짜', '구분', '종류', '금액', '누가', '결제', '메모', ''].map((h, i) => (
+              {['날짜', '종류', '금액', '구분', '누가', '결제', '메모', ''].map((h, i) => (
                 <th
                   key={i}
                   className={`border-b border-r border-line/80 px-2 py-1.5 last:border-r-0 ${h ? '' : STICK_RIGHT + ' bg-bg'}`}
@@ -247,11 +248,6 @@ export default function ConfessTable({
                       onCommit={(d) => onUpdate(c.id, { createdAt: noonOf(d) })}
                     />
                   </td>
-                  <td
-                    className={`${cell} truncate text-center font-semibold ${KIND_TONE[c.kind] ?? 'text-ink'}`}
-                  >
-                    {GROUP_LABEL[c.kind]}
-                  </td>
                   <td className={`${cell} px-0.5`}>
                     <SelectCell
                       label={`${c.category} 종류`}
@@ -281,6 +277,11 @@ export default function ConfessTable({
                       onCommit={(v) => onUpdate(c.id, { amount: v })}
                       className={`font-bold ${c.kind === 'income' ? 'text-brand' : 'text-ink'}`}
                     />
+                  </td>
+                  <td
+                    className={`${cell} truncate text-center font-semibold ${KIND_TONE[c.kind] ?? 'text-ink'}`}
+                  >
+                    {GROUP_LABEL[c.kind]}
                   </td>
                   <td className={`${cell} px-0.5 text-center`}>
                     {c.child ? (

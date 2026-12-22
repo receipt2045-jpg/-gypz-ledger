@@ -21,6 +21,7 @@ import {
 import Card from '../components/Card'
 import PasswordInput, { hasHangul } from '../components/PasswordInput'
 import FeedbackCard from '../components/FeedbackCard'
+import { LOGIN_EVENT } from '../components/PreviewBar'
 import { shareInvite } from '../lib/invite'
 import InviteQr from '../components/InviteQr'
 import { saveFile } from '../lib/native'
@@ -56,6 +57,7 @@ export default function Settings() {
     importData,
     exportData,
   } = useLedgerStore()
+  const guest = useLedgerStore((s) => s.guest)
   // 아이 없는 집엔 아동수당·용돈 수입 항목을 숨긴다
   const categories = useMemo(
     () => visibleCategories(allCategories, profile.childNames),
@@ -534,7 +536,7 @@ export default function Settings() {
                   onClick={handleExport}
                   className="flex h-12 w-full items-center justify-center gap-2 rounded-btn bg-bg text-[15px] font-semibold text-ink active:bg-line"
                 >
-                  <Download size={18} /> JSON 내보내기
+                  <Download size={18} /> 기록 파일로 저장
                 </button>
                 {exportMsg && (
                   <p className="px-1 text-[12px] font-semibold text-brand" role="status">
@@ -545,7 +547,7 @@ export default function Settings() {
                   onClick={() => fileRef.current?.click()}
                   className="flex h-12 w-full items-center justify-center gap-2 rounded-btn bg-bg text-[15px] font-semibold text-ink active:bg-line"
                 >
-                  <Upload size={18} /> JSON 가져오기
+                  <Upload size={18} /> 기록 파일 불러오기
                 </button>
                 <input
                   ref={fileRef}
@@ -558,7 +560,7 @@ export default function Settings() {
                   onClick={handleReset}
                   className="flex h-12 w-full items-center justify-center gap-2 rounded-btn bg-danger/10 text-[15px] font-semibold text-danger active:bg-danger/20"
                 >
-                  <RotateCcw size={18} /> 데이터 초기화
+                  <RotateCcw size={18} /> {guest ? '이 기기 기록 지우기' : '데이터 초기화'}
                 </button>
               </div>
             </Card>
@@ -575,28 +577,46 @@ export default function Settings() {
               <AutoLogSettings />
             </Card>
 
+            {/* 로그인 전엔 계정이 없다 — 비밀번호·탈퇴 대신 로그인만 (2026-12-22 초보자 검수) */}
+            {guest && (
+              <Card>
+                <h2 className="text-[15px] font-bold text-ink">로그인</h2>
+                <p className="mb-3 mt-1 text-[13px] leading-relaxed text-sub">
+                  로그인하면 적어 둔 기록을 우리집 가계부로 옮기고, 배우자와 같이 볼 수 있어요.
+                </p>
+                <button
+                  onClick={() => window.dispatchEvent(new Event(LOGIN_EVENT))}
+                  className="h-12 w-full rounded-btn bg-brand text-[15px] font-bold text-white active:bg-brand-dark"
+                >
+                  로그인하기
+                </button>
+              </Card>
+            )}
+
             {/* 계정 */}
-            <Card>
-              <h2 className="mb-3 text-[15px] font-bold text-ink">계정</h2>
-              <div className="space-y-2">
-                {/* 마케팅 수신은 언제든 끌 수 있어야 한다 — 동의를 받았으면 철회 수단이 있어야 한다 */}
-                <MarketingToggle />
-                <PasswordForm />
-                <button
-                  onClick={() => signOutEverywhere()}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-btn bg-bg text-[15px] font-semibold text-ink active:bg-line"
-                >
-                  <LogOut size={18} /> 로그아웃
-                </button>
-                <button
-                  onClick={withdraw}
-                  disabled={deleting}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-btn bg-danger/10 text-[15px] font-semibold text-danger active:bg-danger/20 disabled:opacity-50"
-                >
-                  <Trash2 size={18} /> {deleting ? '탈퇴 처리 중…' : '회원 탈퇴'}
-                </button>
-              </div>
-            </Card>
+            {!guest && (
+              <Card>
+                <h2 className="mb-3 text-[15px] font-bold text-ink">계정</h2>
+                <div className="space-y-2">
+                  {/* 마케팅 수신은 언제든 끌 수 있어야 한다 — 동의를 받았으면 철회 수단이 있어야 한다 */}
+                  <MarketingToggle />
+                  <PasswordForm />
+                  <button
+                    onClick={() => signOutEverywhere()}
+                    className="flex h-12 w-full items-center justify-center gap-2 rounded-btn bg-bg text-[15px] font-semibold text-ink active:bg-line"
+                  >
+                    <LogOut size={18} /> 로그아웃
+                  </button>
+                  <button
+                    onClick={withdraw}
+                    disabled={deleting}
+                    className="flex h-12 w-full items-center justify-center gap-2 rounded-btn bg-danger/10 text-[15px] font-semibold text-danger active:bg-danger/20 disabled:opacity-50"
+                  >
+                    <Trash2 size={18} /> {deleting ? '탈퇴 처리 중…' : '회원 탈퇴'}
+                  </button>
+                </div>
+              </Card>
+            )}
 
             {/* 의견 보내기 */}
             <FeedbackCard screen="settings" />

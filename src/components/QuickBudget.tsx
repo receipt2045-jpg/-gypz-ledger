@@ -81,7 +81,10 @@ export default function QuickBudget({
                 />
               </label>
             ))}
-            <p className="text-[12px] text-cap">한 사람만 벌면 다른 칸은 비워 두세요</p>
+            <p className="text-[12px] text-cap">
+              한 사람만 벌면 다른 칸은 비워 두세요
+              {pay[0] + pay[1] === 0 && ' · 한 칸은 넣어야 다음으로 가요'}
+            </p>
           </div>
           <button
             disabled={pay[0] + pay[1] === 0}
@@ -153,6 +156,11 @@ export default function QuickBudget({
               <Line label="남는 돈" value={left} strong />
             </div>
           </div>
+          {living === 0 && (
+            <p className="text-[13px] font-bold text-amber-700">
+              생활비를 비워 둬서 아직 빼지 않은 금액이에요
+            </p>
+          )}
           <p className="text-[13px] leading-relaxed text-sub">
             {left > 0
               ? '남는 돈은 다음에 저축·고정비(보험·통신·주거)로 나누면 돼요. 지금은 이대로 저장해도 괜찮아요.'

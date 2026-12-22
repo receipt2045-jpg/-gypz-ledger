@@ -13,6 +13,9 @@ export interface MonthlyCardData {
   surplus: number
   netWorth: number
   netWorthDelta: number
+  /** 자산을 넣었는지 · 견줄 지난달이 있는지 — 없으면 '0원'·'+2억' 대신 말로 (2026-12-22) */
+  hasAssets: boolean
+  hasPrevAssets: boolean
   /** 구성원별 저축·투자 기여액 [남편, 아내] */
   memberSaving: [number, number]
   memberNames: [string, string]
@@ -59,6 +62,8 @@ export function buildMonthlyCard(
     surplus: s.surplus,
     netWorth,
     netWorthDelta: netWorth - prevNetWorth,
+    hasAssets: resolveSnapshot(snapshots, ledger.ym).items.length > 0,
+    hasPrevAssets: snapshots.some((x) => x.ym < ledger.ym && x.items.length > 0),
     memberSaving: [savingByMember(ledger.items, 1), savingByMember(ledger.items, 2)],
     memberNames: [profile.member1Name, profile.member2Name],
     headline: headlineOf(s.savingInvestRate, s.surplus),

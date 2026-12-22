@@ -822,10 +822,10 @@ export default function SideIncome() {
 
   return (
     <div className="animate-fade-up space-y-4 pb-6">
-      {/* 로그인 없이 쓰는 중 (2026-12-12) — 부수입은 이 기기에도 안 남는다 */}
+      {/* 로그인 없이 쓰는 중 (2026-12-12) */}
       {side.guest && (
         <p className="rounded-btn bg-amber-50 px-3.5 py-2.5 text-[12.5px] font-bold text-amber-700">
-          부수입은 로그인해야 저장돼요. 이 화면을 나가면 적은 게 사라져요
+          부수입은 이 기기에만 남아요. 로그인하면 우리집 가계부로 옮길 수 있어요
         </p>
       )}
       {/* 달 고르기 */}

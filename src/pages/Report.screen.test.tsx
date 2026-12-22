@@ -57,7 +57,11 @@ describe('맞춤 리포트 신청 — 데이터 공유 동의', () => {
     await user.click(screen.getByRole('button', { name: '신청하기' }))
 
     await waitFor(() =>
-      expect(insertReportRequest).toHaveBeenCalledWith('hh-1', { email: 'gyeol@example.com', contact: undefined, note: undefined }),
+      expect(insertReportRequest).toHaveBeenCalledWith('hh-1', {
+        email: 'gyeol@example.com',
+        contact: undefined,
+        note: undefined,
+      }),
     )
   })
 
@@ -67,7 +71,7 @@ describe('맞춤 리포트 신청 — 데이터 공유 동의', () => {
 
     expect(screen.getByText(/월별 수입 · 지출 · 저축 내역/)).toBeInTheDocument()
     expect(screen.getByText(/자산과 부채 목록/)).toBeInTheDocument()
-    expect(screen.getByText(/고백 기록은 보지 않아요/)).toBeInTheDocument()
+    expect(screen.getByText(/소비 기록은 보지 않아요/)).toBeInTheDocument()
   })
 
   it('이미 신청했으면 상태와 철회 버튼이 보인다', async () => {
@@ -103,7 +107,9 @@ describe('맞춤 리포트 신청 — 데이터 공유 동의', () => {
     ])
     openReport()
 
-    await waitFor(() => expect(screen.getByRole('button', { name: '신청하기' })).toBeInTheDocument())
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '신청하기' })).toBeInTheDocument(),
+    )
   })
 })
 

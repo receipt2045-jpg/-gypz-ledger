@@ -262,7 +262,7 @@ export default function Monthly() {
           onClick={() => navigate('/checkup', { state: { ym, mode: 'settle' } })}
           className="h-12 flex-1 rounded-btn bg-brand text-[14px] font-bold text-white shadow-cta active:bg-brand-dark"
         >
-          ✅ {label} 정산하기
+          {iSettled ? '✅ 정산 끝 · 고치기' : `✅ ${label} 정산하기`}
         </button>
       </div>
 
@@ -525,7 +525,7 @@ export default function Monthly() {
                   const name = formatYmKorean(ym)
                   if (
                     !window.confirm(
-                      `${name} 기록을 통째로 지울까요?\n가계부와 자산이 같이 지워지고, 되돌릴 수 없어요.`,
+                      `${name} 예산·정산과 자산을 지울까요?\n되돌릴 수 없어요. 적어 둔 소비 기록은 지워지지 않아요.`,
                     )
                   )
                     return
@@ -534,7 +534,7 @@ export default function Monthly() {
                 }}
                 className="w-full py-1 text-center text-[12.5px] font-semibold text-cap active:text-danger"
               >
-                {formatYmKorean(ym)} 기록 전체 삭제
+                {formatYmKorean(ym)} 예산·정산·자산 지우기
               </button>
             )}
           </>

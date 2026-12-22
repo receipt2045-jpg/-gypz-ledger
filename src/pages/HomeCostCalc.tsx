@@ -4,8 +4,8 @@ import AmountInput from '../components/AmountInput'
 import Card from '../components/Card'
 import CalcShell, { CalcRow, NumField } from '../components/CalcShell'
 import { useLedgerStore } from '../lib/store'
-import { netWorthOf, resolveSnapshot } from '../lib/carryover'
-import { abbreviateKRW, currentYm, formatComma } from '../lib/format'
+import { netWorthOf, currentAssets } from '../lib/carryover'
+import { abbreviateKRW, formatComma } from '../lib/format'
 import {
   HOME_COST_BASE_DATE,
   computeHomeCost,
@@ -56,7 +56,7 @@ export default function HomeCostCalc() {
   const house = (profile.roadmap?.events ?? []).find(
     (e) => e.kind === 'house' && (e.price ?? 0) > 0,
   )
-  const netWorth = useMemo(() => netWorthOf(resolveSnapshot(snapshots, currentYm())), [snapshots])
+  const netWorth = useMemo(() => netWorthOf(currentAssets(snapshots)), [snapshots])
 
   const [input, setInput] = useState<HomeCostInput>({
     price: house?.price ?? 500_000_000,
@@ -86,7 +86,11 @@ export default function HomeCostCalc() {
     >
       <Card>
         <CalcRow label="집값 (매매가)" auto={house?.price ? '로드맵' : undefined}>
-          <AmountInput value={input.price} onChange={(n) => set({ price: n })} />
+          <AmountInput
+            value={input.price}
+            onChange={(n) => set({ price: n })}
+            askBelow={1_000_000}
+          />
         </CalcRow>
         <div className="space-y-3 py-3">
           <div>
@@ -113,7 +117,16 @@ export default function HomeCostCalc() {
               ]}
             />
             <p className="mt-1 px-0.5 text-[11.5px] text-cap">
-              2주택부터 세율이 달라져요. 모르면 국토교통부 조정대상지역 현황에서 확인하세요
+              2주택부터 세율이 달라져요. 모르면{' '}
+              <a
+                href="https://www.eum.go.kr"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-brand underline"
+              >
+                토지이음(국토교통부)
+              </a>
+              에서 집 주소로 확인하세요
             </p>
           </div>
           <div>
@@ -168,7 +181,7 @@ export default function HomeCostCalc() {
           </div>
         </div>
         <CalcRow label="주택담보대출" auto={house?.loan ? '로드맵' : undefined}>
-          <AmountInput value={input.loan} onChange={(n) => set({ loan: n })} />
+          <AmountInput value={input.loan} onChange={(n) => set({ loan: n })} askBelow={1_000_000} />
         </CalcRow>
         {input.price > 0 && input.loan > input.price && (
           <p className="text-[12px] text-danger">대출이 집값보다 커요. 금액을 다시 봐 주세요.</p>

@@ -76,7 +76,7 @@ export default function QuickAssets({
             autoFocus
           />
         </Field>
-        <Field label="집·전세보증금" hint="있으면">
+        <Field label="집·전세보증금" hint="대출 빼기 전 금액, 있으면">
           <AmountInput man value={home} onChange={setHome} ariaLabel="집·전세보증금" />
         </Field>
         <Field label="대출" hint="전세대출·주택담보대출·신용대출 합쳐서, 있으면">

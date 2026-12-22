@@ -52,6 +52,7 @@ import { resolveLedger } from '../lib/carryover'
 import { useLedgerStore } from '../lib/store'
 import { pickReaction, streakOf, type Reaction } from '../lib/reactions'
 import { currentYm, formatComma, formatWon } from '../lib/format'
+import { readGuestMe, saveGuestMe } from '../lib/guest'
 import { parseConfessionText, type ParsedEntry } from '../lib/confessParser'
 import { GROUP_LABEL, NO_SPEND, visibleCategories } from '../lib/constants'
 import type { CategoryGroup, Confession } from '../types'
@@ -174,6 +175,8 @@ export default function Confess() {
   // 캡처로 적기 (2026-11-24) — 카드·은행 앱 캡처를 읽어 확인 화면으로
   const [capturing, setCapturing] = useState(false)
   const [dupSkipped, setDupSkipped] = useState<string[]>([])
+  /** 확인 화면 아래에 알릴 것 — 환불이라 뺀 것, 금액이 너무 큰 것 */
+  const [leftNotes, setLeftNotes] = useState<string[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
   const savingRef = useRef(false)
   const [listening, setListening] = useState(false)
@@ -221,6 +224,16 @@ export default function Confess() {
   // '공동'은 한 사람 것으로 가를 수 없는 지출(공동 생활비 등). 저장할 땐 적은 사람 번호 + shared 표시
   const [spender, setSpender] = useState<1 | 2 | 'shared'>(memberNo ?? 1)
   const me: 1 | 2 = memberNo ?? 1
+  // 로그인 없이 쓰면 내가 누구인지 모른다 — 한 번 묻는다 (2026-12-22 초보자 검수: 아내가 써도 다 남편 기록이 됐다)
+  const guest = useLedgerStore((s) => s.guest)
+  const [askMe, setAskMe] = useState(() => guest && readGuestMe() === null)
+  const chooseMe = (no: 1 | 2) => {
+    saveGuestMe(no)
+    useLedgerStore.setState({ memberNo: no })
+    setSpender(no)
+    setCardOwner(no)
+    setAskMe(false)
+  }
   /** 기록에 남길 사람 번호 — 공동이면 적은 사람 */
   const spenderNo: 1 | 2 = spender === 'shared' ? me : spender
   const spenderLabel = spender === 'shared' ? '공동' : memberNames[spender - 1]
@@ -402,6 +415,7 @@ export default function Confess() {
       amount: number
       note?: string
       date?: string
+      cash?: boolean
     }[],
   ) => {
     // 지난 날짜를 골랐으면 그 날 낮 12시로 — 시간대가 밀려 하루 어긋나는 걸 막는다
@@ -411,6 +425,8 @@ export default function Confess() {
     let last = null as ReturnType<typeof addConfession> | null
     for (const e of entries) {
       const createdAt = createdAtOf(e.date ?? logDate)
+      // 그 건만 '현금'이라고 적었으면 그 건만 현금으로 (2026-12-22)
+      const pay = e.cash ? 'cash' : cardOwner
       last = addConfession({
         category: e.category,
         kind: e.kind,
@@ -422,11 +438,8 @@ export default function Confess() {
         shared: spender === 'shared' ? true : undefined,
         // 카드값이 아닌 것(저축·투자·수입)에는 카드 주인을 남기지 않는다
         cardOwner:
-          (e.kind === 'variable' || e.kind === 'fixed') && cardOwner !== 'cash'
-            ? cardOwner
-            : undefined,
-        cash:
-          (e.kind === 'variable' || e.kind === 'fixed') && cardOwner === 'cash' ? true : undefined,
+          (e.kind === 'variable' || e.kind === 'fixed') && pay !== 'cash' ? pay : undefined,
+        cash: (e.kind === 'variable' || e.kind === 'fixed') && pay === 'cash' ? true : undefined,
       })
     }
     if (!last) return
@@ -473,15 +486,35 @@ export default function Confess() {
   // ── 줄글: 파싱 → 확인 단계로 ────────────────
   const runParse = () => {
     const r = parseConfessionText(draft, categories, aliases)
-    if (r.entries.length === 0) {
-      setParseMsg('금액을 찾지 못했어요. "커피 5천원, 점심 9,000원"처럼 적어 주세요.')
+    // 환불·취소는 쓴 돈이 아니라 뺀다 — 예전엔 그대로 지출로 적혔다 (2026-12-22 초보자 검수)
+    const entries = r.entries.filter((e) => !e.refund)
+    const refunds = r.entries.filter((e) => e.refund).map((e) => e.raw)
+    if (entries.length === 0) {
+      setParseMsg(
+        refunds.length
+          ? '환불·취소는 새로 적지 말고, 아래 우리집 기록에서 원래 기록을 지우거나 금액을 고쳐 주세요.'
+          : r.tooBig.length
+            ? '한 번에 9억 9,999만원까지 적을 수 있어요. 금액을 다시 봐 주세요.'
+            : '금액을 찾지 못했어요. "커피 5천원, 점심 9,000원"처럼 적어 주세요.',
+      )
       return
     }
     setParseMsg(null)
     setSkipped(r.skipped)
+    setLeftNotes([
+      ...refunds.map((t) => `환불·취소라 뺐어요: ${t}. 원래 기록을 고쳐 주세요`),
+      ...r.tooBig.map((t) => `금액이 너무 커서 뺐어요: ${t}`),
+    ])
+    const dayBack = (n: number) => {
+      const d = new Date()
+      d.setDate(d.getDate() - n)
+      return d.toLocaleDateString('sv-SE')
+    }
     setDrafts(
-      r.entries.map((e, i) => ({
+      entries.map((e, i) => ({
         ...e,
+        // 날짜·결제를 확인 화면에서 보고 고칠 수 있게
+        date: e.daysAgo ? dayBack(e.daysAgo) : logDate,
         key: i,
         origCategory: e.category,
         origNote: e.note,
@@ -521,6 +554,7 @@ export default function Confess() {
         return
       }
       setSkipped([])
+      setLeftNotes([])
       setDupSkipped(r.dup)
       setDrafts(
         r.drafts.map((e, i) => ({
@@ -598,6 +632,7 @@ export default function Confess() {
     setDraft('')
     setDrafts(null)
     setSkipped([])
+    setLeftNotes([])
     setDupSkipped([])
     setParseMsg(null)
   }
@@ -798,7 +833,7 @@ export default function Confess() {
                         prev!.map((x) => (x.key === d.key ? { ...x, amount: v } : x)),
                       )
                     }}
-                    className="tnum w-24 shrink-0 rounded-btn border border-line bg-white px-2 py-1.5 text-right text-[15px] font-bold text-ink outline-none focus:border-brand"
+                    className="tnum w-[7.5rem] shrink-0 rounded-btn border border-line bg-white px-2 py-1.5 text-right text-[15px] font-bold text-ink outline-none focus:border-brand"
                   />
                   <span className="text-[13px] text-sub">원</span>
                   <button
@@ -837,6 +872,28 @@ export default function Confess() {
                   aria-label={`${d.category} 메모`}
                   className="mt-2 w-full rounded-btn border border-line bg-white px-3 py-1.5 text-[13px] text-ink outline-none placeholder:text-cap focus:border-brand"
                 />
+                {(d.kind === 'variable' || d.kind === 'fixed') && cardOwner !== 'cash' && (
+                  <button
+                    onClick={() =>
+                      setDrafts((prev) =>
+                        prev!.map((x) => (x.key === d.key ? { ...x, cash: !x.cash } : x)),
+                      )
+                    }
+                    aria-pressed={!!d.cash}
+                    className={`mt-2 rounded-full px-3 py-1 text-[12px] font-bold ${
+                      d.cash ? 'bg-ink text-white' : 'bg-bg text-sub active:bg-line'
+                    }`}
+                  >
+                    {d.cash
+                      ? '현금으로 냈어요'
+                      : `${memberNames[cardOwner - 1]} 카드 · 현금이면 눌러요`}
+                  </button>
+                )}
+                {d.minus && (
+                  <p className="mt-1.5 text-[12px] text-amber-600">
+                    쓴 돈으로 적어요. 돌려받은 돈이면 휴지통을 눌러 빼 주세요
+                  </p>
+                )}
                 {d.unsure && (
                   <p className="mt-1.5 text-[12px] text-amber-600">
                     캡처가 흐려서 금액·날짜를 한 번 더 봐 주세요
@@ -862,6 +919,11 @@ export default function Confess() {
               이미 적혀 있어서 뺀 것: {dupSkipped.join(' / ')}
             </p>
           )}
+          {leftNotes.map((t) => (
+            <p key={t} className="px-1 text-[12px] text-amber-600">
+              {t}
+            </p>
+          ))}
           {skipped.length > 0 && (
             <p className="px-1 text-[12px] text-cap">
               금액이 없어 건너뛴 부분: {skipped.join(' / ')}
@@ -869,6 +931,16 @@ export default function Confess() {
           )}
         </div>
         <BottomBar>
+          {/* 합계도 보고 누르게 (2026-12-22) */}
+          <p className="tnum mb-2 text-center text-[13.5px] font-bold text-ink">
+            {[
+              ['나간 돈', drafts.filter((d) => d.kind !== 'income')] as const,
+              ['들어온 돈', drafts.filter((d) => d.kind === 'income')] as const,
+            ]
+              .filter(([, l]) => l.length > 0)
+              .map(([t, l]) => `${t} ${formatWon(l.reduce((s, d) => s + d.amount, 0))}`)
+              .join(' · ')}
+          </p>
           <button
             onClick={saveDrafts}
             disabled={drafts.length === 0 || drafts.some((d) => d.amount <= 0)}
@@ -1000,8 +1072,25 @@ export default function Confess() {
       <div className="flex-1 space-y-4 px-5 pb-10 pt-1">
         {/* 결제 알림으로 바로 적은 것 (2026-12-20) */}
         <AutoLogNotice />
+        {askMe && (
+          <div className="rounded-card bg-brand/10 px-4 py-3.5">
+            <p className="text-[14px] font-bold text-ink">나는 누구예요?</p>
+            <p className="mt-0.5 text-[12.5px] text-sub">고른 사람 이름으로 기록돼요</p>
+            <div className="mt-2.5 flex gap-2">
+              {([1, 2] as const).map((no) => (
+                <button
+                  key={no}
+                  onClick={() => chooseMe(no)}
+                  className="h-11 min-w-0 flex-1 truncate rounded-btn bg-white text-[14px] font-bold text-ink shadow-card active:bg-line"
+                >
+                  나는 {memberNames[no - 1]}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <WeeklyCostCard confessions={confessions} />
-        <MonthSpendCard />
+        <MonthSpendCard key={memberNo ?? 0} />
 
         {/* 언제 쓴 건지 — 며칠 밀렸으면 지난 날짜로 적을 수 있다 */}
         <div className="flex items-center gap-2 rounded-card bg-card px-4 py-3 shadow-card">

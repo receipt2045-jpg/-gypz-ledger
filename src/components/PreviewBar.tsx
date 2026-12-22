@@ -1,5 +1,7 @@
 /** 화면 안에서 '우리 부부 가계부 만들기'를 누를 때 보내는 신호 — 예시 보기(App Preview)가 받아 가입 화면으로 넘긴다 (2026-12-14) */
 export const START_LEDGER_EVENT = 'moabuli:start-ledger'
+/** 로그인 없이 쓰는 사람이 설정에서 '로그인하기'를 눌렀을 때 */
+export const LOGIN_EVENT = 'moabuli:login'
 
 /**
  * 로그인 전 둘러보기 안내 바 — 화면 맨 위에 있고 스크롤하면 같이 올라간다.

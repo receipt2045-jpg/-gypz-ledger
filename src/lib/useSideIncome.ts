@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useLedgerStore } from './store'
+import { readGuestSide, saveGuestSide } from './guest'
 import { localSide, remoteSide, sampleSide, type NewSideIncome, type SideApi } from './sideDb'
 import { displayYm, resolveLedger, resolveSnapshot } from './carryover'
 import {
@@ -18,13 +19,15 @@ import {
 export function useSideIncome() {
   const householdId = useLedgerStore((s) => s.householdId)
   const memberNo = useLedgerStore((s) => s.memberNo) ?? 1
-  // 로그인 없이 쓰는 중이면 빈 칸에서 (이 화면을 나가면 사라진다 — 저장은 로그인해야)
+  // 로그인 없이 쓰는 중이면 이 기기에 적어 둔 것 (2026-12-22)
   const guest = useLedgerStore((s) => s.guest)
   const api: SideApi = useMemo(
     () =>
       householdId
         ? remoteSide(householdId)
-        : localSide(guest ? { entries: [], settles: [] } : sampleSide()),
+        : guest
+          ? localSide(readGuestSide(), saveGuestSide)
+          : localSide(sampleSide()),
     [householdId, guest],
   )
   const [entries, setEntries] = useState<SideIncome[]>([])

@@ -10,7 +10,7 @@ import {
   readYearEndInput,
   recommendCard,
 } from '../lib/yearEndTax'
-import { abbreviateKRW, currentYm, formatWon, formatYmKorean } from '../lib/format'
+import { currentYm, formatYmKorean, wonOrShort as won } from '../lib/format'
 
 const dayKey = (d: Date) => d.toLocaleDateString('sv-SE')
 
@@ -124,8 +124,7 @@ export default function TodayCard({
                 </span>
                 <span className="tnum text-[12.5px] font-bold text-ink">
                   {/* 14,000원이 '1만원'으로 잘리면 기록한 사람이 갸웃한다 — 10만 밑은 원 단위 그대로 */}
-                  {confessed < 100_000 ? formatWon(confessed) : abbreviateKRW(confessed)}{' '}
-                  <span className="font-medium text-cap">/ {abbreviateKRW(budget)}</span>
+                  {won(confessed)} <span className="font-medium text-cap">/ {won(budget)}</span>
                 </span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-line">
@@ -136,12 +135,12 @@ export default function TodayCard({
               </div>
               <p className="mt-1.5 text-[11.5px] text-cap">
                 {over
-                  ? `예산보다 ${abbreviateKRW(confessed - budget)} 넘었어요`
+                  ? `예산보다 ${won(confessed - budget)} 넘었어요`
                   : isNow
-                    ? `기록한 만큼 채워져요 · ${abbreviateKRW(budget - confessed)} 남음`
+                    ? `기록한 만큼 채워져요 · ${won(budget - confessed)} 남음`
                     : thisYm > nowYm
                       ? '아직 오지 않은 달이에요 · 예산만 보여요'
-                      : `예산 안에서 ${abbreviateKRW(budget - confessed)} 덜 썼어요`}
+                      : `예산 안에서 ${won(budget - confessed)} 덜 썼어요`}
               </p>
             </>
           ) : (

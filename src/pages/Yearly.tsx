@@ -1,5 +1,5 @@
 import PcColumns from '../components/PcColumns'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Card from '../components/Card'
@@ -8,7 +8,7 @@ import OccasionSection from '../components/OccasionSection'
 import { useLedgerStore } from '../lib/store'
 import { summarize } from '../lib/carryover'
 import { confessSums } from '../lib/confessLedger'
-import { formatComma } from '../lib/format'
+import { currentYm, formatComma } from '../lib/format'
 import { GROUP_LABEL, GROUP_ORDER } from '../lib/constants'
 import type { CategoryGroup } from '../types'
 
@@ -92,6 +92,19 @@ export default function Yearly() {
   const occasionTotal = yearOccasions.reduce((a, o) => a + o.amount, 0)
   const hasData = ledgerByYm.size > 0
 
+  // 폰에선 1~6월만 보여 여름에 시작한 집은 빈 표 같았다 — 이번 달(지난해는 12월)이 보이게 민다 (2026-12-22)
+  const scrollToNow = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (!el) return
+      const now = currentYm()
+      const target = yms.includes(now) ? now : yms.at(-1)!
+      const th = el.querySelector<HTMLElement>(`[data-ym="${target}"]`)
+      if (th) el.scrollLeft = th.offsetLeft + th.offsetWidth - el.clientWidth
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 해가 바뀔 때만 다시 민다
+    [year],
+  )
+
   // 4,000원처럼 만원 밑으로 반올림돼 0이 되는 값은 '0'이 아니라 빈칸으로 (0처럼 보이면 오해한다)
   const toMan = (v: number) => {
     const man = Math.round(v / 10000)
@@ -149,7 +162,7 @@ export default function Yearly() {
                 <span className="text-[12px] text-cap">단위: 만원</span>
               </div>
               {hasData ? (
-                <div className="thin-scroll overflow-x-auto">
+                <div ref={scrollToNow} className="thin-scroll overflow-x-auto">
                   <table className="tnum w-full border-collapse text-right text-[12px]">
                     <thead>
                       <tr className="text-cap">
@@ -157,7 +170,11 @@ export default function Yearly() {
                           항목
                         </th>
                         {yms.map((ym) => (
-                          <th key={ym} className="min-w-[42px] px-1.5 py-1.5 font-semibold">
+                          <th
+                            key={ym}
+                            data-ym={ym}
+                            className="min-w-[42px] px-1.5 py-1.5 font-semibold"
+                          >
                             {Number(ym.split('-')[1])}월
                           </th>
                         ))}

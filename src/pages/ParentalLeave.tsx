@@ -119,10 +119,18 @@ export default function ParentalLeave() {
                 </p>
                 <div className="mt-4 grid grid-cols-2 gap-3">
                   <Field label="아내 월 실수령">
-                    <AmountInput value={v.payWife} onChange={(n) => set({ payWife: n })} />
+                    <AmountInput
+                      value={v.payWife}
+                      onChange={(n) => set({ payWife: n })}
+                      askBelow={10_000}
+                    />
                   </Field>
                   <Field label="남편 월 실수령">
-                    <AmountInput value={v.payHusband} onChange={(n) => set({ payHusband: n })} />
+                    <AmountInput
+                      value={v.payHusband}
+                      onChange={(n) => set({ payHusband: n })}
+                      askBelow={10_000}
+                    />
                   </Field>
                   <Field label="월 고정비">
                     <AmountInput value={v.fixed} onChange={(n) => set({ fixed: n })} />
@@ -307,9 +315,10 @@ export default function ParentalLeave() {
                 <li>· 기준일 {RULES.updated}</li>
               </ul>
               <p className="mt-3">
-                아이가 태어나자마자 휴직을 시작하고, 고정비·변동비는 지금 그대로 쓴다고 봤어요.
-                월급 칸은 평소 살림을 보려고 실수령으로 받아요. 휴직급여는 원래 세전 월급(통상임금)으로
-                정해져서, 실제로 받는 휴직급여는 이 계산과 같거나 조금 더 많아요. 방향을 보는 용도로만 쓰시고, 정확한 금액은 고용보험에서 확인하세요.
+                아이가 태어나자마자 휴직을 시작하고, 고정비·변동비는 지금 그대로 쓴다고 봤어요. 월급
+                칸은 평소 살림을 보려고 실수령으로 받아요. 휴직급여는 원래 세전 월급(통상임금)으로
+                정해져서, 실제로 받는 휴직급여는 이 계산과 같거나 조금 더 많아요. 방향을 보는
+                용도로만 쓰시고, 정확한 금액은 고용보험에서 확인하세요.
               </p>
             </div>
           </div>

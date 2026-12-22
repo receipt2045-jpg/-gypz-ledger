@@ -97,11 +97,19 @@ export function drawMonthlyCard(canvas: HTMLCanvasElement, d: MonthlyCardData): 
 
   // 숫자 세 줄
   const up = d.netWorthDelta >= 0
-  row(ctx, '순자산', abbreviateKRW(d.netWorth), 595, d.netWorth < 0 ? '#FF6B6B' : INK)
+  row(
+    ctx,
+    '순자산',
+    d.hasAssets ? abbreviateKRW(d.netWorth) : '아직 안 넣었어요',
+    595,
+    d.netWorth < 0 ? '#FF6B6B' : INK,
+  )
   row(
     ctx,
     '지난달보다',
-    `${up ? '+' : '−'}${abbreviateKRW(Math.abs(d.netWorthDelta))}`,
+    d.hasAssets && d.hasPrevAssets
+      ? `${up ? '+' : '−'}${abbreviateKRW(Math.abs(d.netWorthDelta))}`
+      : '첫 기록',
     670,
     up ? BLUE : '#FF6B6B',
   )

@@ -19,7 +19,7 @@ import { genId, resolveSnapshot } from './carryover'
 import { dueMonths, payDate, recurringId } from './childRecurring'
 import { YEAREND_SAVE_KEY } from './yearEndTax'
 import { buildSeed, sampleConfessions } from '../seed'
-import { readGuestData, saveGuestData } from './guest'
+import { readGuestData, readGuestMe, saveGuestData, saveGuestSide } from './guest'
 import * as db from './db'
 import {
   clearQueue,
@@ -324,7 +324,7 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
         : {}),
       status: 'ready',
       householdId: null,
-      memberNo: 1,
+      memberNo: readGuestMe() ?? 1,
       inviteCode: null,
       sample: false,
       guest: true,
@@ -666,6 +666,7 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
 
   resetData: () => {
     const hid = get().householdId
+    if (get().guest) saveGuestSide({ entries: [], settles: [] })
     // 고백과 연말정산 입력도 함께 — "초기화해도 남아있어요" 신고의 원인
     set({ ledgers: [], snapshots: [], occasions: [], confessions: [] })
     localStorage.removeItem(YEAREND_SAVE_KEY)

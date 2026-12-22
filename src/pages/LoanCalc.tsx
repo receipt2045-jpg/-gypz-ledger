@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import AmountInput from '../components/AmountInput'
 import Card from '../components/Card'
+import LoanTerms from '../components/LoanTerms'
 import CalcShell, { CalcRow } from '../components/CalcShell'
 import { LoanForm } from '../components/LoanEditor'
 
@@ -25,6 +26,7 @@ export default function LoanCalc() {
           <LoanForm amount={amount} onChange={() => {}} hideLedger />
         </div>
       </Card>
+      <LoanTerms />
     </CalcShell>
   )
 }

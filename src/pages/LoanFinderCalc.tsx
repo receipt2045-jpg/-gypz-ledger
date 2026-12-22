@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
 import { Check as CheckIcon, ChevronDown, ExternalLink } from 'lucide-react'
 import AmountInput from '../components/AmountInput'
+import LoanTerms from '../components/LoanTerms'
 import Card from '../components/Card'
 import CalcShell, { CalcRow } from '../components/CalcShell'
 import { useLedgerStore } from '../lib/store'
-import { netWorthOf, resolveLedger, resolveSnapshot } from '../lib/carryover'
+import { netWorthOf, resolveLedger, currentAssets } from '../lib/carryover'
 import { abbreviateKRW, currentYm, formatComma } from '../lib/format'
 import {
   HOME_LOAN_BASE_DATE,
@@ -166,7 +167,7 @@ export default function LoanFinderCalc() {
     return {
       income1: (r?.income1 || monthly(1)) * 12,
       income2: (r?.income2 || monthly(2)) * 12,
-      own: Math.max(0, netWorthOf(resolveSnapshot(snapshots, currentYm()))),
+      own: Math.max(0, netWorthOf(currentAssets(snapshots))),
       price: house?.price ?? 0,
     }
   }, [ledgers, snapshots, profile.roadmap])
@@ -497,6 +498,7 @@ export default function LoanFinderCalc() {
           </Card>
         </div>
       </div>
+      <LoanTerms limits />
       <p className="px-1 text-[12px] leading-relaxed text-cap">
         {HOME_LOAN_BASE_DATE} 원팀 프로젝트 강의 기준 어림값이에요. 금리는 소득·시기에 따라 달라지고
         정책은 자주 바뀌니, 대출 받기 전 꼭 다시 확인하세요.
@@ -562,6 +564,12 @@ function LoanCard({
         <Fact label="금리 (어림)" value={`${l.rate.toFixed(2)}%`} />
         <Fact label="기간 · 방식" value={`${l.years}년 · ${METHOD_LABEL[l.method]}`} />
       </div>
+      {/* '한도 충분'만 보고 넘어가지 않게 (2026-12-22 초보자 검수) */}
+      {l.firstPayment > monthly && (
+        <p className="mt-2 text-[12.5px] font-bold text-danger">
+          정한 상환액보다 한 달에 약 {short(l.firstPayment - monthly)} 많아요
+        </p>
+      )}
       <p className="mt-2 text-[11.5px] leading-relaxed text-cap">금리(어림): {l.rateNote}</p>
       {l.deduction > 0 && (
         <p className="mt-2 text-[12px] text-cap">
@@ -622,7 +630,8 @@ function LoanCard({
             </tbody>
           </table>
           <p className="mt-1 text-[11.5px] leading-relaxed text-cap">
-            강의 추천 순서: 체증식 → 원리금균등 → 원금균등. 대출은 시간에 녹이고 집 팔 때 갚아요.
+            강의 추천 순서: {methods.map((m) => METHOD_LABEL[m]).join(' → ')}. 대출은 시간에 녹이고
+            집 팔 때 갚아요.
           </p>
         </details>
       )}

@@ -258,10 +258,11 @@ export default function SideGrid({
       <div className="no-scrollbar -mx-5 overflow-x-auto px-5">
         <table ref={tableRef} className="w-full min-w-[640px] table-fixed border-collapse">
           <colgroup>
+            {/* 폰(390px)에서도 금액까지 한눈에 — 네 칸을 합쳐 350px 안으로 (2026-12-22) */}
+            <col className="w-[64px]" />
             <col className="w-[72px]" />
-            <col className="w-[78px]" />
-            <col className="w-[108px]" />
-            <col className="w-[92px]" />
+            <col className="w-[98px]" />
+            <col className="w-[96px]" />
             <col className="w-[76px]" />
             <col className="w-[68px]" />
             <col />

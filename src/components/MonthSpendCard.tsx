@@ -20,7 +20,15 @@ export default function MonthSpendCard({ initial }: { initial?: SpendWho }) {
 
   const ym = currentYm()
   const items = resolveLedger(ledgers, ym).items
-  const { spent, count, budget, budgetSpent } = monthSpend(confessions, items, ym, who)
+  const own = monthSpend(confessions, items, ym, who)
+  const { spent, count } = own
+  // 생활비를 '공동'으로만 넣은 집 — 두 사람 기록을 합쳐 공동 예산에서 뺀다 (2026-12-22 초보자 검수:
+  // 생활비 150만원을 넣었는데 '예산을 넣으면 남은 돈이 나와요'가 떴다)
+  const all = ([1, 2, 'shared'] as const).map((w) => monthSpend(confessions, items, ym, w))
+  const pooled = all[0].budget === 0 && all[1].budget === 0 && all[2].budget > 0
+  const budget = pooled ? all[2].budget : own.budget
+  const budgetSpent = pooled ? all.reduce((s, a) => s + a.budgetSpent, 0) : own.budgetSpent
+  const budgetName = pooled ? '공동 생활비' : '생활비·용돈'
   const left = budget - budgetSpent
   const days = daysLeftInYm(ym)
   const names: [string, string] = [profile.member1Name, profile.member2Name]
@@ -63,12 +71,12 @@ export default function MonthSpendCard({ initial }: { initial?: SpendWho }) {
           <p className="mt-1.5 text-[13px] font-bold text-ink">
             {left >= 0 ? (
               <>
-                생활비·용돈 {abbreviateKRW(budget)} 중{' '}
+                {budgetName} {abbreviateKRW(budget)} 중{' '}
                 <span className="text-brand">{formatWon(left)} 남았어요</span>
               </>
             ) : (
               <>
-                생활비·용돈 {abbreviateKRW(budget)}보다{' '}
+                {budgetName} {abbreviateKRW(budget)}보다{' '}
                 <span className="text-danger">{formatWon(-left)} 넘었어요</span>
               </>
             )}

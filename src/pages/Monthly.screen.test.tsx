@@ -236,7 +236,7 @@ describe('가계부 탭 — 한 달 통째로 지우기', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     const { user } = renderScreen(<Monthly />)
 
-    await user.click(screen.getByRole('button', { name: /기록 전체 삭제/ }))
+    await user.click(screen.getByRole('button', { name: /예산·정산·자산 지우기/ }))
 
     const s = useLedgerStore.getState()
     expect(s.ledgers.map((l) => l.ym)).toEqual([shiftYm(TEST_YM, -1)])
@@ -248,7 +248,7 @@ describe('가계부 탭 — 한 달 통째로 지우기', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(false)
     const { user } = renderScreen(<Monthly />)
 
-    await user.click(screen.getByRole('button', { name: /기록 전체 삭제/ }))
+    await user.click(screen.getByRole('button', { name: /예산·정산·자산 지우기/ }))
 
     expect(useLedgerStore.getState().ledgers).toHaveLength(2)
   })
@@ -259,7 +259,7 @@ describe('가계부 탭 — 한 달 통째로 지우기', () => {
 
     // 다음 달은 이전 달에서 만들어 보여줄 뿐, 저장된 기록은 없다
     await user.click(screen.getByRole('button', { name: '다음 달' }))
-    expect(screen.queryByRole('button', { name: /기록 전체 삭제/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /예산·정산·자산 지우기/ })).not.toBeInTheDocument()
   })
 })
 

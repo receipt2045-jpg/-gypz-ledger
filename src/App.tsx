@@ -17,7 +17,7 @@ import { useLedgerStore } from './lib/store'
 import AppFrame from './components/AppFrame'
 import SyncBanner from './components/SyncBanner'
 import UpdateBanner from './components/UpdateBanner'
-import PreviewBar, { START_LEDGER_EVENT } from './components/PreviewBar'
+import PreviewBar, { LOGIN_EVENT, START_LEDGER_EVENT } from './components/PreviewBar'
 import GuestBar from './components/GuestBar'
 import GuestImportSheet from './components/GuestImportSheet'
 import Home from './pages/Home'
@@ -215,6 +215,10 @@ function Guest({ onLogin, onPreview }: { onLogin: () => void; onPreview: () => v
     logStartStep('guest_start')
     return () => clear() // 적은 건 이 기기에 남아 있다 — 로그인하면 옮기기 안내에서 꺼낸다
   }, [loadGuest, clear])
+  useEffect(() => {
+    window.addEventListener(LOGIN_EVENT, onLogin)
+    return () => window.removeEventListener(LOGIN_EVENT, onLogin)
+  }, [onLogin])
   if (status !== 'ready') return <Splash message="가계부 여는 중…" />
   return (
     <>

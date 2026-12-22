@@ -6,7 +6,7 @@ import Card from '../components/Card'
 import StockJournalCard from '../components/StockJournalCard'
 import ChildMoneyCard from '../components/ChildMoneyCard'
 import { useLedgerStore } from '../lib/store'
-import { netWorthOf, resolveSnapshot } from '../lib/carryover'
+import { netWorthOf, currentAssets } from '../lib/carryover'
 import { useFxRates } from '../lib/fx'
 import { abbreviateKRW, currentYm, formatYmKorean } from '../lib/format'
 import { computeRoadmap, roadmapInput } from '../lib/roadmap'
@@ -68,7 +68,7 @@ export default function Assets() {
   // 로드맵 카드 한 줄 — 홈 10년 목표 카드·로드맵 화면과 같은 계산 (지금 달 기준)
   const reachYm = useMemo(() => {
     const now = currentYm()
-    const input = roadmapInput(profile, netWorthOf(resolveSnapshot(snapshots, now)), now)
+    const input = roadmapInput(profile, netWorthOf(currentAssets(snapshots)), now)
     return input.target > 0 && input.monthlySaving > 0 ? computeRoadmap(input).reachYm : null
   }, [profile, snapshots])
 

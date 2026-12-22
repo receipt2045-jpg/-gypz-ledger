@@ -99,7 +99,8 @@ export function ShareHero({
   return (
     <section className="pt-1 lg:pt-2">
       <p className="text-[13px] font-semibold text-cap lg:text-[14px]">
-        {item ? `${shareFormat(item)} › ${item.category}` : kicker}
+        {/* 종류와 주제가 같으면 한 번만 — '집밥 › 집밥' (2026-12-22) */}
+        {item ? [...new Set([shareFormat(item), item.category])].join(' › ') : kicker}
       </p>
       <h1 className="mt-2 text-[27px] font-extrabold leading-[1.35] text-ink lg:text-[40px] lg:leading-[1.3]">
         {title}

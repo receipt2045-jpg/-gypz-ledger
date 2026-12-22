@@ -106,6 +106,7 @@ export default function YearEndTax() {
                           value={i === 0 ? v.gross1 : v.gross2}
                           onChange={(n) => set(i === 0 ? { gross1: n } : { gross2: n })}
                           placeholder="예: 40,000,000"
+                          askBelow={100_000}
                         />
                       </div>
                     ))}
@@ -159,6 +160,7 @@ export default function YearEndTax() {
                               className="flex-1"
                               value={i === 0 ? v.spent1 : v.spent2}
                               onChange={(n) => set(i === 0 ? { spent1: n } : { spent2: n })}
+                              askBelow={10_000}
                             />
                           </div>
                         ))}

@@ -5,6 +5,8 @@
 export function shortWon(n: number): string {
   const sign = n < 0 ? '-' : ''
   const abs = Math.abs(n)
+  // 100만 밑은 소수 한 자리 — 달력은 1.5만인데 여긴 1만으로 보였다 (2026-12-22)
+  if (abs < 1_000_000 && abs % 10_000 !== 0) return `${sign}${Math.round(abs / 1000) / 10}만`
   const man = Math.round(abs / 10000)
   if (man >= 10000) return `${sign}${(man / 10000).toFixed(1)}억`
   return `${sign}${man.toLocaleString('ko-KR')}만`

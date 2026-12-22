@@ -216,7 +216,7 @@ export default function Report() {
                           ))}
                         </ul>
                         <p className="mt-2.5 text-[12px] leading-relaxed text-cap">
-                          매일 남기신 <b className="font-semibold">고백 기록은 보지 않아요.</b>{' '}
+                          매일 남기신 <b className="font-semibold">소비 기록은 보지 않아요.</b>{' '}
                           리포트를 드린 뒤에는 열람하지 않고, 언제든 이 화면에서 철회하실 수 있어요.
                         </p>
 

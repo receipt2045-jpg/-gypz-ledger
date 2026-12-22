@@ -27,30 +27,32 @@ export default function MonthlyReportCard({ data }: { data: MonthlyCardData }) {
   return (
     <div className="mt-4 w-full">
       <div className="rounded-card bg-white px-5 py-6 text-center shadow-card">
-        <p className="text-[13px] font-medium text-cap">
-          {formatYmKorean(data.ym)} 우리집 성적표
-        </p>
+        <p className="text-[13px] font-medium text-cap">{formatYmKorean(data.ym)} 우리집 성적표</p>
 
         <p className="mt-4 text-[14px] font-bold text-sub">저축 · 투자율</p>
         <p className="tnum text-[54px] font-extrabold leading-tight text-brand">{pct}%</p>
         <p className="text-[12.5px] text-cap">{formatWon(data.savingInvest)} 모았어요</p>
 
         <div className="mt-4 space-y-2 border-t border-line pt-4 text-left">
-          <Row label="순자산" value={abbreviateKRW(data.netWorth)} danger={data.netWorth < 0} />
-          <Row
-            label="지난달보다"
-            value={`${up ? '+' : '−'}${abbreviateKRW(Math.abs(data.netWorthDelta))}`}
-            accent={up}
-            danger={!up}
-          />
+          {data.hasAssets ? (
+            <Row label="순자산" value={abbreviateKRW(data.netWorth)} danger={data.netWorth < 0} />
+          ) : (
+            <Row label="순자산" value="아직 안 넣었어요" />
+          )}
+          {data.hasAssets && data.hasPrevAssets && (
+            <Row
+              label="지난달보다"
+              value={`${up ? '+' : '−'}${abbreviateKRW(Math.abs(data.netWorthDelta))}`}
+              accent={up}
+              danger={!up}
+            />
+          )}
           <Row label="남는 돈" value={formatWon(data.surplus)} danger={data.surplus < 0} />
-          <Row label={data.memberNames[0]} value={formatWon(data.memberSaving[0])} />
-          <Row label={data.memberNames[1]} value={formatWon(data.memberSaving[1])} />
+          <Row label={`${data.memberNames[0]} 저축·투자`} value={formatWon(data.memberSaving[0])} />
+          <Row label={`${data.memberNames[1]} 저축·투자`} value={formatWon(data.memberSaving[1])} />
         </div>
 
-        <p className="mt-4 text-[13.5px] font-semibold leading-relaxed text-sub">
-          {data.headline}
-        </p>
+        <p className="mt-4 text-[13.5px] font-semibold leading-relaxed text-sub">{data.headline}</p>
       </div>
 
       <button

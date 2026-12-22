@@ -89,8 +89,9 @@ export default function OccasionSection({
         )}
       </div>
       <p className="mb-2 text-[12px] text-cap">
-        경조사·명절·자동차·세금처럼 <b className="font-semibold">가끔 나가는 큰돈</b> · 공동 카드도
-        여기 · 올해 <span className="tnum font-semibold text-sub">{formatWon(yearTotal)}</span>
+        경조사·명절·자동차·세금처럼 <b className="font-semibold">가끔 나가는 큰돈</b>이에요.
+        장보기처럼 매달 쓰는 돈은 소비 기록에만 적어요 · 올해{' '}
+        <span className="tnum font-semibold text-sub">{formatWon(yearTotal)}</span>
       </p>
       {!onAdd && (
         <p className="mb-2 text-[12px] text-cap">기록은 가계부 탭에서 하고, 여기선 모아 봐요</p>

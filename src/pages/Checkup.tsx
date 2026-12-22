@@ -32,7 +32,13 @@ import { shareInvite } from '../lib/invite'
 import { buildMonthlyCard } from '../lib/monthlyCard'
 import { useLedgerStore } from '../lib/store'
 import * as db from '../lib/db'
-import { confessEntries, confessSums, hintKey, missingConfessedItems } from '../lib/confessLedger'
+import {
+  confessEntries,
+  confessSums,
+  hintKey,
+  missingConfessedItems,
+  type MissingConfessed,
+} from '../lib/confessLedger'
 import { useMonthConfessions } from '../lib/useMonthConfessions'
 import {
   activeYm,
@@ -405,7 +411,7 @@ export default function Checkup() {
       ...prev,
       {
         ...emptyItem(group, category, forMember),
-        ...(shared && group === 'variable' ? { shared: true } : {}),
+        ...(shared && (group === 'variable' || group === 'fixed') ? { shared: true } : {}),
         planned: 0,
         actual: 0,
       },
@@ -517,9 +523,31 @@ export default function Checkup() {
 
   const [committing, setCommitting] = useState(false)
 
-  const commit = async () => {
+  /**
+   * 적어 둔 소비가 빠진 채 끝내려는지 — 끝내기 전에 한 번 묻는다 (2026-12-22 초보자 검수:
+   * 207,500원을 적어 뒀는데 '남는 돈 550만원'으로 정산이 끝났다).
+   */
+  const allGroups = STEPS.flatMap((s) => s.groups)
+  const leftOut =
+    isBudget || !member
+      ? []
+      : (bothMode ? ([1, 2] as const) : [member]).flatMap((m) =>
+          missingConfessedItems(confessHints, m, allGroups, items),
+        )
+  const [askLeftOut, setAskLeftOut] = useState(false)
+  const withLeftOut = () => [
+    ...items,
+    ...leftOut.map((m) => ({
+      ...emptyItem(m.group, m.category, m.member),
+      ...(m.shared ? { shared: true } : {}),
+      actual: m.amount,
+    })),
+  ]
+
+  const commit = async (finalItems: BudgetItem[] = items) => {
     if (!member || committing) return
     setCommitting(true)
+    setAskLeftOut(false)
     // 지우기·순서 바꾸기 저장(saveNow)이 아직 가는 중이면 끝난 뒤에 — 늦게 끝난 그 저장이
     // 정산 완료 표시를 예전 값으로 덮을 수 있었다 (2026-12-03 점검)
     await saveChain.current
@@ -527,7 +555,7 @@ export default function Checkup() {
     // 배우자가 그사이 다른 기기에서 정산했으면 그 저장분을 통째로 덮어쓰게 된다.
     // 배우자 항목은 서버 것을, 내 항목만 내 편집본을 쓰는 병합으로 방지.
     const base = await fetchBase()
-    const mergedItems = bothMode ? items : mergeMemberItems(base.items, items, member)
+    const mergedItems = bothMode ? finalItems : mergeMemberItems(base.items, finalItems, member)
 
     if (isBudget) {
       // 예산 세우기: 계획값만 저장, 정산 상태(closed·settledMembers)는 건드리지 않음.
@@ -566,7 +594,9 @@ export default function Checkup() {
       // 이 달 자산이 이미 저장돼 있으면 그대로 둔다 — 화면을 연 뒤 배우자가 자산 탭에서 고친 값을
       // 처음 읽은 옛 값으로 되돌렸다 (2026-12-03 점검). 없을 때만 지난달에서 이어 저장.
       const local = useLedgerStore.getState().snapshots.find((s) => s.ym === ym)
-      if (!server?.items.length && !local?.items.length) saveSnapshot({ ym, items: assets })
+      // 자산이 없거나 아직 안 온 달이면 저장하지 않는다 — 빈 기록·미래 기록이 자산 화면을 헷갈리게 했다 (2026-12-22)
+      if (!server?.items.length && !local?.items.length && assets.length && ym <= currentYm())
+        saveSnapshot({ ym, items: assets })
     }
     setItems(mergedItems) // 완료 화면 합계도 병합 결과 기준으로
     setCommitting(false)
@@ -777,7 +807,13 @@ export default function Checkup() {
             <ResultRow label="남는 돈" value={formatWon(s.surplus)} danger={s.surplus < 0} />
             <ResultRow
               label="순자산 증감"
-              value={`${nwDelta >= 0 ? '+' : '−'}${abbreviateKRW(Math.abs(nwDelta))}`}
+              value={
+                assets.length === 0
+                  ? '아직 자산을 안 넣었어요'
+                  : !snapshots.some((x) => x.ym < ym && x.items.length > 0)
+                    ? '첫 자산 기록이에요'
+                    : `${nwDelta >= 0 ? '+' : '−'}${abbreviateKRW(Math.abs(nwDelta))}`
+              }
               accent={nwDelta >= 0}
               danger={nwDelta < 0}
             />
@@ -838,7 +874,8 @@ export default function Checkup() {
       return
     }
     setShowErrors(false)
-    if (isLastStep) commit()
+    if (isLastStep && leftOut.length) setAskLeftOut(true)
+    else if (isLastStep) void commit()
     else next()
   }
 
@@ -892,20 +929,36 @@ export default function Checkup() {
           onFillPreset={() => fillPreset(def.groups)}
         />
       </div>
+      {askLeftOut && (
+        <LeftOutSheet
+          items={leftOut}
+          memberNames={memberNames}
+          hasLump={stepItems.some((it) => it.category === '생활비' && it.actual > 0)}
+          onInclude={() => void commit(withLeftOut())}
+          onSkip={() => void commit()}
+          onClose={() => setAskLeftOut(false)}
+        />
+      )}
       <BottomBar>
         {/* 잉여현금 실시간 표시 */}
         <div className="mb-2 flex items-center justify-between rounded-btn bg-ink px-4 py-2.5">
           <span className="text-[13px] font-semibold text-white/80">
-            {bothMode ? '우리집' : memberName} {isBudget ? '예상 남는 돈' : '남는 돈'}
+            {/* 지출을 넣기 전엔 수입 전액이 '남는 돈'으로 보였다 (2026-12-22) */}
+            {bothMode ? '우리집' : memberName} {isBudget ? '예상 ' : ''}
+            {def.groups.includes('income') ? '들어온 돈' : '남는 돈'}
           </span>
           <span
             className={`tnum text-[16px] font-extrabold ${liveSurplus < 0 ? 'text-[#FF8A93]' : 'text-white'}`}
           >
-            {formatWon(liveSurplus)}
+            {formatWon(
+              def.groups.includes('income')
+                ? stepItems.reduce((t, it) => t + (it[field] || 0), 0)
+                : liveSurplus,
+            )}
           </span>
         </div>
         {/* 빨간 숫자만 보면 앱이 틀린 줄 안다 — 왜 모자란지 한 줄 (2026-11-19 점검) */}
-        {liveSurplus < 0 && (
+        {liveSurplus < 0 && !def.groups.includes('income') && (
           <p className="-mt-1 mb-2 px-1 text-[12px] leading-snug text-sub">
             {isBudget ? '계획한' : '적은'} 저축·지출이 수입보다 {formatWon(-liveSurplus)} 많아요
             {bothMode ? '' : ' · 배우자 몫이나 공동통장으로 메우는 돈은 빠져 있어요'}
@@ -1117,6 +1170,82 @@ function ConfessLog({
           />
         </div>
       )}
+    </div>
+  )
+}
+
+/** 정산을 끝내기 전 — 적어 둔 소비 중 목록에 없는 것 (2026-12-22) */
+function LeftOutSheet({
+  items,
+  memberNames,
+  hasLump,
+  onInclude,
+  onSkip,
+  onClose,
+}: {
+  items: MissingConfessed[]
+  memberNames: [string, string]
+  /** '생활비' 한 칸에 몰아 적은 집 — 두 번 셀 수 있다 */
+  hasLump: boolean
+  onInclude: () => void
+  onSkip: () => void
+  onClose: () => void
+}) {
+  const sum = (income: boolean) =>
+    items.filter((m) => (m.group === 'income') === income).reduce((s, m) => s + m.amount, 0)
+  const parts = [
+    sum(false) > 0 ? `나간 돈 ${formatWon(sum(false))}` : '',
+    sum(true) > 0 ? `들어온 돈 ${formatWon(sum(true))}` : '',
+  ].filter(Boolean)
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="정산에 빠진 기록"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 lg:items-center"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-app rounded-t-[20px] bg-white px-6 pb-8 pt-6 lg:rounded-card"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <p className="text-[18px] font-bold text-ink">적어 둔 기록이 정산에 빠졌어요</p>
+        <p className="tnum mt-1 text-[14px] text-sub">{parts.join(' · ')}</p>
+        <ul className="mt-3 max-h-[35vh] space-y-1 overflow-y-auto">
+          {items.map((m) => (
+            <li
+              key={hintKey(m.member, m.group, m.category, m.shared)}
+              className="flex justify-between text-[14px] text-ink"
+            >
+              <span>
+                {m.category}{' '}
+                <span className="text-[12.5px] text-cap">
+                  {m.shared ? '공동 · ' : ''}
+                  {memberNames[m.member - 1]}
+                </span>
+              </span>
+              <span className="tnum font-bold">{formatWon(m.amount)}</span>
+            </li>
+          ))}
+        </ul>
+        {hasLump && (
+          <p className="mt-3 text-[13px] leading-relaxed text-sub">
+            '생활비' 칸에 이미 더해 적었다면 빼고 끝내 주세요. 넣으면 두 번 세요
+          </p>
+        )}
+        <button
+          onClick={onInclude}
+          className="mt-4 h-14 w-full rounded-btn bg-brand text-[16px] font-bold text-white active:bg-brand-dark"
+        >
+          넣고 끝내기
+        </button>
+        <button
+          onClick={onSkip}
+          className="mt-2 h-11 w-full rounded-btn bg-bg text-[14px] font-semibold text-sub active:bg-line"
+        >
+          빼고 끝내기
+        </button>
+      </div>
     </div>
   )
 }
@@ -1355,8 +1484,8 @@ function MoneyStep({
             />
           )}
           {nameError && <p className="text-[12.5px] font-medium text-danger">{nameError}</p>}
-          {/* 공동으로 쓴 변동지출은 '공동' 칸으로 따로 (결영 12-08) */}
-          {g === 'variable' && (
+          {/* 공동으로 쓴 변동지출은 '공동' 칸으로 따로 (결영 12-08). 월세·관리비 같은 고정비도 (2026-12-22) */}
+          {(g === 'variable' || g === 'fixed') && (
             <label className="flex items-center gap-2 px-1 text-[13px] font-semibold text-sub">
               <input
                 type="checkbox"

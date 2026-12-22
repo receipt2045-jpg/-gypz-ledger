@@ -1202,7 +1202,7 @@ function ShopList({
         <p
           className={`mt-1.5 text-[14px] font-bold ${left >= 0 ? 'text-[#1C2A47]' : 'text-danger'}`}
         >
-          한 번 장볼 때 {won(tripBudget)} →{' '}
+          한 번 장볼 때 {won(tripBudget)}(과일 빼고) →{' '}
           {left >= 0 ? `${won(left)} 남아요` : `${won(-left)} 넘어요`}
         </p>
       </div>

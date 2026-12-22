@@ -157,6 +157,18 @@ function findLatestSnapshotBefore(
 
 export function resolveSnapshot(snapshots: AssetSnapshot[], ym: string): AssetSnapshot {
   const existing = snapshots.find((s) => s.ym === ym)
+  // 이번 달을 정산한 뒤 넣은 자산이 다음 달로 저장된 집 (2026-12-22 초보자 검수) — 이번 달이 비어 있으면
+  // 그 자산을 보여 준다. 저장된 건 옮기지 않는다
+  if (
+    !existing?.items.length &&
+    ym === currentYm() &&
+    !snapshots.some((s) => s.ym < ym && s.items.length > 0)
+  ) {
+    const later = snapshots
+      .filter((s) => s.ym > ym && s.items.length > 0)
+      .sort((a, b) => (a.ym < b.ym ? -1 : 1))[0]
+    if (later) return { ym, items: dedupeById(later.items) }
+  }
   // 이미 불어난 데이터는 읽는 순간 걷어낸다 — 다음 저장 때 정리된 채로 올라간다
   if (existing) return { ...existing, items: dedupeById(existing.items) }
 
@@ -291,13 +303,22 @@ export function displayYm(snapshots: AssetSnapshot[]): string {
 }
 
 /**
+ * 지금 가진 자산 — 자산 탭이 보여 주고 고치는 것과 같은 것 (2026-12-22 초보자 검수).
+ * 다음 달로 저장된 자산이 있는 집은 홈과 자산 탭이 서로 다른 달을 봐서 숫자가 달랐다.
+ */
+export function currentAssets(snapshots: AssetSnapshot[]): AssetSnapshot {
+  return resolveSnapshot(snapshots, displayYm(snapshots))
+}
+
+/**
  * 자산 등록 화면이 고칠 달 (2026-11-17).
  * 보통은 정산할 달(activeYm) — 그 뒤 달은 거기서 이어 와서 자산 탭에 그대로 보인다.
  * 그런데 대출 자동 상환·아이 통장 더하기가 그 뒤 달(이번 달)을 따로 저장해 두면,
  * 정산할 달을 고쳐도 자산 탭(이번 달)엔 안 보였다 — 그때는 자산 탭이 보여 주는 달을 고친다.
+ * 이번 달 정산을 끝내면 activeYm이 다음 달이 되는데, 자산은 지금 가진 돈이라 이번 달을 넘기지 않는다 (2026-12-22).
  */
 export function assetEditYm(ledgers: MonthlyLedger[], snapshots: AssetSnapshot[]): string {
-  const target = activeYm(ledgers)
+  const target = openingYm(ledgers)
   const shown = displayYm(snapshots)
   return snapshots.some((s) => s.ym > target && s.ym <= shown) ? shown : target
 }

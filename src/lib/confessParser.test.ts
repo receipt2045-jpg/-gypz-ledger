@@ -180,3 +180,44 @@ describe('들어온 돈 알아듣기 (2026-10-27 아동수당·용돈)', () => {
     })
   })
 })
+
+describe('초보자 검수 (2026-12-22)', () => {
+  const cats = {
+    income: ['주수입', '부수입', '기타'],
+    saving: ['적금'],
+    investment: ['주식'],
+    fixed: ['용돈', '통신비'],
+    variable: ['식비', '카페', '생활용품', '기타'],
+  }
+  const p = (t: string) => parseConfessionText(t, cats)
+
+  it('월급·보너스는 들어온 돈', () => {
+    for (const t of ['월급 300만원 받음', '급여 300만원', '보너스 300만원'])
+      expect(p(t).entries[0]).toMatchObject({ kind: 'income', category: '주수입', amount: 3_000_000 })
+    expect(p('부수입 5만원').entries[0]).toMatchObject({ kind: 'income', category: '부수입' })
+  })
+  it('월급날 쓴 돈은 들어온 돈이 아니다', () => {
+    for (const t of ['월급날 치킨 2만원', '월급으로 장보기 5만원', '월급쟁이식당 9천원'])
+      expect(p(t).entries[0].kind).not.toBe('income')
+  })
+  it('환불은 표시해서 쓴 돈으로 안 적히게, 취소 수수료는 쓴 돈', () => {
+    expect(p('스타벅스 환불 5000원').entries[0].refund).toBe(true)
+    expect(p('항공권 취소 수수료 3만원').entries[0].refund).toBeUndefined()
+    expect(p('스타벅스 -5000원').entries[0]).toMatchObject({ minus: true, amount: 5000 })
+  })
+  it('너무 큰 금액은 뒷자리만 읽지 않고 뺀다', () => {
+    const r = p('커피 999999999999원, 점심 9000원')
+    expect(r.entries.map((e) => e.amount)).toEqual([9000])
+    expect(r.tooBig).toHaveLength(1)
+  })
+  it('어제·3일 전·현금을 읽고 메모에선 뺀다', () => {
+    const r = p('어제 마트에서 현금으로 3만원, 커피 5천원')
+    expect(r.entries[0]).toMatchObject({ daysAgo: 1, cash: true, note: '마트', amount: 30_000 })
+    expect(r.entries[1].daysAgo).toBe(1)
+    expect(r.entries[1].cash).toBeUndefined()
+    expect(p('3일 전 점심 9000원').entries[0]).toMatchObject({ daysAgo: 3, amount: 9000 })
+  })
+  it('오늘의집은 가게 이름이라 그대로', () => {
+    expect(p('오늘의집 3만원').entries[0].note).toBe('오늘의집')
+  })
+})

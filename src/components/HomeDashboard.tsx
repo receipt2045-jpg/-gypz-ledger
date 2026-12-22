@@ -5,7 +5,7 @@ import InfoTip from './InfoTip'
 import { groupRows, ownerRows } from '../lib/assetGlance'
 import { OWNER_COLOR } from './AssetGlance'
 import { TERM_TIP } from '../lib/constants'
-import { abbreviateKRW, formatWon, signedAbbrev } from '../lib/format'
+import { abbreviateKRW, signedAbbrev, wonOrShort as won } from '../lib/format'
 import { STATUS_LABEL, type GaugeStatus, type HomeCatRow } from '../lib/homeDashboard'
 import type { AssetItem } from '../types'
 
@@ -15,14 +15,12 @@ import type { AssetItem } from '../types'
  * 문구는 지금 홈·가계부·자산 화면에 있는 말 그대로 쓴다.
  */
 
-// 10만 밑은 원 단위 그대로 — 14,000원이 '1만원'으로 잘리면 기록한 사람이 갸웃한다 (TodayCard와 같은 규칙)
-const won = (n: number) => (Math.abs(n) < 100_000 ? formatWon(n) : abbreviateKRW(n))
-
 /** ① 순자산 카드 — 누르면 우리집 자산 */
 export function NetWorthCard({
   title,
   netWorth,
   prevNetWorth,
+  first = false,
   compareLabel = '지난달보다',
   items,
   owners,
@@ -32,6 +30,8 @@ export function NetWorthCard({
   title: string
   netWorth: number
   prevNetWorth: number
+  /** 견줄 지난 기록이 없음 — 처음 넣은 자산이 '지난달보다 +2억'으로 보이지 않게 (2026-12-22) */
+  first?: boolean
   /** '지난달보다' / 연간 리포트면 '연초보다' */
   compareLabel?: string
   items: AssetItem[]
@@ -58,9 +58,13 @@ export function NetWorthCard({
           {abbreviateKRW(netWorth)}
         </p>
         <p
-          className={`text-[14px] font-semibold ${delta.zero ? 'text-cap' : delta.positive ? 'text-brand' : 'text-danger'}`}
+          className={`text-[14px] font-semibold ${delta.zero || first || items.length === 0 ? 'text-cap' : delta.positive ? 'text-brand' : 'text-danger'}`}
         >
-          {compareLabel} {delta.zero ? '변동 없음' : delta.text}
+          {items.length === 0
+            ? '아직 자산을 안 넣었어요'
+            : first
+              ? '첫 자산 기록이에요'
+              : `${compareLabel} ${delta.zero ? '변동 없음' : delta.text}`}
         </p>
         {debts > 0 && (
           <p className="tnum mt-1 text-[12.5px] text-sub">
@@ -98,7 +102,12 @@ export function NetWorthCard({
           onClick={onOpen}
           className="block w-full border-t border-line px-4 py-3 text-left active:bg-bg"
         >
-          <p className="mb-1.5 text-[13px] font-bold text-ink">누구 이름으로</p>
+          <p className="mb-1.5 text-[13px] font-bold text-ink">
+            누구 이름으로
+            {debts > 0 && (
+              <span className="ml-1 text-[12px] font-medium text-cap">대출 빼기 전</span>
+            )}
+          </p>
           <div
             className="flex h-2 overflow-hidden rounded-full bg-line"
             role="img"
@@ -218,7 +227,7 @@ export function VariableGaugeCard({
         <span className="tnum text-[12.5px] font-bold text-ink">
           {won(total.actual)}
           {total.planned > 0 && (
-            <span className="font-medium text-cap"> / {abbreviateKRW(total.planned)}</span>
+            <span className="font-medium text-cap"> / {won(total.planned)}</span>
           )}
         </span>
       </div>
@@ -226,10 +235,10 @@ export function VariableGaugeCard({
         {total.planned <= 0
           ? '예산 없음'
           : over
-            ? `예산보다 ${abbreviateKRW(total.actual - total.planned)} 넘었어요`
+            ? `예산보다 ${won(total.actual - total.planned)} 넘었어요`
             : future
               ? '아직 오지 않은 달이에요 · 예산만 보여요'
-              : `기록한 만큼 채워져요 · ${abbreviateKRW(total.planned - total.actual)} 남음`}
+              : `기록한 만큼 채워져요 · ${won(total.planned - total.actual)} 남음`}
       </p>
 
       <div className="mt-3 space-y-3">
