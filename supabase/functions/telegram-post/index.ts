@@ -12,6 +12,10 @@
 // 설정(Secrets): TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, TELEGRAM_ALLOWED_CHAT_ID
 // 배포할 때 'Verify JWT'는 끈다 — 텔레그램·중계는 로그인 토큰을 보내지 않는다.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js";
+import { fetchNewsMetaAll, newsUrls } from "../_shared/newsMeta.ts";
+
+// Supabase가 넣어 주는 것 — 응답을 보낸 뒤에도 남은 일을 끝내게 한다
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "";
@@ -94,47 +98,39 @@ async function savePost(db: SupabaseClient, source: string) {
     if (error) return { ok: false as const, reason: error.message };
     id = data.id;
   }
-  if (post.kind === "news") await saveNewsMeta(db, post.body).catch(console.error);
+  // 글 올리기·부부방 답장이 늦어지지 않게 뒤에서 채운다. 오늘 글이 맨 앞이라 오늘 기사부터
+  if (post.kind === "news") EdgeRuntime.waitUntil(fillRecentNewsMeta(db).catch(console.error));
   return { ok: true as const, replaced: !!existing, post, id: id as string };
 }
 
 // ── 기사 사진·언론사 (2026-10-06) — 앱 '오늘의 경제' 기사 카드에 쓴다 (supabase/news-meta.sql) ──
-const URL_RE = /https?:\/\/[^\s<>"')\]]+/g;
-const decode = (s: string) =>
-  s.replace(/&#x3D;/g, "=").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
-
-/** 처음 보는 기사 주소만 열어서 대표 사진(og:image)과 언론사 이름을 저장한다. 못 열면 다음 글 때 다시 */
-async function saveNewsMeta(db: SupabaseClient, body: string) {
-  const urls = [...new Set(body.match(URL_RE) ?? [])];
+/** 아직 없는 기사만 열어서 저장한다. 글을 새 것부터 주면 새 기사부터 max개 */
+async function fillNewsMeta(db: SupabaseClient, bodies: string[], max = 60) {
+  const urls = newsUrls(bodies);
   if (!urls.length) return;
-  const { data: have } = await db.from("news_meta").select("url").in("url", urls);
-  const known = new Set((have ?? []).map((r: { url: string }) => r.url));
-  const rows = await Promise.all(
-    urls
-      .filter((u) => !known.has(u))
-      .map(async (url) => {
-        try {
-          const res = await fetch(url, {
-            headers: { "user-agent": "Mozilla/5.0 (compatible; moabuli-news/1.0)" },
-            signal: AbortSignal.timeout(8000),
-          });
-          if (!res.ok) return null;
-          const html = await res.text();
-          const pick = (re: RegExp) => {
-            const m = html.match(re);
-            return m ? decode(m[1]) : null;
-          };
-          let image = pick(/<meta property="og:image" content="([^"]+)"/);
-          // 사진 없는 기사는 네이버 기본 그림이 온다 — 앱에서 빈칸으로 그리게 비워 둔다
-          if (image?.includes("static.news/image/news/ogtag")) image = null;
-          return { url, image, press: pick(/<meta name="twitter:creator" content="([^"]+)"/) };
-        } catch {
-          return null;
-        }
-      }),
-  );
-  const ok = rows.filter((r) => r !== null);
-  if (ok.length) await db.from("news_meta").upsert(ok);
+  const known = new Set<string>();
+  // 주소가 많으면 요청 주소가 너무 길어져서 50개씩 묻는다
+  for (let i = 0; i < urls.length; i += 50) {
+    const { data, error } = await db.from("news_meta").select("url").in("url", urls.slice(i, i + 50));
+    if (error) throw error;
+    for (const r of data as { url: string }[]) known.add(r.url);
+  }
+  const rows = await fetchNewsMetaAll(urls.filter((u) => !known.has(u)).slice(0, max));
+  if (!rows.length) return;
+  const { error } = await db.from("news_meta").upsert(rows);
+  if (error) throw error;
+}
+
+/** 전에 못 받은 기사 채우기 — 최근 뉴스 글 30개에서 찾는다 (2026-12-23) */
+async function fillRecentNewsMeta(db: SupabaseClient) {
+  const { data, error } = await db
+    .from("posts")
+    .select("body")
+    .eq("kind", "news")
+    .order("post_date", { ascending: false })
+    .limit(30);
+  if (error) throw error;
+  await fillNewsMeta(db, (data as { body: string }[]).map((p) => p.body));
 }
 
 function kakaoText(original: string) {
