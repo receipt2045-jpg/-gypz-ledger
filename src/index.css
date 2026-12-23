@@ -92,3 +92,8 @@ input[type='date']::-webkit-date-and-time-value {
 .bg-brand-dark .text-white {
   color: rgb(var(--on-brand));
 }
+
+/* 강조색이 연하면 크롬이 슬라이더의 남은 줄을 까맣게 칠한다 — 슬라이더만 진한 글씨색으로 (2026-12-24) */
+input[type='range'].accent-brand {
+  accent-color: rgb(var(--brand-text));
+}
