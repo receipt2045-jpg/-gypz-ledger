@@ -1,6 +1,8 @@
 // 텔레그램 → 모아불리 '오늘의 경제' — Supabase Edge Function (2026-10-05, 2026-10-06 중계 자동 올리기)
 //
-// 두 군데서 글이 들어온다.
+// 세 군데서 글이 들어온다.
+//   ⓪ 맥 예약 작업이 메일 없이 바로 올린다 → 부부방에는 모아불리 링크만 간다 (2026-12-24 결영: "메일 없애고 링크만")
+//      헤더 x-post-secret = DIRECT_POST_SECRET, 본문 { text } · { recentWords: true } · { text, dry: true }
 //   ① 중계(구글 Apps Script '텔레그램 중계')가 [텔레그램] 메일을 부부방에 넘길 때 같이 보낸다
 //      → 아침 7시 30분 루틴 글이 검토 전에 먼저 앱에 올라가 있다. (본문 { relay: true, text })
 //   ② 부부방에서 뉴스 메시지에 "올려"라고 답장하거나, 고친 글을 통째로 보낸다 (텔레그램 webhook)
@@ -9,7 +11,7 @@
 // 막는 것: 텔레그램·중계 둘 다 비밀 단어(X-Telegram-Bot-Api-Secret-Token)가 맞아야 하고,
 //         텔레그램은 허락된 대화방(TELEGRAM_ALLOWED_CHAT_ID)이어야 한다.
 //
-// 설정(Secrets): TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, TELEGRAM_ALLOWED_CHAT_ID
+// 설정(Secrets): DIRECT_POST_SECRET(맥에서 바로 올리기), TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET, TELEGRAM_ALLOWED_CHAT_ID
 // 배포할 때 'Verify JWT'는 끈다 — 텔레그램·중계는 로그인 토큰을 보내지 않는다.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js";
 import { fetchNewsMetaAll, newsUrls } from "../_shared/newsMeta.ts";
@@ -19,6 +21,8 @@ declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
 
 const BOT = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
 const SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "";
+// 맥 예약 작업 전용 비밀 단어 — 비어 있으면 바로 올리기는 막힌다
+const DIRECT_SECRET = Deno.env.get("DIRECT_POST_SECRET") ?? "";
 const ALLOWED = (Deno.env.get("TELEGRAM_ALLOWED_CHAT_ID") ?? "").trim();
 // 아침 중계 글의 캡처를 보낼 부부방 주제(칸) 번호 — 없으면 General (2026-12-01)
 const NEWS_THREAD = Number(Deno.env.get("TELEGRAM_NEWS_THREAD_ID") ?? "") || undefined;
@@ -211,8 +215,67 @@ async function reply(chatId: number, thread: number | undefined, text: string, r
   });
 }
 
+// ── 맥에서 바로 올리기 (2026-12-24) ──
+/** 링크 한 통. 카톡·텔레그램 미리보기 그림을 먼저 그려 둔 뒤 보낸다 */
+async function sendLinkOnly(id: string): Promise<boolean> {
+  if (!ALLOWED) return false;
+  await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/news-card?id=${id}&size=og`, {
+    signal: AbortSignal.timeout(15000),
+  }).then((r) => r.arrayBuffer()).catch(() => {});
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${BOT}/sendMessage`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        chat_id: ALLOWED,
+        ...(NEWS_THREAD ? { message_thread_id: NEWS_THREAD } : {}),
+        text: `https://moabuli.com/news/${id}`,
+      }),
+    });
+    return res.ok;
+  } catch (err) {
+    console.error(err);
+    return false;
+  }
+}
+
+/** 최근 8일 글의 '📖 오늘의 단어' — 같은 단어를 또 풀이하지 않게 */
+async function recentWords(db: SupabaseClient): Promise<string[]> {
+  const from = new Date(seoulToday().getTime() - 8 * 86400000).toISOString().slice(0, 10);
+  const { data, error } = await db.from("posts").select("body").eq("kind", "market").gte("post_date", from);
+  if (error) throw error;
+  const words = (data as { body: string }[])
+    .map((p) => p.body.match(/📖[^\n]*\n+([^\n]+)/)?.[1]?.trim() ?? "")
+    .filter(Boolean);
+  return [...new Set(words)];
+}
+
+async function handleDirect(req: Request): Promise<Response> {
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  try {
+    const input = await req.json();
+    if (input.recentWords) return Response.json({ ok: true, words: await recentWords(db) });
+    const source = stripCommand(String(input.text ?? ""));
+    if (source.length < 20) return Response.json({ ok: false, reason: "글이 너무 짧아요." }, { status: 400 });
+    if (input.dry) return Response.json({ ok: true, dry: true, post: parsePasted(source) });
+    const r = await savePost(db, source);
+    if (!r.ok) return Response.json(r, { status: 500 });
+    // 다시 돌려서 같은 글을 고친 것이면 링크를 또 보내지 않는다 (링크만 다시 받으려면 resend)
+    const sent = !r.replaced || input.resend === true ? await sendLinkOnly(r.id) : null;
+    return Response.json({ ok: true, replaced: r.replaced, title: r.post.title, url: `https://moabuli.com/news/${r.id}`, sent });
+  } catch (err) {
+    console.error(err);
+    return Response.json({ ok: false, reason: "서버에서 막혔어요." }, { status: 500 });
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("ok");
+  const direct = req.headers.get("x-post-secret");
+  if (direct !== null) {
+    if (!DIRECT_SECRET || direct !== DIRECT_SECRET) return new Response("forbidden", { status: 403 });
+    return await handleDirect(req);
+  }
   if (!SECRET || req.headers.get("x-telegram-bot-api-secret-token") !== SECRET) {
     return new Response("forbidden", { status: 403 });
   }
