@@ -46,7 +46,7 @@ export function showAppReturn(target: string, root: HTMLElement): void {
   go.href = target
   go.textContent = '앱으로 돌아가기'
   go.style.cssText =
-    'display:block;width:100%;max-width:320px;padding:16px 0;border-radius:14px;background:#3182F6;color:#fff;font-size:16px;font-weight:700;text-decoration:none'
+    'display:block;width:100%;max-width:320px;padding:16px 0;border-radius:14px;background:#ACCDF6;color:#1F2A37;font-size:16px;font-weight:700;text-decoration:none'
   const web = document.createElement('a')
   web.href = '/'
   web.textContent = '앱이 없어요 — 웹으로 가기'

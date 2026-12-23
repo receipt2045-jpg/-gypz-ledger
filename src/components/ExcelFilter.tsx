@@ -205,7 +205,7 @@ function FilterPop({
                   type="checkbox"
                   checked={allOn}
                   onChange={toggleAll}
-                  className="h-4 w-4 accent-[#3182F6]"
+                  className="h-4 w-4 accent-brand"
                 />
                 <span className="text-ink">(모두 선택)</span>
               </label>
@@ -218,7 +218,7 @@ function FilterPop({
                     type="checkbox"
                     checked={picked.has(o.value)}
                     onChange={() => toggle(o.value)}
-                    className="h-4 w-4 shrink-0 accent-[#3182F6]"
+                    className="h-4 w-4 shrink-0 accent-brand"
                   />
                   <span className="min-w-0 flex-1 truncate text-ink">{o.label}</span>
                   <span aria-hidden className="tnum shrink-0 text-[11.5px] text-cap">

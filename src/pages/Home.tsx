@@ -23,6 +23,7 @@ import { type MonthPoint } from '../components/MonthlyCombo'
 import { LazyMonthlyCombo } from '../components/LazyCharts'
 import { FlowCards, NetWorthCard, VariableGaugeCard } from '../components/HomeDashboard'
 import TodayCard from '../components/TodayCard'
+import YearGoalCard from '../components/YearGoalCard'
 import StartGuide from '../components/StartGuide'
 import { useLedgerStore } from '../lib/store'
 import {
@@ -274,6 +275,9 @@ export default function Home() {
       <p className="-mt-2 px-1 text-[12px] text-cap">
         정산은 월말에 이번 달 번 돈·쓴 돈을 맞춰 보는 일이에요
       </p>
+
+      {/* 새해 목표 (2026-12-24) — 2027-01-31까지만 */}
+      <YearGoalCard />
 
       {/* 처음 쓰는 집 — 할 일 하나씩 (2026-10-23). 다 끝내거나 닫으면 사라진다 */}
       <StartGuide />

@@ -43,6 +43,34 @@ export interface Profile {
   homeCats?: string[]
   /** 매달 나가는 돈·할부 (2026-12-22) — lib/monthlySpends. 저장은 changeMonthlySpends로만 (프로필 저장엔 안 실린다) */
   monthlySpends?: MonthlySpend[]
+  /** 1년 돌아보고 세운 새해 목표 (2026-12-24, 연도 → 레포트) — lib/yearGoal */
+  yearGoals?: Record<string, YearGoal>
+}
+
+export interface YearGoalCat {
+  category: string
+  kind: 'fixed' | 'variable'
+  /** 한 달 평균(원) */
+  average: number
+}
+
+export interface YearGoalCut {
+  category: string
+  from: number
+  to: number
+}
+
+/** 새해 목표와 레포트 — 합계만 남긴다. 결제 한 건씩이나 가게 이름은 저장하지 않는다 */
+export interface YearGoal {
+  /** 목표를 세운 해 (돌아본 해 + 1) */
+  year: number
+  source: 'card' | 'record'
+  months: { ym: string; total: number }[]
+  cats: YearGoalCat[]
+  /** 한 달 평균 수입·저축(투자 포함) */
+  income: number
+  saving: number
+  cuts: YearGoalCut[]
 }
 
 /** 매달 나가는 돈 한 줄. 그날이 지나 앱을 열면 그달 소비 기록에 저절로 적는다 */

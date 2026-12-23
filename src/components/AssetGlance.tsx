@@ -21,7 +21,7 @@ const short = (n: number) => abbreviateKRW(n).replace(/원$/, '')
 /** 표는 만원 단위 숫자만 */
 const man = (n: number) => Math.round(n / 10_000).toLocaleString('ko-KR')
 
-export const OWNER_COLOR = ['#3182F6', '#E0458A', '#D3D1C7', '#EF9F27', '#1D9E75']
+export const OWNER_COLOR = ['#8AB6EE', '#E0458A', '#D3D1C7', '#EF9F27', '#1D9E75']
 
 /** 어디를 눌렀는지 — 누구 것·어느 항목·어느 달을 고치러 갈지 (2026-11-17) */
 export interface EditTarget {

@@ -4,6 +4,7 @@ import { HashRouter } from 'react-router-dom'
 import App from './App'
 import ErrorBoundary from './components/ErrorBoundary'
 import './index.css'
+import { applyTheme } from './lib/theme'
 import { hashFromPath } from './lib/pathToHash'
 import { isNative } from './lib/native'
 import { installNativeShell } from './lib/nativeShell'
@@ -13,6 +14,9 @@ import { startColumnsLive } from './lib/columnsLive'
 
 // 앱 파일이 다 받아져 실행을 시작했다는 표시 — 못 뜰 때 안내(public/boot-check.js)가 어디서 멈췄는지 보여 준다
 ;(window as unknown as { __mbStart?: number }).__mbStart = Date.now()
+
+// 고른 앱 색 — 첫 화면이 그려지기 전에
+applyTheme()
 
 // 링크 서비스가 #을 떼고 열어도(moabuli.com/leave, /%23/leave) 원래 화면으로 간다
 const fixed = hashFromPath(window.location.pathname, window.location.search, window.location.hash)

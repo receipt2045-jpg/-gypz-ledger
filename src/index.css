@@ -78,3 +78,17 @@ input[type='date'] {
 input[type='date']::-webkit-date-and-time-value {
   text-align: left;
 }
+
+/* 파스텔 바탕 위 글씨는 흰색이 안 읽힌다 — 먹색으로 (2026-12-24, 색은 lib/theme.ts) */
+@layer components {
+  .bg-brand,
+  .bg-brand-dark {
+    color: rgb(var(--on-brand));
+  }
+}
+.bg-brand.text-white,
+.bg-brand-dark.text-white,
+.bg-brand .text-white,
+.bg-brand-dark .text-white {
+  color: rgb(var(--on-brand));
+}

@@ -1,3 +1,11 @@
+// 앱 색은 src/lib/theme.ts에서 정한다 (2026-12-24 색 고르기)
+const v = (name) => `rgb(var(--${name}) / <alpha-value>)`
+// bg-brand는 파스텔 바탕, bg-brand/10은 옅게 까는 색
+const brandBg = ({ opacityValue }) =>
+  opacityValue === undefined || String(opacityValue).startsWith('var(')
+    ? 'rgb(var(--brand-fill))'
+    : `rgb(var(--brand-tint) / ${opacityValue})`
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
@@ -6,14 +14,16 @@ export default {
       colors: {
         bg: '#F2F4F6',
         card: '#FFFFFF',
-        brand: '#3182F6',
-        'brand-dark': '#2272EB',
-        danger: '#F04452',
+        brand: v('brand-strong'),
+        'brand-dark': v('brand-strong'),
+        danger: v('danger'),
         ink: '#191F28',
         sub: '#4E5968',
         cap: '#8B95A1',
         line: '#E5E8EB',
       },
+      backgroundColor: { brand: brandBg },
+      textColor: { brand: v('brand-text'), 'brand-dark': v('brand-text') },
       borderRadius: {
         card: '20px',
         btn: '14px',
@@ -34,7 +44,7 @@ export default {
       },
       boxShadow: {
         card: '0 1px 2px rgba(0, 0, 0, 0.03)',
-        cta: '0 4px 16px rgba(49, 130, 246, 0.28)',
+        cta: '0 4px 16px rgb(var(--brand-tint) / 0.28)',
       },
       keyframes: {
         'fade-up': {

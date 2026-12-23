@@ -35,7 +35,7 @@ export default function SavingRateBars({ data }: { data: RatePoint[] }) {
         />
         <Bar dataKey="rate" radius={[4, 4, 0, 0]} maxBarSize={18}>
           {data.map((d, i) => (
-            <Cell key={i} fill={d.has ? '#3182F6' : '#E5E8EB'} />
+            <Cell key={i} fill={d.has ? 'rgb(var(--brand-strong))' : '#E5E8EB'} />
           ))}
         </Bar>
       </BarChart>

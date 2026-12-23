@@ -1,3 +1,4 @@
+import { palette } from './theme'
 import type { LeaveMonth, LeaveResult, LeaveRun } from './parentalLeave'
 
 /**
@@ -12,8 +13,6 @@ const PAD = 90
 const INK = '#191F28'
 const SUB = '#4E5968'
 const CAP = '#8B95A1'
-const BLUE = '#3182F6'
-const BLUE_BG = '#E8F1FE'
 const RED = '#F04452'
 const RED_BG = '#FDECEE'
 const GRAY_BAR = '#D1D6DB'
@@ -74,7 +73,7 @@ export function drawLeaveCard(canvas: HTMLCanvasElement, r: LeaveResult, showWho
 
   // 머리말
   ctx.font = font(700, 30)
-  ctx.fillStyle = BLUE
+  ctx.fillStyle = palette().text
   ctx.fillText('모아불리 가계부', PAD, 130)
   const brandW = ctx.measureText('모아불리 가계부').width
   ctx.fillStyle = CAP
@@ -99,8 +98,8 @@ export function drawLeaveCard(canvas: HTMLCanvasElement, r: LeaveResult, showWho
   shown.forEach((run, i) => {
     const x = PAD + i * (boxW + gap)
     const deficit = run.month.saved < 0
-    const tone = deficit ? RED : BLUE
-    ctx.fillStyle = deficit ? RED_BG : BLUE_BG
+    const tone = deficit ? RED : palette().text
+    ctx.fillStyle = deficit ? RED_BG : palette().soft
     roundRect(ctx, x, boxY, boxW, boxH, 28)
     ctx.fill()
     const cx = x + boxW / 2
@@ -143,7 +142,7 @@ export function drawLeaveCard(canvas: HTMLCanvasElement, r: LeaveResult, showWho
       roundRect(ctx, x, zeroY - nowH, bw, Math.max(nowH, 1), Math.min(6, bw / 2))
       ctx.fill()
       const h = Math.max(Math.abs(v) * scale, 1)
-      ctx.fillStyle = v >= 0 ? BLUE : RED
+      ctx.fillStyle = v >= 0 ? palette().text : RED
       roundRect(ctx, x, v >= 0 ? zeroY - h : zeroY, bw, h, Math.min(6, bw / 2))
       ctx.fill()
     })
@@ -157,7 +156,7 @@ export function drawLeaveCard(canvas: HTMLCanvasElement, r: LeaveResult, showWho
   ctx.fillStyle = '#E5E8EB'
   ctx.fillRect(PAD, footY, SIZE - PAD * 2, 2)
   brandLine(ctx, '모아불리 가계부', INK, '우리집 숫자로 계산해보기 · moabuli.com', footY + 60)
-  brandLine(ctx, '모아불리 원팀프로젝트', BLUE, '부부가 함께 재테크 시작해요', footY + 110)
+  brandLine(ctx, '모아불리 원팀프로젝트', palette().text, '부부가 함께 재테크 시작해요', footY + 110)
 }
 
 /** 굵은 이름 + 옆에 한 줄 설명 */

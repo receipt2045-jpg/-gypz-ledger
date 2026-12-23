@@ -83,7 +83,7 @@ export default function StatGauges({
   const targetRatio = targetNetWorth > 0 ? netWorth / targetNetWorth : 0
   return (
     <div className="grid grid-cols-4 gap-1 rounded-card bg-card px-2 py-4 shadow-card">
-      <Ring ratio={1} value={shortWon(income)} label="수입" color="#3182F6" />
+      <Ring ratio={1} value={shortWon(income)} label="수입" color="rgb(var(--brand-strong))" />
       <Ring
         ratio={spendRatio}
         value={shortWon(expense)}

@@ -407,7 +407,7 @@ function EbookBanner({ url, title }: { url: string; title: string }) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex items-center gap-4 rounded-[4px] bg-gradient-to-r from-brand to-[#1B64DA] px-5 py-5 text-white transition hover:brightness-105 lg:gap-6 lg:px-7"
+      className="group flex items-center gap-4 rounded-[4px] bg-brand px-5 py-5 text-white transition hover:brightness-105 lg:gap-6 lg:px-7"
     >
       <span
         aria-hidden
@@ -423,12 +423,12 @@ function EbookBanner({ url, title }: { url: string; title: string }) {
         </span>
       </span>
       <span className="min-w-0 flex-1">
-        <span className="text-[12px] font-bold text-white/85">무료 전자책</span>
+        <span className="text-[12px] font-bold">무료 전자책</span>
         <span className="mt-0.5 block break-keep text-[17px] font-extrabold leading-[1.35] sm:text-[18px] lg:text-[20px]">
           부부 통장 관리의 모든 것<br />
           한번에 보기
         </span>
-        <span className="mt-1 block truncate text-[12.5px] text-white/75 lg:text-[13.5px]">
+        <span className="mt-1 block truncate text-[12.5px] lg:text-[13.5px]">
           {name}
         </span>
       </span>

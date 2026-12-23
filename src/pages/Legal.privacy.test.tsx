@@ -16,7 +16,7 @@ describe('개인정보처리방침 — 푸시 알림 (2026-11-04)', () => {
         </Routes>
       </MemoryRouter>,
     )
-    expect(screen.getByText('시행일 2026-12-23')).toBeInTheDocument()
+    expect(screen.getByText('시행일 2026-12-24')).toBeInTheDocument()
     const text = document.body.textContent ?? ''
     expect(text).toContain('푸시 토큰')
     expect(text).toContain('Firebase Cloud Messaging')
@@ -27,7 +27,7 @@ describe('개인정보처리방침 — 푸시 알림 (2026-11-04)', () => {
   })
 
   it('정적 사본(public/privacy.html)도 같이 고쳤다', () => {
-    expect(html).toContain('시행일 2026-12-23')
+    expect(html).toContain('시행일 2026-12-24')
     expect(html).toContain('푸시 토큰')
     expect(html).toContain('Firebase Cloud Messaging')
     expect(html).toContain('(광고)')

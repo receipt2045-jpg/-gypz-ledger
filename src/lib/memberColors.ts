@@ -12,7 +12,7 @@ interface ColorStyle {
 }
 
 export const COLOR_STYLE: Record<MemberColor, ColorStyle> = {
-  blue: { avatar: 'bg-brand/10 text-brand', badge: 'bg-brand/10 text-brand', dot: 'bg-brand' },
+  blue: { avatar: 'bg-[#E6F0FD] text-[#37659C]', badge: 'bg-[#E6F0FD] text-[#37659C]', dot: 'bg-[#8AB6EE]' },
   pink: { avatar: 'bg-pink-50 text-pink-500', badge: 'bg-pink-50 text-pink-500', dot: 'bg-pink-500' },
   green: {
     avatar: 'bg-emerald-50 text-emerald-600',

@@ -69,6 +69,7 @@ import Column from './pages/Column'
 import Share from './pages/Share'
 import PublicNews from './pages/PublicNews'
 import Roadmap from './pages/Roadmap'
+import YearGoal from './pages/YearGoal'
 import { syncPushToken } from './lib/pushNative'
 import { AutoLogRunner } from './components/AutoLogRunner'
 
@@ -387,6 +388,8 @@ function AppRoutes() {
         {/* 자산 로드맵 (2026-10-05 다시) — 탭 밖, 설정·홈 목표 카드에서 들어온다 */}
         <Route path="/roadmap" element={<Roadmap />} />
         <Route path="/report" element={<Report />} />
+        {/* 새해 목표·저축 레포트 (2026-12-24) — 홈 카드에서만 들어온다 */}
+        <Route path="/year-goal" element={<YearGoal />} />
         {/* 없는 주소면 빈 화면이 나왔다 — 홈으로 (사용성 점검 3순위, 2026-12-08) */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

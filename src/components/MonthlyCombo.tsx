@@ -34,7 +34,7 @@ export default function MonthlyCombo({ data }: { data: MonthPoint[] }) {
           <YAxis yAxisId="expense" hide />
           <YAxis yAxisId="nw" orientation="right" hide domain={['dataMin', 'dataMax']} />
           <Tooltip
-            cursor={{ fill: 'rgba(49,130,246,0.06)' }}
+            cursor={{ fill: 'rgb(var(--brand-tint) / 0.08)' }}
             content={({ active, payload }) =>
               active && payload && payload.length ? (
                 <div className="space-y-0.5 rounded-lg bg-ink px-2.5 py-1.5 text-[12px] font-semibold text-white shadow-lg">
@@ -46,24 +46,24 @@ export default function MonthlyCombo({ data }: { data: MonthPoint[] }) {
               ) : null
             }
           />
-          <Bar yAxisId="expense" dataKey="expense" fill="#C7D7F5" radius={[4, 4, 0, 0]} maxBarSize={22} />
+          <Bar yAxisId="expense" dataKey="expense" fill="rgb(var(--brand-tint) / 0.35)" radius={[4, 4, 0, 0]} maxBarSize={22} />
           <Line
             yAxisId="nw"
             type="monotone"
             dataKey="netWorth"
-            stroke="#3182F6"
+            stroke="rgb(var(--brand-text))"
             strokeWidth={2.5}
-            dot={{ r: 3, fill: '#3182F6', stroke: '#fff', strokeWidth: 1.5 }}
+            dot={{ r: 3, fill: 'rgb(var(--brand-text))', stroke: '#fff', strokeWidth: 1.5 }}
             activeDot={{ r: 5 }}
           />
         </ComposedChart>
       </ResponsiveContainer>
       <div className="mt-1 flex justify-center gap-4 text-[11px] text-sub">
         <span className="flex items-center gap-1">
-          <span className="h-2 w-2 rounded-sm bg-[#C7D7F5]" /> 월 지출
+          <span className="h-2 w-2 rounded-sm bg-brand/35" /> 월 지출
         </span>
         <span className="flex items-center gap-1">
-          <span className="h-2 w-2 rounded-full bg-brand" /> 순자산
+          <span className="h-2 w-2 rounded-full bg-[rgb(var(--brand-text))]" /> 순자산
         </span>
       </div>
     </div>

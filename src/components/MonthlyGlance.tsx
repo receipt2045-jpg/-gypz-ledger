@@ -37,7 +37,7 @@ export default function MonthlyGlance({ ledger }: { ledger: MonthlyLedger }) {
       </p>
 
       <div className="mt-4 grid grid-cols-4 gap-1">
-        <Ring ratio={1} value={shortWon(s.income)} label="수입" color="#3182F6" />
+        <Ring ratio={1} value={shortWon(s.income)} label="수입" color="rgb(var(--brand-strong))" />
         <Ring
           ratio={ratio(save)}
           value={shortWon(save)}

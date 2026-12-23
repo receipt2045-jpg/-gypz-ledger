@@ -399,7 +399,7 @@ export default function SideGrid({
                       aria-label={`${labelPrefix}${i + 1}번째 줄 매달`}
                       checked={r.repeat}
                       onChange={(e) => patch(r.key, { repeat: e.target.checked })}
-                      className="h-4 w-4 align-middle accent-[#3182F6]"
+                      className="h-4 w-4 align-middle accent-brand"
                     />
                   </td>
                   <td className={cell}>

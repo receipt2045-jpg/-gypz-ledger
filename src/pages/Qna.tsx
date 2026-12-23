@@ -327,7 +327,7 @@ function QnaNew() {
             type="checkbox"
             checked={agreed}
             onChange={(e) => setAgreed(e.target.checked)}
-            className="h-4 w-4 accent-[#3182F6]"
+            className="h-4 w-4 accent-brand"
           />
           위 내용을 확인했어요
         </label>

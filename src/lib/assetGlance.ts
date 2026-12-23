@@ -19,7 +19,7 @@ export const GROUP_EMOJI: Record<AssetGroup, string> = {
 export const GROUP_COLOR: Record<AssetGroup, string> = {
   realestate: '#85B7EB',
   stock: '#D4537E',
-  cash: '#3182F6',
+  cash: '#4F7FC4',
   consumable: '#B4B2A9',
   pension: '#EF9F27',
 }

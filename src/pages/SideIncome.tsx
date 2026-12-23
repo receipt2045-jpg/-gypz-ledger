@@ -271,7 +271,7 @@ export default function SideIncome() {
               <div
                 key={k}
                 style={{ width: `${(s.byWho[k] / s.total) * 100}%` }}
-                className={k === 1 ? 'bg-brand' : k === 2 ? 'bg-pink-400' : 'bg-line'}
+                className={k === 1 ? 'bg-[#8AB6EE]' : k === 2 ? 'bg-pink-400' : 'bg-line'}
               />
             ))}
           </div>
@@ -1074,7 +1074,7 @@ function SideForm({
           checked={repeat}
           onChange={(e) => setRepeat(e.target.checked)}
           aria-label="매달"
-          className="h-5 w-5 accent-[#3182F6]"
+          className="h-5 w-5 accent-brand"
         />
       </label>
 

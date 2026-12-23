@@ -1,3 +1,4 @@
+import { palette } from './theme'
 import { shareFile } from './native'
 import type { MonthlyCardData } from './monthlyCard'
 import { abbreviateKRW, formatWon, formatYmKorean } from './format'
@@ -13,7 +14,6 @@ const SIZE = 1080
 const INK = '#0F1519'
 const SUB = '#3A4655'
 const CAP = '#69737F'
-const BLUE = '#1F6FE5'
 const LINE = '#DCE1E7'
 const FONT = `-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Segoe UI", system-ui, sans-serif`
 
@@ -83,7 +83,7 @@ export function drawMonthlyCard(canvas: HTMLCanvasElement, d: MonthlyCardData): 
   ctx.font = bold(38)
   center(ctx, '저축 · 투자율', 235, SUB)
   ctx.font = extra(190)
-  center(ctx, `${Math.round(d.savingInvestRate * 100)}%`, 400, BLUE)
+  center(ctx, `${Math.round(d.savingInvestRate * 100)}%`, 400, palette().text)
   ctx.font = bold(34)
   center(ctx, `${formatWon(d.savingInvest)} 모았어요`, 460, CAP)
 
@@ -111,7 +111,7 @@ export function drawMonthlyCard(canvas: HTMLCanvasElement, d: MonthlyCardData): 
       ? `${up ? '+' : '−'}${abbreviateKRW(Math.abs(d.netWorthDelta))}`
       : '첫 기록',
     670,
-    up ? BLUE : '#FF6B6B',
+    up ? palette().text : '#FF6B6B',
   )
   row(ctx, '잉여현금', formatWon(d.surplus), 745, d.surplus < 0 ? '#FF6B6B' : INK)
   row(ctx, d.memberNames[0], formatWon(d.memberSaving[0]), 820)
@@ -126,7 +126,7 @@ export function drawMonthlyCard(canvas: HTMLCanvasElement, d: MonthlyCardData): 
   ctx.font = bold(30)
   const mark = '모아불리'
   const mw = ctx.measureText(mark).width
-  ctx.fillStyle = BLUE
+  ctx.fillStyle = palette().text
   ctx.beginPath()
   ctx.arc(SIZE / 2 - mw / 2 - 22, SIZE - 66, 8, 0, Math.PI * 2)
   ctx.fill()

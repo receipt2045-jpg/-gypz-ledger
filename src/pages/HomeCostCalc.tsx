@@ -161,7 +161,7 @@ export default function HomeCostCalc() {
                     type="checkbox"
                     checked={input.firstHome}
                     onChange={(e) => set({ firstHome: e.target.checked })}
-                    className="h-4 w-4 accent-[#3182F6]"
+                    className="h-4 w-4 accent-brand"
                   />
                   생애 처음 사는 집이에요 (부부 모두 집을 가져본 적 없음)
                 </label>
@@ -172,7 +172,7 @@ export default function HomeCostCalc() {
                     type="checkbox"
                     checked={input.temporaryTwo}
                     onChange={(e) => set({ temporaryTwo: e.target.checked })}
-                    className="h-4 w-4 accent-[#3182F6]"
+                    className="h-4 w-4 accent-brand"
                   />
                   잠깐 2주택이에요 (살던 집을 기한 안에 팔 거예요)
                 </label>

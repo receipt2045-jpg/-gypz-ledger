@@ -257,7 +257,7 @@ export function LoanForm({
             type="checkbox"
             checked={toLedger}
             onChange={(e) => setToLedger(e.target.checked)}
-            className="h-4 w-4 accent-[#3182F6]"
+            className="h-4 w-4 accent-brand"
           />
           가계부 고정지출에도 '대출 상환'으로 매달 넣기
         </label>
