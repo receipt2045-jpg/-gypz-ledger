@@ -257,7 +257,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   // PC: 왼쪽 메뉴 + 가운데 720px (2026-10-06)
   return (
     <PcShell active="/">
-      <div className="flex min-h-screen justify-center bg-[#e6e9ed] lg:bg-bg">
+      <div className="flex min-h-screen justify-center bg-frame lg:bg-bg">
         <div className="relative flex min-h-screen w-full max-w-app flex-col bg-bg shadow-[0_0_60px_rgba(0,0,0,0.06)] lg:max-w-[720px] lg:shadow-none">
           {children}
         </div>

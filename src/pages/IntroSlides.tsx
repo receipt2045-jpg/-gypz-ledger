@@ -32,7 +32,7 @@ export default function IntroSlides({
   const { Icon, title, subtitle } = SLIDES[idx]
 
   return (
-    <div className="flex min-h-screen justify-center bg-[#e6e9ed]">
+    <div className="flex min-h-screen justify-center bg-frame">
       <div className="flex min-h-screen w-full max-w-app flex-col bg-bg px-6 shadow-[0_0_60px_rgba(0,0,0,0.06)]">
         {/* 건너뛰기 */}
         <div className="flex justify-end pt-4">

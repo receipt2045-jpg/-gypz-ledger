@@ -158,7 +158,7 @@ export default function Login({
   }
 
   return (
-    <div className="flex min-h-screen justify-center bg-[#e6e9ed]">
+    <div className="flex min-h-screen justify-center bg-frame">
       <div className="flex min-h-screen w-full max-w-app flex-col justify-center bg-bg px-6 shadow-[0_0_60px_rgba(0,0,0,0.06)]">
         <div className="animate-fade-up">
           <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand/10">

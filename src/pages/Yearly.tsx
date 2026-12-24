@@ -251,7 +251,7 @@ function FragmentGroup({
   return (
     <>
       <tr className="bg-brand/5 font-bold text-ink">
-        <td className="sticky left-0 z-10 min-w-[72px] whitespace-nowrap bg-[#EAF1FE] px-2 py-1.5 text-left">
+        <td className="sticky left-0 z-10 min-w-[72px] whitespace-nowrap bg-bg px-2 py-1.5 text-left">
           {GROUP_LABEL[group]}
         </td>
         {yms.map((ym) => (

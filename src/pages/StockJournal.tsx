@@ -101,7 +101,7 @@ export default function StockJournal() {
           <h1 className="min-w-0 truncate text-[20px] font-extrabold text-ink">{stock.name}</h1>
           {val.pnl != null && (
             <span
-              className={`tnum shrink-0 text-[14px] font-bold ${val.pnl >= 0 ? 'text-danger' : 'text-brand'}`}
+              className={`tnum shrink-0 text-[14px] font-bold ${val.pnl >= 0 ? 'text-danger' : 'text-[#37659C]'}`}
             >
               {val.pnl >= 0 ? '+' : '−'}
               {money(Math.abs(val.pnl), stock.currency)}
@@ -121,7 +121,7 @@ export default function StockJournal() {
           ) : (
             <>
               다 팔았어요 · 실현손익{' '}
-              <b className={`font-bold ${pos.realized >= 0 ? 'text-danger' : 'text-brand'}`}>
+              <b className={`font-bold ${pos.realized >= 0 ? 'text-danger' : 'text-[#37659C]'}`}>
                 {pos.realized >= 0 ? '+' : '−'}
                 {money(Math.abs(pos.realized), stock.currency)}
               </b>
@@ -360,7 +360,7 @@ function PlanBlock({
           <label key={key} className="rounded-btn bg-bg px-3 py-2">
             <span className="flex justify-between text-[11px] text-cap">
               {label}
-              <span className={key === 'targetPrice' ? 'text-danger' : 'text-brand'}>
+              <span className={key === 'targetPrice' ? 'text-danger' : 'text-[#37659C]'}>
                 {pct(num(v))}
               </span>
             </span>
@@ -761,7 +761,7 @@ function EntryCard({
         : e.kind === 'holding'
           ? `${fmtQty(e.qty ?? 0)}주 갖고 있었어요`
           : '메모'
-  const tone = e.kind === 'buy' ? 'text-danger' : e.kind === 'sell' ? 'text-brand' : 'text-sub'
+  const tone = e.kind === 'buy' ? 'text-danger' : e.kind === 'sell' ? 'text-[#37659C]' : 'text-sub'
 
   const send = async (t: string) => {
     if (!t.trim()) return

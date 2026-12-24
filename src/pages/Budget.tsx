@@ -316,7 +316,7 @@ export default function Budget() {
 
   return (
     <PcShell active="/monthly">
-      <div className="flex min-h-screen justify-center bg-[#e6e9ed] lg:bg-bg">
+      <div className="flex min-h-screen justify-center bg-frame lg:bg-bg">
         <div className="relative flex min-h-screen w-full max-w-app flex-col bg-bg pb-28 lg:max-w-[960px]">
           {/* 머리 */}
           <div className="flex items-center gap-1 px-3 pt-4">

@@ -271,7 +271,7 @@ export default function SideIncome() {
               <div
                 key={k}
                 style={{ width: `${(s.byWho[k] / s.total) * 100}%` }}
-                className={k === 1 ? 'bg-[#8AB6EE]' : k === 2 ? 'bg-pink-400' : 'bg-line'}
+                className={k === 1 ? 'bg-[#A9C8F0]' : k === 2 ? 'bg-[#F3B0C6]' : 'bg-line'}
               />
             ))}
           </div>

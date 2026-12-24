@@ -21,7 +21,7 @@ const short = (n: number) => abbreviateKRW(n).replace(/원$/, '')
 /** 표는 만원 단위 숫자만 */
 const man = (n: number) => Math.round(n / 10_000).toLocaleString('ko-KR')
 
-export const OWNER_COLOR = ['#8AB6EE', '#E0458A', '#D3D1C7', '#EF9F27', '#1D9E75']
+export const OWNER_COLOR = ['#A9C8F0', '#F3B0C6', '#D3D1C7', '#F5D08A', '#9FD8BF']
 
 /** 어디를 눌렀는지 — 누구 것·어느 항목·어느 달을 고치러 갈지 (2026-11-17) */
 export interface EditTarget {
@@ -454,7 +454,7 @@ function MonthBrief({
           <col className="w-[30%]" />
         </colgroup>
         <thead>
-          <tr className="bg-[#EEF1F5] text-[11.5px] text-sub">
+          <tr className="bg-bg text-[11.5px] text-sub">
             <th className={`${cell} font-semibold`}>종류</th>
             <th className={`${cell} font-semibold`}>금액</th>
             <th className={`${cell} font-semibold`}>지난달보다</th>
@@ -570,7 +570,7 @@ function MemberTable({
           <col className="w-[16%]" />
         </colgroup>
         <thead>
-          <tr className="bg-[#EEF1F5] text-[12px] text-sub">
+          <tr className="bg-bg text-[12px] text-sub">
             <th className={`${cell} font-semibold`}>종류</th>
             <th className={`${cell} font-semibold`}>항목</th>
             <th className={`${cell} font-semibold`}>금액</th>

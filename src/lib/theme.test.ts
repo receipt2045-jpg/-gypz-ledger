@@ -34,7 +34,7 @@ describe('앱 색', () => {
   it('파스텔이어도 글씨가 읽힌다 (대비 4.5 이상)', () => {
     for (const p of Object.values(PALETTES)) {
       expect(contrast(p.text, '#FFFFFF')).toBeGreaterThan(4.5)
-      expect(contrast(p.text, '#F2F4F6')).toBeGreaterThan(4.5)
+      expect(contrast(p.text, p.bg)).toBeGreaterThan(4.5)
       expect(contrast(p.text, p.soft)).toBeGreaterThan(4.5)
       expect(contrast(p.onBrand, p.fill)).toBeGreaterThan(4.5)
       expect(contrast(p.onBrand, p.strong)).toBeGreaterThan(4.5)

@@ -16,12 +16,13 @@ export const GROUP_EMOJI: Record<AssetGroup, string> = {
   pension: '🌱',
 }
 
+/** 앱 색을 따라간다 — 값은 lib/theme.ts의 assets */
 export const GROUP_COLOR: Record<AssetGroup, string> = {
-  realestate: '#85B7EB',
-  stock: '#D4537E',
-  cash: '#4F7FC4',
-  consumable: '#B4B2A9',
-  pension: '#EF9F27',
+  realestate: 'var(--asset-realestate)',
+  stock: 'var(--asset-stock)',
+  cash: 'var(--asset-cash)',
+  consumable: 'var(--asset-consumable)',
+  pension: 'var(--asset-pension)',
 }
 
 /** 비율을 정수로 — 반올림하면 합이 99·101이 되므로 큰 나머지부터 1씩 더한다 */

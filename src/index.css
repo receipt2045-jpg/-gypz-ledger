@@ -15,7 +15,7 @@
 
   body {
     margin: 0;
-    background-color: #e6e9ed; /* 프레임 바깥 */
+    background-color: rgb(var(--frame)); /* 프레임 바깥 */
     color: #191f28;
     font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
       Roboto, sans-serif;

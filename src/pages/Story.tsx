@@ -23,7 +23,7 @@ export default function Story() {
   if (inApp) return null
   return (
     <PcShell active="/info">
-      <div className="flex h-[100dvh] justify-center bg-[#e6e9ed] lg:bg-bg">
+      <div className="flex h-[100dvh] justify-center bg-frame lg:bg-bg">
         <div className="flex w-full max-w-app flex-col bg-white lg:max-w-[720px]">
           <header className="flex shrink-0 items-center gap-1 border-b border-line px-2 py-2">
             <button

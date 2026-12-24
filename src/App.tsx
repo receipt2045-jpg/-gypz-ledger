@@ -442,7 +442,7 @@ function HouseholdGate() {
 
 function Splash({ message, error }: { message: string; error?: boolean }) {
   return (
-    <div className="flex min-h-screen justify-center bg-[#e6e9ed]">
+    <div className="flex min-h-screen justify-center bg-frame">
       <div className="flex min-h-screen w-full max-w-app flex-col items-center justify-center bg-bg px-8 shadow-[0_0_60px_rgba(0,0,0,0.06)]">
         {!error && (
           <div className="mb-4 h-8 w-8 animate-spin rounded-full border-[3px] border-line border-t-brand" />

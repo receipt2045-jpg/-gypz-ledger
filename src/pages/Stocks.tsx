@@ -106,7 +106,7 @@ export default function Stocks() {
         <p className="tnum mt-1 text-[26px] font-extrabold text-ink">{abbreviateKRW(totalValue)}</p>
         {priced.length > 0 ? (
           <p
-            className={`tnum mt-0.5 text-[14px] font-bold ${totalPnl >= 0 ? 'text-danger' : 'text-brand'}`}
+            className={`tnum mt-0.5 text-[14px] font-bold ${totalPnl >= 0 ? 'text-danger' : 'text-[#37659C]'}`}
           >
             {totalPnl >= 0 ? '+' : '−'}
             {abbreviateKRW(Math.abs(totalPnl))}
@@ -270,7 +270,7 @@ export default function Stocks() {
                     ? '–'
                     : `${r.val.rate >= 0 ? '+' : ''}${(r.val.rate * 100).toFixed(1)}%`,
                 tone: (r) =>
-                  `tnum font-bold ${r.val.rate == null ? 'text-cap' : r.val.rate >= 0 ? 'text-danger' : 'text-brand'}`,
+                  `tnum font-bold ${r.val.rate == null ? 'text-cap' : r.val.rate >= 0 ? 'text-danger' : 'text-[#37659C]'}`,
               },
               {
                 key: 'owner',
@@ -384,7 +384,7 @@ export default function Stocks() {
                   cell: (r) =>
                     `${r.pos.realized >= 0 ? '+' : '−'}${money(Math.abs(r.pos.realized), r.s.currency)}`,
                   tone: (r) =>
-                    `tnum font-bold ${r.pos.realized >= 0 ? 'text-danger' : 'text-brand'}`,
+                    `tnum font-bold ${r.pos.realized >= 0 ? 'text-danger' : 'text-[#37659C]'}`,
                 },
               ]}
             />
@@ -692,7 +692,7 @@ function CaptureAdd({
                 )}
                 <div className="mt-1.5 flex items-center gap-2 text-[12.5px] text-sub">
                   {screen === 'trades' && (
-                    <span className={it.side === 'sell' ? 'text-brand' : 'text-danger'}>
+                    <span className={it.side === 'sell' ? 'text-[#37659C]' : 'text-danger'}>
                       {it.side === 'sell' ? '팔았어요' : '샀어요'}
                     </span>
                   )}

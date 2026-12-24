@@ -12,7 +12,8 @@ export default {
   theme: {
     extend: {
       colors: {
-        bg: '#F2F4F6',
+        bg: v('bg'),
+        frame: v('frame'),
         card: '#FFFFFF',
         brand: v('brand-strong'),
         'brand-dark': v('brand-strong'),

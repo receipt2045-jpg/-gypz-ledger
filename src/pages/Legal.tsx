@@ -26,7 +26,7 @@ export default function Legal() {
   const isPrivacy = doc !== 'terms'
 
   return (
-    <div className="flex min-h-screen justify-center bg-[#e6e9ed]">
+    <div className="flex min-h-screen justify-center bg-frame">
       <div className="relative flex min-h-screen w-full max-w-app flex-col bg-bg px-6 pb-16 shadow-[0_0_60px_rgba(0,0,0,0.06)]">
         <div className="sticky top-0 z-10 -mx-6 bg-bg px-6 pb-3 pt-4">
           <button
