@@ -30,6 +30,10 @@ const SCHEMA = {
           qty: { type: 'number' },
           price: { type: 'number' },
           current_price: { type: 'number' },
+          value: { type: 'number' },
+          cost: { type: 'number' },
+          pnl: { type: 'number' },
+          has_pnl: { type: 'boolean' },
           side: { type: 'string', enum: ['buy', 'sell', ''] },
           traded_on: { type: 'string' },
           confident: { type: 'boolean' },
@@ -41,6 +45,10 @@ const SCHEMA = {
           'qty',
           'price',
           'current_price',
+          'value',
+          'cost',
+          'pnl',
+          'has_pnl',
           'side',
           'traded_on',
           'confident',
@@ -62,11 +70,41 @@ const PROMPT = `증권사 앱 화면 캡처예요. 보이는 주식(국내·미�
 - qty: 보유 수량 또는 체결 수량. 소수점 주식이면 소수 그대로
 - price: holdings면 평균단가(매입가), trades면 체결 단가. 미국 주식은 달러 금액(원화 환산 금액이 같이 있으면 달러를 쓰세요)
 - current_price: 화면에 현재가가 보이면 그 값, 없으면 0
+- price와 current_price가 화면에 안 적혀 있으면 계산하지 말고 0으로 두세요
+- value: holdings에서 그 종목의 평가금액이 보이면 그 값, 없으면 0
+- cost: holdings에서 그 종목의 매입금액(총액)이 보이면 그 값, 없으면 0
+- pnl: holdings에서 그 종목의 평가손익 금액이 보이면 그 값(손실이면 마이너스), 없으면 0. 수익률(%)은 손익 금액이 아니에요
+- has_pnl: pnl을 화면에서 읽었으면 true, 안 보여서 0으로 뒀으면 false
+- 미국 주식의 value·cost·pnl은 달러로 보일 때만 적고, 원화로만 보이면 0(has_pnl은 false)
 - side: trades일 때 매수 "buy" / 매도 "sell", holdings면 ""
 - traded_on: trades일 때 체결 날짜 YYYY-MM-DD(연도가 없으면 올해), 아니면 ""
 - confident: 숫자가 잘리거나 흐려서 확실하지 않으면 false
 
 계좌번호·이름·예수금·총 자산 같은 건 읽지 마세요. 주식이 하나도 안 보이면 items는 빈 배열로.`
+
+interface ReadItem {
+  market: string
+  qty: number
+  price: number
+  current_price: number
+  value: number
+  cost: number
+  pnl: number
+  has_pnl: boolean
+}
+
+/** 평균단가·현재가가 화면에 없는 증권사가 있다 — AI는 읽기만 하고 나눗셈은 여기서 한다 */
+function fillPrices({ value, cost, pnl, has_pnl, ...it }: ReadItem, screen: string) {
+  if (screen !== 'holdings' || !(it.qty > 0)) return it
+  const unit = it.market === 'US' ? 10000 : 100
+  const per = (total: number) => Math.round((total / it.qty) * unit) / unit
+  const paid = cost > 0 ? cost : has_pnl && value > 0 ? value - pnl : 0
+  return {
+    ...it,
+    price: it.price > 0 ? it.price : paid > 0 ? per(paid) : 0,
+    current_price: it.current_price > 0 ? it.current_price : value > 0 ? per(value) : 0,
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
@@ -109,10 +147,9 @@ Deno.serve(async (req) => {
     const client = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') })
     // deno-lint-ignore no-explicit-any
     const params: any = {
-      model: 'claude-opus-5-5',
+      // 2026-12-24 비용을 줄이려고 하이쿠로. 하이쿠는 fallbacks를 받지 않아 뺐다
+      model: 'claude-haiku-5-5',
       max_tokens: 16000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
       output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
       messages: [
         {
@@ -124,12 +161,16 @@ Deno.serve(async (req) => {
         },
       ],
     }
-    const res = await client.beta.messages.create(params)
+    const res = await client.messages.create(params)
     if (res.stop_reason === 'refusal') return json({ screen: 'unknown', items: [] })
     const text = res.content.find((b: { type: string }) => b.type === 'text') as
       { text: string } | undefined
     const parsed = JSON.parse(text?.text ?? '{}')
-    return json({ screen: parsed.screen ?? 'unknown', items: parsed.items ?? [] })
+    const screen = parsed.screen ?? 'unknown'
+    return json({
+      screen,
+      items: (parsed.items ?? []).map((it: ReadItem) => fillPrices(it, screen)),
+    })
   } catch (err) {
     console.error('[stock-capture]', err)
     return json({ error: 'failed' }, 500)

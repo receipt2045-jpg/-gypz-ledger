@@ -118,10 +118,9 @@ Deno.serve(async (req) => {
     const client = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY') })
     // deno-lint-ignore no-explicit-any
     const params: any = {
-      model: 'claude-opus-5-5',
+      // 2026-12-24 비용을 줄이려고 하이쿠로. 하이쿠는 fallbacks를 받지 않아 뺐다
+      model: 'claude-haiku-5-5',
       max_tokens: 16000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
       output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
       messages: [
         {
@@ -133,7 +132,7 @@ Deno.serve(async (req) => {
         },
       ],
     }
-    const res = await client.beta.messages.create(params)
+    const res = await client.messages.create(params)
     if (res.stop_reason === 'refusal') return json({ items: [] })
     const text = res.content.find((b: { type: string }) => b.type === 'text') as
       { text: string } | undefined
