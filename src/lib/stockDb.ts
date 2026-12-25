@@ -328,6 +328,9 @@ export interface CaptureItem {
   confident: boolean
 }
 
+/** 증권사 화면에서 끝이 "…"로 잘린 종목명인지 — 숫자가 흐린 것(confident)과 따로 알린다 */
+export const isNameCut = (name: string) => /(…|\.{2,}|⋯)\s*$/.test(name)
+
 /** 사진을 긴 쪽 1600px JPEG로 줄인다 — 글자는 읽히고, 보내는 양은 작게 */
 export async function shrinkImage(file: Blob, max = 1600, quality = 0.85): Promise<Blob> {
   const bitmap = await createImageBitmap(file)

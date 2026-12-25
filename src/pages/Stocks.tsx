@@ -6,7 +6,7 @@ import { useLedgerStore } from '../lib/store'
 import SheetTable from '../components/SheetTable'
 import { useFxRates } from '../lib/fx'
 import { abbreviateKRW } from '../lib/format'
-import { CaptureError, readCapture, type CaptureItem } from '../lib/stockDb'
+import { CaptureError, isNameCut, readCapture, type CaptureItem } from '../lib/stockDb'
 import { unseenBySpouse, useStocks } from '../lib/useStocks'
 import { useNumberText } from '../lib/useNumberText'
 import {
@@ -734,7 +734,7 @@ function CaptureAdd({
             {items.map((it, i) => (
               <div
                 key={i}
-                className={`rounded-btn border px-3 py-2.5 ${it.confident ? 'border-line' : 'border-amber-300 bg-amber-50/40'} ${it.on ? '' : 'opacity-40'}`}
+                className={`rounded-btn border px-3 py-2.5 ${it.confident && !isNameCut(it.name) ? 'border-line' : 'border-amber-300 bg-amber-50/40'} ${it.on ? '' : 'opacity-40'}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <input
@@ -750,6 +750,11 @@ function CaptureAdd({
                     {it.on ? '빼기' : '넣기'}
                   </button>
                 </div>
+                {isNameCut(it.name) && (
+                  <p className="text-[11.5px] font-bold text-amber-700">
+                    이름이 잘렸어요 — 종목 이름을 확인해 주세요
+                  </p>
+                )}
                 {!it.confident && (
                   <p className="text-[11.5px] font-bold text-amber-700">
                     흐릿해요 — 숫자를 한 번 봐 주세요

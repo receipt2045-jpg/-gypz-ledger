@@ -64,7 +64,7 @@ const SCHEMA = {
 const PROMPT = `증권사 앱 화면 캡처예요. 보이는 주식(국내·미국 주식, ETF)을 읽어 주세요.
 
 - screen: 보유 잔고·포트폴리오 화면이면 "holdings", 체결·주문·거래 내역이면 "trades", 둘 다 아니면 "unknown"
-- name: 화면에 보이는 종목명 그대로 (예: SK하이닉스, 애플, TIGER 미국S&P500)
+- name: 화면에 보이는 종목명 그대로 (예: SK하이닉스, 애플, TIGER 미국S&P500). 이름 끝이 잘려 있으면 뒤를 짐작해서 채우지 말고 보이는 데까지 쓰고 끝에 "..."를 붙이세요
 - code: 종목코드(6자리)나 티커(AAPL)가 화면에 보이면 그대로, 안 보이면 ""
 - market: 한국 상장이면 "KR", 미국 상장이면 "US"
 - qty: 보유 수량 또는 체결 수량. 소수점 주식이면 소수 그대로
@@ -78,7 +78,7 @@ const PROMPT = `증권사 앱 화면 캡처예요. 보이는 주식(국내·미�
 - 미국 주식의 value·cost·pnl은 달러로 보일 때만 적고, 원화로만 보이면 0(has_pnl은 false)
 - side: trades일 때 매수 "buy" / 매도 "sell", holdings면 ""
 - traded_on: trades일 때 체결 날짜 YYYY-MM-DD(연도가 없으면 올해), 아니면 ""
-- confident: 숫자가 잘리거나 흐려서 확실하지 않으면 false
+- confident: 숫자가 잘리거나 흐려서 확실하지 않으면 false. 숫자가 또렷하면 종목명이 잘려 있어도 true
 
 계좌번호·이름·예수금·총 자산 같은 건 읽지 마세요. 주식이 하나도 안 보이면 items는 빈 배열로.`
 
