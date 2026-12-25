@@ -1,4 +1,5 @@
 import PcShell from '../components/PcShell'
+import { MAX_SHOTS, mergeShots, readShots } from '../lib/captureShots'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -536,11 +537,20 @@ export default function Confess() {
   }
 
   // ── 캡처: 읽기 → 확인 단계로 (2026-11-24) ──────
-  const runCapture = async (file: File) => {
+  const runCapture = async (files: File[]) => {
     setCapturing(true)
     setParseMsg(null)
     try {
-      const items = await readSpendCapture(file, categories, today)
+      const { results, notes } = await readShots(files, (f) =>
+        readSpendCapture(f, categories, today),
+      )
+      const { items, overlap } = mergeShots(results, (it) =>
+        [it.date, it.amount, it.kind === 'income', String(it.merchant ?? '').replace(/\s/g, '')].join('|'),
+      )
+      if (overlap.length)
+        notes.push(
+          `사진끼리 겹쳐서 한 번만 적은 것: ${overlap.map((it) => `${it.merchant} ${Number(it.amount).toLocaleString('ko-KR')}원`).join(' / ')}`,
+        )
       // 앱에 아직 안 읽어 온 옛 기록과도 겹치는지 보려고, 캡처에서 가장 이른 날 일주일 전까지 먼저 읽어 온다
       const earliest = items
         .map((it) => pickCaptureDate(String(it.date ?? ''), logDate, today).date)
@@ -560,14 +570,17 @@ export default function Confess() {
       )
       if (r.drafts.length === 0) {
         setParseMsg(
-          r.dup.length
-            ? '캡처에 있는 건 이미 다 적혀 있어요'
-            : '캡처에서 결제·입금 내역을 못 찾았어요. 금액이 보이게 다시 캡처해 주세요',
+          [
+            r.dup.length
+              ? '캡처에 있는 건 이미 다 적혀 있어요'
+              : '캡처에서 결제·입금 내역을 못 찾았어요. 금액이 보이게 다시 캡처해 주세요',
+            ...notes,
+          ].join('. '),
         )
         return
       }
       setSkipped([])
-      setLeftNotes([])
+      setLeftNotes(notes)
       setDupSkipped(r.dup)
       setDrafts(
         r.drafts.map((e, i) => ({
@@ -1209,11 +1222,12 @@ export default function Confess() {
               ref={fileRef}
               type="file"
               accept="image/*"
+              multiple
               hidden
               aria-label="캡처 사진 고르기"
               onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) void runCapture(f)
+                const files = [...(e.target.files ?? [])]
+                if (files.length) void runCapture(files)
               }}
             />
             <span className="flex-1" />
@@ -1231,6 +1245,7 @@ export default function Confess() {
               </button>
             )}
           </div>
+          <p className="mt-1 text-[11.5px] text-cap">캡처는 한 번에 {MAX_SHOTS}장까지 올릴 수 있어요</p>
         </div>
 
         {listening && (

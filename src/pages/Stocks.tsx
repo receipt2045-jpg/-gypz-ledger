@@ -1,3 +1,4 @@
+import { MAX_SHOTS, mergeShots, readShots } from '../lib/captureShots'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Camera, ChevronLeft, ChevronRight, Loader2, Plus } from 'lucide-react'
@@ -72,6 +73,7 @@ export default function Stocks() {
   const totalValue = holding.reduce((a, r) => a + r.val.value * r.fx, 0)
   const priced = holding.filter((r) => r.val.pnl != null)
   const totalPnl = priced.reduce((a, r) => a + (r.val.pnl ?? 0) * r.fx, 0)
+  const totalCost = holding.reduce((a, r) => a + r.pos.cost * r.fx, 0)
   const pricedCost = priced.reduce((a, r) => a + r.pos.cost * r.fx, 0)
 
   const ownerName = (o: StockOwner) => (o === 'shared' ? '함께' : names[o - 1])
@@ -100,29 +102,32 @@ export default function Stocks() {
         </p>
       )}
 
-      {/* 우리집 주식 지금 금액 */}
+      {/* 총 평가금액 — 말은 증권 앱에서 쓰는 그대로 (2026-12-25 결영) */}
       <div className="rounded-card bg-card p-5 shadow-card">
-        <p className="text-[12.5px] font-bold text-cap">우리집 주식 지금 금액</p>
+        <p className="text-[12.5px] font-bold text-cap">총 평가금액</p>
         <p className="tnum mt-1 text-[26px] font-extrabold text-ink">{abbreviateKRW(totalValue)}</p>
         {priced.length > 0 ? (
           <p
             className={`tnum mt-0.5 text-[14px] font-bold ${totalPnl >= 0 ? 'text-danger' : 'text-[#37659C]'}`}
           >
+            <span className="mr-1 font-medium text-cap">평가손익</span>
             {totalPnl >= 0 ? '+' : '−'}
             {abbreviateKRW(Math.abs(totalPnl))}
             {pricedCost > 0 &&
               ` (${totalPnl >= 0 ? '+' : ''}${((totalPnl / pricedCost) * 100).toFixed(1)}%)`}
-            <span className="ml-1 font-medium text-cap">산 가격 대비</span>
           </p>
         ) : (
           holding.length > 0 && (
             <p className="mt-0.5 text-[12.5px] text-cap">
-              지금가를 넣으면 손익이 보여요 · 캡처를 올리면 같이 읽어요
+              현재가를 넣으면 평가손익이 보여요 · 잔고 캡처를 올리면 같이 읽어요
             </p>
           )
         )}
+        {totalCost > 0 && (
+          <p className="tnum mt-0.5 text-[13px] text-sub">총 매입금액 {abbreviateKRW(totalCost)}</p>
+        )}
         <p className="mt-2 text-[11px] text-cap">
-          미국 주식은 오늘 환율로 원화 환산 · 지금가는 캡처·직접 입력 기준
+          미국 주식은 오늘 환율로 원화 환산 · 현재가는 캡처·직접 입력 기준
         </p>
       </div>
 
@@ -198,7 +203,7 @@ export default function Stocks() {
                   tradedOn: /^\d{4}-\d{2}-\d{2}$/.test(it.traded_on) ? it.traded_on : undefined,
                 })
               } else if (!has) {
-                // 잔고 화면: 처음 넣는 종목만 '원래 갖고 있던 것'으로. 이미 일지가 있으면 지금가만 바꾼다
+                // 잔고 화면: 처음 넣는 종목만 '원래 갖고 있던 것'으로. 이미 일지가 있으면 현재가만 바꾼다
                 await api.addEntry({
                   stockId: s.id,
                   kind: 'holding',
@@ -227,7 +232,7 @@ export default function Stocks() {
           <p className="mt-1 text-[13px] leading-relaxed text-sub">
             증권사 앱 잔고 화면을 캡처해 올리면
             <br />
-            종목·수량·평균단가를 한 번에 채워요
+            종목·보유수량·평균단가를 한 번에 채워요
           </p>
         </div>
       )}
@@ -235,12 +240,12 @@ export default function Stocks() {
       {/* 종목 목록 — 엑셀처럼 표로 (2026-11-25 결영 요청). 칸 이름 옆 ▾ 거르기, 줄을 누르면 그 종목 일지 */}
       {holding.length > 0 && (
         <div className="rounded-card bg-card px-4 py-3 shadow-card">
-          <p className="mb-2 text-[13.5px] font-bold text-sub">가진 종목 {holding.length}개</p>
+          <p className="mb-2 text-[13.5px] font-bold text-sub">보유 종목 {holding.length}개</p>
           <SheetTable
             rows={holding}
             rowKey={(r) => r.s.id}
             bleed="-mx-4 px-4"
-            minWidth={1040}
+            minWidth={1260}
             onRowClick={(r) => navigate(`/stocks/${r.s.id}`)}
             rowLabel={(r) => `${r.s.name} 일지 보기`}
             cols={[
@@ -253,12 +258,12 @@ export default function Stocks() {
                 filter: { get: (r) => r.s.name },
               },
               {
-                key: 'value',
-                label: '지금 금액',
-                width: 112,
+                key: 'pnl',
+                label: '평가손익',
+                width: 108,
                 align: 'right',
-                cell: (r) => money(r.val.value, r.s.currency),
-                tone: () => 'font-bold text-ink tnum',
+                cell: (r) => signedMoney(r.val.pnl, r.s.currency),
+                tone: (r) => `tnum font-bold ${pnlTone(r.val.pnl)}`,
               },
               {
                 key: 'rate',
@@ -269,13 +274,52 @@ export default function Stocks() {
                   r.val.rate == null
                     ? '–'
                     : `${r.val.rate >= 0 ? '+' : ''}${(r.val.rate * 100).toFixed(1)}%`,
-                tone: (r) =>
-                  `tnum font-bold ${r.val.rate == null ? 'text-cap' : r.val.rate >= 0 ? 'text-danger' : 'text-[#37659C]'}`,
+                tone: (r) => `tnum font-bold ${pnlTone(r.val.rate)}`,
+              },
+              {
+                key: 'value',
+                label: '평가금액',
+                width: 112,
+                align: 'right',
+                cell: (r) => money(r.val.value, r.s.currency),
+                tone: () => 'font-bold text-ink tnum',
+              },
+              {
+                key: 'last',
+                label: '현재가',
+                width: 96,
+                align: 'right',
+                cell: (r) => (r.s.lastPrice == null ? '–' : money(r.s.lastPrice, r.s.currency)),
+                tone: () => 'tnum text-ink',
+              },
+              {
+                key: 'avg',
+                label: '평균단가',
+                width: 96,
+                align: 'right',
+                cell: (r) => money(r.pos.avgPrice, r.s.currency),
+                tone: () => 'tnum text-sub',
+              },
+              {
+                key: 'qty',
+                label: '보유수량',
+                width: 74,
+                align: 'right',
+                cell: (r) => `${fmtQty(r.pos.qty)}주`,
+                tone: () => 'tnum text-sub',
+              },
+              {
+                key: 'cost',
+                label: '매입금액',
+                width: 108,
+                align: 'right',
+                cell: (r) => money(r.pos.cost, r.s.currency),
+                tone: () => 'tnum text-sub',
               },
               {
                 key: 'owner',
-                label: '누구',
-                width: 70,
+                label: '보유자',
+                width: 78,
                 align: 'center',
                 cell: (r) => ownerName(r.s.owner),
                 filter: {
@@ -285,27 +329,11 @@ export default function Stocks() {
               },
               {
                 key: 'tag',
-                label: '구분',
+                label: '시장',
                 width: 84,
                 cell: (r) => stockTag(r.s),
                 tone: () => 'text-sub',
                 filter: { get: (r) => stockTag(r.s) },
-              },
-              {
-                key: 'qty',
-                label: '수량',
-                width: 68,
-                align: 'right',
-                cell: (r) => `${fmtQty(r.pos.qty)}주`,
-                tone: () => 'tnum text-sub',
-              },
-              {
-                key: 'avg',
-                label: '평균단가',
-                width: 100,
-                align: 'right',
-                cell: (r) => money(r.pos.avgPrice, r.s.currency),
-                tone: () => 'tnum text-sub',
               },
               {
                 key: 'target',
@@ -315,13 +343,13 @@ export default function Stocks() {
                 cell: (r) => {
                   const t = toTargetRate(r.s)
                   if (t == null || targetProgress(r.s, r.pos.avgPrice) == null) return ''
-                  return `${money(r.s.targetPrice!, r.s.currency)} · ${t > 0 ? `${(t * 100).toFixed(0)}% 남음` : '닿음'}`
+                  return `${money(r.s.targetPrice!, r.s.currency)} · ${t > 0 ? `${(t * 100).toFixed(0)}% 남음` : '도달'}`
                 },
                 tone: () => 'tnum text-sub',
               },
               {
                 key: 'reason',
-                label: '산 이유',
+                label: '매수 이유',
                 cell: (r) => r.reason || '비었어요',
                 tone: (r) => (r.reason ? 'text-sub' : 'font-bold text-amber-700'),
                 filter: { get: (r) => r.reason, text: true },
@@ -351,7 +379,7 @@ export default function Stocks() {
       {sold.length > 0 && (
         <details className="rounded-card bg-card px-4 py-3 shadow-card">
           <summary className="cursor-pointer text-[13.5px] font-bold text-sub">
-            다 판 종목 {sold.length}개
+            전량 매도한 종목 {sold.length}개
           </summary>
           <div className="mt-2">
             <SheetTable
@@ -371,14 +399,14 @@ export default function Stocks() {
                 },
                 {
                   key: 'owner',
-                  label: '누구',
+                  label: '보유자',
                   width: 70,
                   align: 'center',
                   cell: (r) => ownerName(r.s.owner),
                 },
                 {
                   key: 'realized',
-                  label: '판 손익',
+                  label: '실현손익',
                   width: 120,
                   align: 'right',
                   cell: (r) =>
@@ -398,6 +426,12 @@ export default function Stocks() {
     </div>
   )
 }
+
+const pnlTone = (n: number | null) =>
+  n == null ? 'text-cap' : n >= 0 ? 'text-danger' : 'text-[#37659C]'
+/** 손익 금액 — 현재가를 몰라 계산할 수 없으면 '–' */
+export const signedMoney = (n: number | null, currency: 'KRW' | 'USD') =>
+  n == null ? '–' : `${n >= 0 ? '+' : '−'}${money(Math.abs(n), currency)}`
 
 export function fmtQty(q: number) {
   return Number.isInteger(q) ? q.toLocaleString('ko-KR') : String(Math.round(q * 10000) / 10000)
@@ -511,13 +545,13 @@ function QuickAdd({
       )}
       {(parsed.qty != null || parsed.price != null) && (
         <p className="px-1 text-[12.5px] text-sub">
-          {parsed.side === 'sell' ? '팔았어요' : '샀어요'}
+          {parsed.side === 'sell' ? '매도' : '매수'}
           {parsed.qty != null && ` · ${fmtQty(parsed.qty)}주`}
           {parsed.price != null && ` · ${parsed.price.toLocaleString('ko-KR')}`}
         </p>
       )}
       <div>
-        <p className="mb-1.5 px-1 text-[12.5px] font-bold text-sub">누구 주식이에요?</p>
+        <p className="mb-1.5 px-1 text-[12.5px] font-bold text-sub">보유자</p>
         <OwnerPicker value={owner} onChange={setOwner} names={names} />
       </div>
       {parsed.query && (
@@ -563,23 +597,35 @@ function CaptureAdd({
   const list = useStockList()
   const [state, setState] = useState<'pick' | 'reading' | 'review' | 'saving'>('pick')
   const [error, setError] = useState('')
+  /** 확인 화면 위에 알릴 것 — 못 읽은 사진, 겹친 종목 */
+  const [notes, setNotes] = useState<string[]>([])
   const [screen, setScreen] = useState<'holdings' | 'trades'>('holdings')
   const [items, setItems] = useState<(CaptureItem & { on: boolean })[]>([])
   const [owner, setOwner] = useState<StockOwner>(me)
 
-  const read = async (file: File) => {
+  const read = async (files: File[]) => {
     setError('')
+    setNotes([])
     setState('reading')
     try {
-      const r = await readCapture(file)
-      if (r.items.length === 0) {
-        setError('주식을 찾지 못했어요. 잔고나 체결 내역 화면을 올려 주세요')
+      const { results, notes: left } = await readShots(files, readCapture)
+      const found = results.filter((r) => r.items.length > 0)
+      if (found.length === 0) {
+        setError(['주식을 찾지 못했어요. 잔고나 체결 내역 화면을 올려 주세요', ...left].join('. '))
         setState('pick')
         return
       }
-      setScreen(r.screen === 'trades' ? 'trades' : 'holdings')
+      // 잔고와 체결은 저장하는 방법이 달라서 한 번에 한 가지만 — 첫 사진 쪽으로
+      const kindOf = (r: (typeof found)[number]) => (r.screen === 'trades' ? 'trades' : 'holdings')
+      const kind = kindOf(found[0])
+      const same = found.filter((r) => kindOf(r) === kind)
+      if (same.length < found.length)
+        left.push(
+          `${kind === 'trades' ? '보유 잔고' : '체결 내역'} 사진 ${found.length - same.length}장은 빼 뒀어요. 저장한 뒤 따로 올려 주세요`,
+        )
+      setScreen(kind)
       // 목록에 있는 이름으로 맞춘다 — 캡처마다 이름이 조금씩 달라도 같은 종목으로 쌓이게
-      setItems(
+      const named = same.map((r) =>
         r.items.map((it) => {
           const best = searchStocks(list, it.code || it.name, 1)[0]
           return best &&
@@ -595,6 +641,18 @@ function CaptureAdd({
             : { ...it, on: true }
         }),
       )
+      const { items: merged, overlap } = mergeShots(named, (it) =>
+        [
+          it.market,
+          it.name.replace(/\s/g, ''),
+          it.qty,
+          ...(kind === 'trades' ? [it.side, it.traded_on, it.price] : []),
+        ].join('|'),
+      )
+      if (overlap.length)
+        left.push(`사진끼리 겹쳐서 한 번만 넣은 것: ${overlap.map((it) => it.name).join(', ')}`)
+      setNotes(left)
+      setItems(merged)
       setState('review')
     } catch (err) {
       const reason = err instanceof CaptureError ? err.reason : 'failed'
@@ -620,17 +678,19 @@ function CaptureAdd({
         ref={fileRef}
         type="file"
         accept="image/*"
+        multiple
+        aria-label="증권사 캡처 고르기"
         className="hidden"
         onChange={(e) => {
-          const f = e.target.files?.[0]
-          if (f) void read(f)
+          const files = [...(e.target.files ?? [])]
+          if (files.length) void read(files)
           e.target.value = ''
         }}
       />
       {(state === 'pick' || state === 'reading') && (
         <div className="py-2 text-center">
           <p className="text-[15px] font-bold text-ink">증권사 앱 화면을 올려 주세요</p>
-          <p className="mt-1 text-[12.5px] text-sub">보유 잔고 화면이나 체결 내역 화면</p>
+          <p className="mt-1 text-[12.5px] text-sub">보유 잔고 화면이나 체결 내역 화면 · 한 번에 {MAX_SHOTS}장까지</p>
           {sample ? (
             <p className="mt-3 text-[12.5px] font-bold text-amber-700">
               캡처 읽기는 로그인하면 쓸 수 있어요
@@ -665,6 +725,11 @@ function CaptureAdd({
               {screen === 'trades' ? '· 체결 내역' : '· 보유 잔고'}
             </span>
           </p>
+          {notes.map((t) => (
+            <p key={t} className="px-1 text-[12px] text-amber-600">
+              {t}
+            </p>
+          ))}
           <div className="space-y-2">
             {items.map((it, i) => (
               <div
@@ -690,31 +755,39 @@ function CaptureAdd({
                     흐릿해요 — 숫자를 한 번 봐 주세요
                   </p>
                 )}
-                <div className="mt-1.5 flex items-center gap-2 text-[12.5px] text-sub">
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px] text-sub">
                   {screen === 'trades' && (
                     <span className={it.side === 'sell' ? 'text-[#37659C]' : 'text-danger'}>
-                      {it.side === 'sell' ? '팔았어요' : '샀어요'}
+                      {it.side === 'sell' ? '매도' : '매수'}
                     </span>
                   )}
                   <NumField
                     value={it.qty}
                     onChange={(v) => setItem(i, { qty: v })}
+                    prefix={screen === 'trades' ? '체결수량' : '보유수량'}
                     suffix="주"
                     label="수량"
                   />
-                  <span>·</span>
                   <NumField
                     value={it.price}
                     onChange={(v) => setItem(i, { price: v })}
-                    prefix={screen === 'trades' ? '단가' : '평균'}
+                    prefix={screen === 'trades' ? '체결단가' : '평균단가'}
                     label="가격"
                   />
+                  {screen === 'holdings' && (
+                    <NumField
+                      value={it.current_price}
+                      onChange={(v) => setItem(i, { current_price: v })}
+                      prefix="현재가"
+                      label="현재가"
+                    />
+                  )}
                 </div>
               </div>
             ))}
           </div>
           <div>
-            <p className="mb-1.5 px-1 text-[12.5px] font-bold text-sub">누구 주식이에요?</p>
+            <p className="mb-1.5 px-1 text-[12.5px] font-bold text-sub">보유자</p>
             <OwnerPicker value={owner} onChange={setOwner} names={names} />
           </div>
           <button

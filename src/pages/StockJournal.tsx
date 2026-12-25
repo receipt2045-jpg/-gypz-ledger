@@ -4,7 +4,7 @@ import { ChevronLeft, ExternalLink, ImagePlus, Trash2, X } from 'lucide-react'
 import { useLedgerStore } from '../lib/store'
 import { shrinkImage } from '../lib/stockDb'
 import { markStockSeen, useStocks } from '../lib/useStocks'
-import { fmtQty } from './Stocks'
+import { fmtQty, signedMoney } from './Stocks'
 import {
   BUY_REASONS,
   MOODS,
@@ -38,7 +38,7 @@ const num = (s: string) => {
 
 /**
  * 종목 하나의 매매일지 (2026-10-25) — 결영이네 매매일지 양식 순서 그대로:
- * 손익(지금가) → 종목 선정 사유 → 매도 계획 → 오늘 기록하기 → 기록(매수·매도·메모, 배우자 한 줄).
+ * 평가손익(현재가) → 종목 선정 사유 → 매도 계획 → 오늘 기록하기 → 기록(매수·매도·메모, 배우자 한 줄).
  */
 export default function StockJournal() {
   const { id } = useParams()
@@ -97,41 +97,44 @@ export default function StockJournal() {
 
       {/* 종목·손익 */}
       <section className="rounded-card bg-card p-5 shadow-card">
-        <div className="flex items-baseline justify-between gap-2">
-          <h1 className="min-w-0 truncate text-[20px] font-extrabold text-ink">{stock.name}</h1>
-          {val.pnl != null && (
-            <span
-              className={`tnum shrink-0 text-[14px] font-bold ${val.pnl >= 0 ? 'text-danger' : 'text-[#37659C]'}`}
-            >
-              {val.pnl >= 0 ? '+' : '−'}
-              {money(Math.abs(val.pnl), stock.currency)}
-              {val.rate != null && ` (${val.rate >= 0 ? '+' : ''}${(val.rate * 100).toFixed(1)}%)`}
-            </span>
-          )}
-        </div>
+        <h1 className="text-[20px] font-extrabold text-ink">{stock.name}</h1>
         <p className="mt-0.5 text-[12px] text-cap">
           {stock.owner === 'shared' ? '함께' : names[stock.owner - 1]} · {stockTag(stock)}
         </p>
-        <p className="tnum mt-2 text-[13.5px] text-sub">
-          {pos.qty > 0 ? (
-            <>
-              {fmtQty(pos.qty)}주 · 평균 {money(pos.avgPrice, stock.currency)} · 지금{' '}
-              <b className="font-bold text-ink">{money(val.value, stock.currency)}</b>
-            </>
-          ) : (
-            <>
-              다 팔았어요 · 실현손익{' '}
-              <b className={`font-bold ${pos.realized >= 0 ? 'text-danger' : 'text-[#37659C]'}`}>
-                {pos.realized >= 0 ? '+' : '−'}
-                {money(Math.abs(pos.realized), stock.currency)}
-              </b>
-            </>
-          )}
-        </p>
-        {pos.qty > 0 && pos.realized !== 0 && (
-          <p className="tnum text-[12px] text-cap">
-            판 것에서 {pos.realized >= 0 ? '+' : '−'}
-            {money(Math.abs(pos.realized), stock.currency)}
+        {val.pnl != null && (
+          <p
+            className={`tnum mt-2 text-[17px] font-extrabold ${val.pnl >= 0 ? 'text-danger' : 'text-[#37659C]'}`}
+          >
+            <span className="mr-1.5 text-[12.5px] font-medium text-cap">평가손익</span>
+            {signedMoney(val.pnl, stock.currency)}
+            {val.rate != null && ` (${val.rate >= 0 ? '+' : ''}${(val.rate * 100).toFixed(1)}%)`}
+          </p>
+        )}
+        {pos.qty > 0 ? (
+          <dl className="mt-3 grid grid-cols-2 gap-x-5 gap-y-1.5 text-[13px]">
+            {(
+              [
+                ['보유수량', `${fmtQty(pos.qty)}주`],
+                ['평가금액', val.priced ? money(val.value, stock.currency) : '–'],
+                ['평균단가', money(pos.avgPrice, stock.currency)],
+                ['매입금액', money(pos.cost, stock.currency)],
+                ...(pos.realized !== 0
+                  ? [['실현손익', signedMoney(pos.realized, stock.currency)]]
+                  : []),
+              ] as [string, string][]
+            ).map(([label, v]) => (
+              <div key={label} className="flex items-baseline justify-between gap-2">
+                <dt className="shrink-0 text-cap">{label}</dt>
+                <dd className="tnum font-bold text-ink">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="tnum mt-2 text-[13.5px] text-sub">
+            전량 매도 · 실현손익{' '}
+            <b className={`font-bold ${pos.realized >= 0 ? 'text-danger' : 'text-[#37659C]'}`}>
+              {signedMoney(pos.realized, stock.currency)}
+            </b>
           </p>
         )}
 
@@ -222,7 +225,7 @@ export default function StockJournal() {
           rel="noopener noreferrer"
           className="flex items-center gap-1 text-[12.5px] font-bold text-sub"
         >
-          지금 가격 보러 가기 <ExternalLink size={13} />
+          네이버에서 현재가 보기 <ExternalLink size={13} />
         </a>
         <button
           onClick={async () => {
@@ -243,7 +246,7 @@ export default function StockJournal() {
   )
 }
 
-/** 지금가 — 캡처에서 읽었거나 직접 넣은 값. 누르면 고친다 */
+/** 현재가 — 캡처에서 읽었거나 직접 넣은 값. 누르면 고친다 */
 function LastPrice({
   stock,
   onSave,
@@ -264,13 +267,13 @@ function LastPrice({
       >
         {stock.lastPrice != null ? (
           <>
-            지금가{' '}
+            현재가{' '}
             <b className="tnum font-bold text-ink">{money(stock.lastPrice, stock.currency)}</b>
             {stock.lastPriceAt && ` · ${shortDate(stock.lastPriceAt.slice(0, 10))} 기준`} · 눌러서
             바꾸기
           </>
         ) : (
-          '지금가를 넣으면 손익이 보여요 · 누르기'
+          '현재가를 넣으면 평가손익이 보여요 · 누르기'
         )}
       </button>
     )
@@ -283,7 +286,7 @@ function LastPrice({
         value={v}
         onChange={(e) => setV(e.target.value)}
         placeholder={stock.currency === 'USD' ? '달러로 (예: 228.5)' : '원으로 (예: 250000)'}
-        aria-label="지금가"
+        aria-label="현재가"
         className="tnum min-w-0 flex-1 rounded-btn border border-brand bg-white px-3 py-2 text-[14px] outline-none"
       />
       <button
@@ -382,7 +385,7 @@ function PlanBlock({
         value={plan}
         onChange={(e) => setPlan(e.target.value)}
         onBlur={() => plan !== stock.sellPlan && void onSave({ sellPlan: plan })}
-        placeholder="어떻게 팔지 한 줄 (예: 30만 되면 반만 팔기)"
+        placeholder="어떻게 팔지 한 줄 (예: 30만 원에 절반 매도)"
         aria-label="매도 계획"
         className="mt-2 w-full rounded-btn bg-bg px-3 py-2 text-[14px] text-ink outline-none placeholder:text-cap"
       />
@@ -390,7 +393,7 @@ function PlanBlock({
   )
 }
 
-/** 오늘 기록하기 — 샀어요 / 팔았어요 / 메모만 */
+/** 오늘 기록하기 — 매수 / 매도 / 메모 */
 function Composer({
   initial,
   draft,
@@ -475,11 +478,11 @@ function Composer({
 
   const submit = async () => {
     if (side !== 'memo' && (!q || p == null)) {
-      setError('몇 주, 얼마에를 넣어 주세요')
+      setError('수량과 단가를 넣어 주세요')
       return
     }
     if (side === 'sell' && q! > before.qty + 1e-9) {
-      setError(`지금 ${fmtQty(before.qty)}주 있어요. 그보다 많이 팔 수 없어요`)
+      setError(`보유수량이 ${fmtQty(before.qty)}주예요. 그보다 많이 매도할 수 없어요`)
       return
     }
     if (side === 'memo' && !note.trim() && !review.trim() && !photo) {
@@ -526,7 +529,7 @@ function Composer({
             aria-pressed={side === s}
             className={`flex-1 rounded-[10px] py-2 text-[13.5px] font-bold ${side === s ? segTone[s] : 'text-sub'}`}
           >
-            {s === 'buy' ? '샀어요' : s === 'sell' ? '팔았어요' : '메모만'}
+            {s === 'buy' ? '매수' : s === 'sell' ? '매도' : '메모'}
           </button>
         ))}
       </div>
@@ -535,34 +538,34 @@ function Composer({
         <>
           <div className="grid grid-cols-[1fr_1.4fr] gap-2">
             <label className="rounded-btn bg-bg px-3 py-2">
-              <span className="text-[11px] text-cap">몇 주</span>
+              <span className="text-[11px] text-cap">수량 (주)</span>
               <input
                 inputMode="decimal"
                 value={qty}
                 onChange={(e) => setQty(e.target.value)}
-                aria-label="몇 주"
+                aria-label="수량"
                 className="tnum block w-full bg-transparent text-[17px] font-bold text-ink outline-none"
               />
             </label>
             <label className="rounded-btn bg-bg px-3 py-2">
               <span className="text-[11px] text-cap">
-                얼마에 ({stock.currency === 'USD' ? '$' : '원'})
+                {side === 'sell' ? '매도단가' : '매수단가'} ({stock.currency === 'USD' ? '$' : '원'})
               </span>
               <input
                 inputMode="decimal"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                aria-label="얼마에"
+                aria-label="단가"
                 className="tnum block w-full bg-transparent text-[17px] font-bold text-ink outline-none"
               />
             </label>
           </div>
           {q != null && p != null && (
             <p className="tnum px-1 text-[12.5px] text-sub">
-              = {money(q * p, stock.currency)}
+              {side === 'buy' ? '매수금액' : '매도금액'} {money(q * p, stock.currency)}
               {side === 'buy'
-                ? ` · 이제 ${fmtQty(after.qty)}주, 평균 ${money(after.avgPrice, stock.currency)}`
-                : ` · ${realizedNow >= 0 ? '+' : '−'}${money(Math.abs(realizedNow), stock.currency)} · ${fmtQty(after.qty)}주 남아요`}
+                ? ` · 매수 후 보유수량 ${fmtQty(after.qty)}주, 평균단가 ${money(after.avgPrice, stock.currency)}`
+                : ` · 실현손익 ${signedMoney(realizedNow, stock.currency)} · 매도 후 보유수량 ${fmtQty(after.qty)}주`}
             </p>
           )}
         </>
@@ -582,7 +585,7 @@ function Composer({
       {side !== 'memo' && (
         <div>
           <p className="mb-1.5 px-1 text-[13px] font-bold text-ink">
-            {side === 'buy' ? '왜 샀어요?' : '왜 팔았어요?'}
+            {side === 'buy' ? '매수 이유' : '매도 이유'}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {chips.map((r) => (
@@ -633,7 +636,7 @@ function Composer({
 
       {side === 'sell' && (
         <div>
-          <p className="mb-1.5 px-1 text-[13px] font-bold text-ink">처음 정한 목표대로 팔았나요?</p>
+          <p className="mb-1.5 px-1 text-[13px] font-bold text-ink">매도 계획대로 했나요?</p>
           <div className="flex flex-wrap gap-1.5">
             {PLAN_KEPT.map((k) => (
               <button
@@ -755,11 +758,11 @@ function EntryCard({
   const kept = PLAN_KEPT.find((k) => k.key === e.planKept)
   const action =
     e.kind === 'buy'
-      ? `${fmtQty(e.qty ?? 0)}주 샀어요`
+      ? `${fmtQty(e.qty ?? 0)}주 매수`
       : e.kind === 'sell'
-        ? `${fmtQty(e.qty ?? 0)}주 팔았어요`
+        ? `${fmtQty(e.qty ?? 0)}주 매도`
         : e.kind === 'holding'
-          ? `${fmtQty(e.qty ?? 0)}주 갖고 있었어요`
+          ? `${fmtQty(e.qty ?? 0)}주 보유`
           : '메모'
   const tone = e.kind === 'buy' ? 'text-danger' : e.kind === 'sell' ? 'text-[#37659C]' : 'text-sub'
 

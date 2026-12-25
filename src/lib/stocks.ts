@@ -63,10 +63,10 @@ export const BUY_REASONS = [
 export const SELL_REASONS = ['목표가 와서', '손절', '돈 쓸 데가 생겨서', '더 좋은 종목', '불안해서']
 
 export const PLAN_KEPT: { key: PlanKept; label: string }[] = [
-  { key: 'target', label: '네, 목표가에서' },
-  { key: 'early', label: '일찍 팔았어요' },
-  { key: 'stop', label: '손절했어요' },
-  { key: 'unplanned', label: '계획에 없었어요' },
+  { key: 'target', label: '목표가에서 매도' },
+  { key: 'early', label: '목표가 전에 매도' },
+  { key: 'stop', label: '손절가에서 손절' },
+  { key: 'unplanned', label: '계획에 없던 매도' },
 ]
 
 /** 배우자 빠른 반응 — 한 줄(comment)로 남는다 */
@@ -122,7 +122,7 @@ export function positionOf(entries: StockEntry[]): Position {
 }
 
 export interface Valuation {
-  /** 지금 금액 — 현재가를 모르면 들어간 돈 */
+  /** 평가금액 — 현재가를 모르면 매입금액 */
   value: number
   /** 평가손익 — 현재가를 모르면 null */
   pnl: number | null
@@ -165,7 +165,7 @@ export function toTargetRate(stock: Pick<Stock, 'lastPrice' | 'targetPrice'>): n
   return Math.max(0, stock.targetPrice / stock.lastPrice - 1)
 }
 
-/** 기분별로 산 기록의 수익률 — 팔았으면 판 값, 아니면 지금가로 (나중에 '기분별 수익률' 화면) */
+/** 기분별로 산 기록의 수익률 — 팔았으면 판 값, 아니면 현재가로 (나중에 '기분별 수익률' 화면) */
 export function moodReturns(
   stocks: Stock[],
   entries: StockEntry[],
@@ -368,7 +368,7 @@ export function loadStockList(): Promise<StockListRow[]> {
   return listCache
 }
 
-/** 지금 가격 보러 가기 — 시세를 앱에 보여주는 대신 네이버 증권으로 보낸다 */
+/** 현재가 보러 가기 — 시세를 앱에 보여주는 대신 네이버 증권으로 보낸다 */
 export function quoteLink(stock: Pick<Stock, 'market' | 'code' | 'name'>): string {
   if (stock.market === 'KR' && /^[0-9A-Z]{6}$/.test(stock.code)) {
     return `https://m.stock.naver.com/domestic/stock/${stock.code}/total`
