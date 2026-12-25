@@ -12,6 +12,7 @@ import {
   type Segs,
 } from '../lib/columns'
 import { shareFullDay } from '../lib/shares'
+import { FREE_EBOOK_PAGE, payHidden } from '../lib/groble'
 import { siteFile } from '../lib/site'
 import { useColumnsLive } from '../lib/columnsLive'
 
@@ -122,9 +123,9 @@ export default function Column() {
             <SumBox key={i} title={b.title} items={b.items} m={b} />
           ))}
           {/* 본문에 전자책 링크가 없는 칼럼도 글 끝에 무료 전자책 배너 (2026-12-15 결영) */}
-          {!body.blocks.some((b) => b.t === 'link' && b.url.includes(EBOOK_FILE)) && (
+          {!body.blocks.some((b) => b.t === 'link' && isEbookLink(b.url)) && (
             <div className="lg:max-w-[760px]">
-              <EbookBanner url={EBOOK_URL} title={EBOOK_TITLE} />
+              <EbookBanner title={EBOOK_TITLE} />
             </div>
           )}
         </>
@@ -352,7 +353,7 @@ function Block({ b }: { b: ColumnBlock }): ReactNode {
         </div>
       )
     case 'link':
-      if (b.url.includes(EBOOK_FILE)) return <EbookBanner url={b.url} title={b.title} />
+      if (isEbookLink(b.url)) return <EbookBanner title={b.title} />
       return (
         <a
           href={b.url}
@@ -394,17 +395,20 @@ function SumBox({ title, items, m }: { title: string; items: Segs[]; m?: Marks }
   )
 }
 
-/** 무료 전자책 「통장 합치지 마세요, 돈관리는 함께 하세요」 구글 드라이브 파일 */
+/** 무료 전자책 「통장 합치지 마세요, 돈관리는 함께 하세요」 구글 드라이브 파일 (예전 칼럼 본문 링크도 이 주소) */
 const EBOOK_FILE = '1j_ylYjleIsb6Dsvu3LoAzkDEHJixVDJ8'
-const EBOOK_URL = `https://drive.google.com/file/d/${EBOOK_FILE}/view`
+/** 이제 그로블 0원 상품에서 받는다 (2026-12-25 결영). 본문에 드라이브 주소가 있어도 배너는 그로블로 보낸다. */
+const isEbookLink = (url: string) => url.includes(EBOOK_FILE) || url.includes(FREE_EBOOK_PAGE)
+/** 아이폰 앱은 결제 페이지로 보내지 않으려고(애플 심사 3.1) 드라이브 파일을 그대로 연다 */
+const ebookUrl = () => (payHidden() ? `https://drive.google.com/file/d/${EBOOK_FILE}/view` : FREE_EBOOK_PAGE)
 const EBOOK_TITLE = '통장 합치지 마세요, 돈관리는 함께 하세요'
 
 /** 무료 전자책 배너 (2026-12-15 결영: "더 큰 배너로", "직사각형으로", 문구 "부부 통장 관리의 모든 것 한번에 보기") */
-function EbookBanner({ url, title }: { url: string; title: string }) {
+function EbookBanner({ title }: { title: string }) {
   const name = title.replace(/\s*\(무료 전자책\)\s*$/, '')
   return (
     <a
-      href={url}
+      href={ebookUrl()}
       target="_blank"
       rel="noopener noreferrer"
       className="group flex items-center gap-4 rounded-[4px] bg-brand px-5 py-5 text-white transition hover:brightness-105 lg:gap-6 lg:px-7"

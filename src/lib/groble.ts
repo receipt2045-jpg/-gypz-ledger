@@ -29,5 +29,8 @@ export const GROBLE_PAY = {
   oneteamEarly: 'https://www.groble.im/payment/x7vBcK',
 } as const
 
+/** 무료 전자책 「통장 합치지 마세요, 돈관리는 함께 하세요」 0원 상품 (2026-12-25) */
+export const FREE_EBOOK_PAGE = 'https://www.groble.im/products/Rt9NzG'
+
 /** 원팀 상세페이지 (예전 oneteamm.netlify.app 에서 옮겨 옴) */
 export const ONETEAM_PAGE = 'https://moabuli.com/oneteam/'
