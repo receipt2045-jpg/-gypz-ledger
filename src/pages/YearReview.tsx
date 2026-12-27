@@ -8,7 +8,7 @@ import { rememberLogin } from '../lib/preview'
 import {
   addGoal, emptyAnswers, filled, GOALS, inviteUrl, isMatch, LAST, matchesOf, MAX_LEN, NAME, newId,
   nextOwner, other, OWNER, ownerOf, PLAN_YEAR, questionsFor, readDraft, readKeep, readRoom, resultOf,
-  REVIEW_YEAR, roomFromSearch, stopGoal, togglePick, WINS, writeDraft, writeKeep, writeRoom,
+  REVIEW_YEAR, roomFromSearch, stopGoal, togglePick, WINS, writeDone, writeDraft, writeKeep, writeRoom,
   type Answers, type Owner, type Room, type Shared, type Who,
 } from '../lib/yearReview'
 import {
@@ -38,7 +38,7 @@ const Tag = ({ who }: { who: Owner }) => (
 )
 
 export default function YearReview() {
-  const { search } = useLocation()
+  const { search, state } = useLocation()
   const navigate = useNavigate()
   const [room, setRoom] = useState<Room | null>(null)
   const [invited, setInvited] = useState(false) // 링크로 막 들어온 사람 — 인사부터
@@ -98,6 +98,10 @@ export default function YearReview() {
         .catch(() => undefined)
     }
   }, [search, load])
+
+  useEffect(() => {
+    if (room && page === 'result') writeDone(room)
+  }, [room, page])
 
   // 상대가 적는 걸 따라간다 — 기다릴 때와 같이 적을 때만
   const follow = phase === 'ready' && !!room && ['wait', 'wins', 'goals', 'result'].includes(page)
@@ -215,7 +219,7 @@ export default function YearReview() {
       if (page === 'goals') return void flush().then((ok) => ok && go('wins'))
       if (page === 'result') return go('goals')
     }
-    navigate('/share')
+    navigate((state as { from?: string } | null)?.from === 'home' ? '/' : '/share')
   }
 
   const pair = useMemo(() => {

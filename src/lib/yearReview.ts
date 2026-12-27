@@ -166,6 +166,7 @@ export function newId(): string {
 
 const ROOM_KEY = 'moabuli.yearReview.room'
 const DRAFT_KEY = 'moabuli.yearReview.draft'
+const DONE_KEY = 'moabuli.yearReview.done'
 const KEEP_KEY = 'moabuli.yearReview.keep' // 로그인하고 돌아오면 바로 보관
 function read<T>(key: string): T | null {
   try {
@@ -193,5 +194,8 @@ export const readDraft = (r: Room): Answers | null => {
   return d && d.id === r.id && d.me === r.me ? toAnswers(d.answers) : null
 }
 export const writeDraft = (r: Room | null, answers?: Answers) => write(DRAFT_KEY, r && { ...r, answers })
+/** 결과까지 본 회고 — 홈 카드 글이 '결산 보기'로 바뀐다 */
+export const isDone = (r: Room) => read<string>(DONE_KEY) === r.id
+export const writeDone = (r: Room) => write(DONE_KEY, r.id)
 export const readKeep = () => read<string>(KEEP_KEY)
 export const writeKeep = (id: string | null) => write(KEEP_KEY, id)
