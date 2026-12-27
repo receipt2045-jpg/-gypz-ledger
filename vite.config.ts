@@ -63,6 +63,12 @@ const OG_PAGES: OgPage[] = [
     image: 'https://moabuli.com/og-values.png?v=3',
   },
   {
+    dir: 'year-review',
+    title: '부부 연말회고 · 2027년 계획까지 한 번에',
+    description: '각자 폰에서 질문 4개를 적고, 둘 다 적으면 같이 봐요.',
+    image: 'https://moabuli.com/og-year-review.png?v=1',
+  },
+  {
     dir: 'auto',
     title: '모아불리 · 애 보면서 만든 콘텐츠 자동화 구조',
     description: '새벽에 한 줄 보내고 자면 아침에 릴스 초안이 와 있어요. 결영이네가 육아하면서 실제로 돌리는 구조와 AI 자동화반 신청서.',

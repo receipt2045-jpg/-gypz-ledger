@@ -70,6 +70,7 @@ import Share from './pages/Share'
 import PublicNews from './pages/PublicNews'
 import Roadmap from './pages/Roadmap'
 import YearGoal from './pages/YearGoal'
+import YearReview from './pages/YearReview'
 import { syncPushToken } from './lib/pushNative'
 import { AutoLogRunner } from './components/AutoLogRunner'
 
@@ -101,6 +102,8 @@ export default function App() {
         {/* 육아하면서 만든 AI 자동화 구조 + AI 자동화반 신청서 (2026-11-30) — 릴스 댓글 링크 */}
         <Route path="/auto" element={<Auto />} />
         <Route path="/values" element={<Values />} />
+        {/* 부부 연말회고 (2026-12-27) — 배우자가 보낸 링크로 바로 들어오는 자리 */}
+        <Route path="/year-review" element={<YearReview />} />
         {/* 무불소 아기치약 10종 비교 + 양치 파우치 3종 (2026-11-21) — 인스타 링크로 들어오는 자리 */}
         <Route path="/toothpaste" element={<Toothpaste />} />
         <Route path="/moraxella" element={<Moraxella />} />

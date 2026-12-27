@@ -16,7 +16,7 @@ describe('개인정보처리방침 — 푸시 알림 (2026-11-04)', () => {
         </Routes>
       </MemoryRouter>,
     )
-    expect(screen.getByText('시행일 2026-12-24')).toBeInTheDocument()
+    expect(screen.getByText('시행일 2026-12-27')).toBeInTheDocument()
     const text = document.body.textContent ?? ''
     expect(text).toContain('푸시 토큰')
     expect(text).toContain('Firebase Cloud Messaging')
@@ -27,7 +27,7 @@ describe('개인정보처리방침 — 푸시 알림 (2026-11-04)', () => {
   })
 
   it('정적 사본(public/privacy.html)도 같이 고쳤다', () => {
-    expect(html).toContain('시행일 2026-12-24')
+    expect(html).toContain('시행일 2026-12-27')
     expect(html).toContain('푸시 토큰')
     expect(html).toContain('Firebase Cloud Messaging')
     expect(html).toContain('(광고)')
@@ -100,6 +100,27 @@ describe('개인정보처리방침 — 안드로이드 앱이 결제 알림을 �
       '카드·페이 앱의 결제 알림만 앱이 닫혀 있을 때도 읽어 서버로 보냅니다',
       '카카오톡·문자와 다른 앱의 알림 내용은 읽지 않습니다',
       '바로 멈추고 폰에 남은 것도 지웁니다',
+    ]) {
+      expect(flat(document.body.textContent ?? '')).toContain(s)
+      expect(flat(html)).toContain(s)
+    }
+  })
+})
+
+describe('개인정보처리방침 — 부부 연말회고 (2026-12-27)', () => {
+  it('무엇을 저장하고 언제 지우는지를 두 곳에 똑같이 적었다', () => {
+    render(
+      <MemoryRouter initialEntries={['/legal/privacy']}>
+        <Routes>
+          <Route path="/legal/:doc" element={<Legal />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    const flat = (s: string) => s.replace(/\s+/g, ' ')
+    for (const s of [
+      '부부 연말회고(선택): 로그인하지 않아도 이용할 수 있으며, 이용자가 적은 답과 목표만 저장합니다',
+      '링크를 가진 사람은 답을 볼 수 있습니다',
+      '마지막으로 적은 날부터 60일 뒤 파기',
     ]) {
       expect(flat(document.body.textContent ?? '')).toContain(s)
       expect(flat(html)).toContain(s)

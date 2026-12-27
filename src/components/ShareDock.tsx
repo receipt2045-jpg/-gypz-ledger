@@ -31,7 +31,8 @@ export default function ShareDock() {
     }
   }, [item])
 
-  if (!item) return null
+  // 부부 연말회고는 배우자에게 보내는 버튼과 헷갈려서 바를 띄우지 않는다 (2026-12-27)
+  if (!item || item.slug === 'year-review') return null
   // 아래 탭이 있는 화면(계산기)에선 폰에서 화면 끝에 붙인다 — 떠 있으면 탭 전체를 덮어 다른 메뉴로 못 갔다 (2026-12-22)
   const inTabs = /^\/(calc|info)\//.test(pathname)
   const label = viewsLabel(views)

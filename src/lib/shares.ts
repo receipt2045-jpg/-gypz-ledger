@@ -45,6 +45,17 @@ export const parseShareCategory = (v: string | null): ShareCategory | null =>
 
 export const SHARES: ShareItem[] = [
   {
+    slug: 'year-review',
+    path: '/year-review',
+    title: '부부 연말회고, 2027년 계획까지 한 번에',
+    sub: '각자 폰에서 질문 4개, 같이 2개만 적으면 우리 부부 결산을 그림 한 장으로 저장할 수 있어요',
+    category: '재테크',
+    date: '2026-12-27',
+    minutes: 10,
+    emoji: '📝',
+    tint: 'bg-blue-50',
+  },
+  {
     slug: 'auto',
     path: '/auto',
     title: '애 보면서 만든 콘텐츠 자동화 구조',
@@ -235,7 +246,7 @@ export type ShareFormat = '계산기' | '비교·정리' | '칼럼' | '집밥'
 export const SHARE_FORMATS: ShareFormat[] = ['계산기', '비교·정리', '칼럼', '집밥']
 
 /** 우리집 숫자를 넣으면 답이 나오는 자료 — 새 계산기를 올리면 여기 한 줄 */
-const CALC_SLUGS = new Set(['cofix', 'child-benefit', 'home-loan', 'home-cost', 'leave', 'values'])
+const CALC_SLUGS = new Set(['cofix', 'child-benefit', 'home-loan', 'home-cost', 'leave', 'values', 'year-review'])
 
 export function shareFormat(item: ShareItem): ShareFormat {
   if (item.path.startsWith('/column/')) return '칼럼'
