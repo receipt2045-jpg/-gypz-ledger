@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Share2 } from 'lucide-react'
 import Card from './Card'
 import ProgressBar from './ProgressBar'
@@ -7,8 +7,12 @@ import { cutTotal, goalPct, reportTitle, savingPct } from '../lib/yearGoal'
 import { abbreviateKRW, formatYmKorean } from '../lib/format'
 import type { YearGoal } from '../types'
 
-/** 우리집 저축 레포트 — 보이는 그림 그대로 공유된다. 금액은 처음부터 가려 둔다 */
-export default function YearReport({ goal }: { goal: YearGoal }) {
+/**
+ * 우리집 저축 레포트 — 보이는 그림 그대로 공유된다. 금액은 처음부터 가려 둔다.
+ * PC(가로 1024px 이상): 왼쪽에 공유할 그림과 버튼, 오른쪽에 목표·지출. 폰에서는 한 줄 (2026-12-27).
+ * children은 맨 끝에 붙는 버튼.
+ */
+export default function YearReport({ goal, children }: { goal: YearGoal; children?: ReactNode }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const [hide, setHide] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -34,8 +38,8 @@ export default function YearReport({ goal }: { goal: YearGoal }) {
   }
 
   return (
-    <div className="space-y-4">
-      <div>
+    <div className="space-y-4 lg:grid lg:grid-cols-[420px_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
+      <div className="lg:sticky lg:top-8">
         <canvas
           ref={ref}
           role="img"
@@ -65,33 +69,36 @@ export default function YearReport({ goal }: { goal: YearGoal }) {
         </p>
       </div>
 
-      <Card>
-        <p className="text-[15px] font-bold text-ink">
-          {goal.year}년에는 {next}%까지
-        </p>
-        <p className="mt-1 text-[13.5px] text-sub">
-          한 달 저축 {abbreviateKRW(goal.saving)} → {abbreviateKRW(goal.saving + cutTotal(goal.cuts))}
-        </p>
-        <div className="mt-3 space-y-2.5">
-          {goal.cuts.map((c) => (
-            <div key={c.category} className="flex justify-between text-[14px]">
-              <span className="font-semibold text-sub">{c.category}</span>
-              <span className="tnum font-bold text-ink">
-                {abbreviateKRW(c.from)} → <span className="text-brand">{abbreviateKRW(c.to)}</span>
-              </span>
-            </div>
-          ))}
-        </div>
-      </Card>
+      <div className="min-w-0 space-y-4">
+        <Card>
+          <p className="text-[15px] font-bold text-ink">
+            {goal.year}년에는 {next}%까지
+          </p>
+          <p className="mt-1 text-[13.5px] text-sub">
+            한 달 저축 {abbreviateKRW(goal.saving)} → {abbreviateKRW(goal.saving + cutTotal(goal.cuts))}
+          </p>
+          <div className="mt-3 space-y-2.5">
+            {goal.cuts.map((c) => (
+              <div key={c.category} className="flex justify-between text-[14px]">
+                <span className="font-semibold text-sub">{c.category}</span>
+                <span className="tnum font-bold text-ink">
+                  {abbreviateKRW(c.from)} → <span className="text-brand">{abbreviateKRW(c.to)}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
 
-      <Card>
-        <p className="text-[15px] font-bold text-ink">한 달 평균 어디에 썼을까요</p>
-        <CatBars cats={goal.cats} />
-        <p className="mt-3 text-[12.5px] text-cap">
-          {formatYmKorean(goal.months[0].ym)} ~ {formatYmKorean(goal.months[goal.months.length - 1].ym)},{' '}
-          {goal.months.length}개월 기준
-        </p>
-      </Card>
+        <Card>
+          <p className="text-[15px] font-bold text-ink">한 달 평균 어디에 썼을까요</p>
+          <CatBars cats={goal.cats} />
+          <p className="mt-3 text-[12.5px] text-cap">
+            {formatYmKorean(goal.months[0].ym)} ~ {formatYmKorean(goal.months[goal.months.length - 1].ym)},{' '}
+            {goal.months.length}개월 기준
+          </p>
+        </Card>
+        {children}
+      </div>
     </div>
   )
 }

@@ -267,7 +267,10 @@ export default function YearGoal() {
   )
 
   return (
-    <div className="mx-auto min-h-screen max-w-app space-y-4 bg-bg px-4 pb-16 pt-3">
+    // PC(가로 1024px 이상): 레포트는 두 칸이라 넓게, 나머지 단계는 한 줄로 읽기 좋은 너비 (2026-12-27)
+    <div
+      className={`mx-auto min-h-screen max-w-app space-y-4 bg-bg px-4 pb-16 pt-3 lg:px-10 lg:pt-8 ${step === 'report' ? 'lg:max-w-[1040px]' : 'lg:max-w-[720px]'}`}
+    >
       <div className="flex items-center gap-1">
         <button onClick={back[step]} aria-label="뒤로" className="-ml-2 flex h-10 w-10 items-center justify-center text-ink">
           <ChevronLeft size={24} />
@@ -570,13 +573,12 @@ export default function YearGoal() {
       )}
 
       {step === 'report' && saved && (
-        <>
-          <YearReport goal={saved} />
+        <YearReport goal={saved}>
           <div className="flex justify-center gap-6 pt-1 text-[14px] font-bold">
             <button onClick={() => go('source')} className="text-brand-dark">다시 만들기</button>
             <button onClick={remove} className="text-sub">레포트 지우기</button>
           </div>
-        </>
+        </YearReport>
       )}
 
       {busy && <p role="status" className="text-center text-[14px] font-semibold text-sub">{busy}</p>}

@@ -70,6 +70,7 @@ import Share from './pages/Share'
 import PublicNews from './pages/PublicNews'
 import Roadmap from './pages/Roadmap'
 import YearGoal from './pages/YearGoal'
+import PcShell from './components/PcShell'
 import YearReview from './pages/YearReview'
 import { syncPushToken } from './lib/pushNative'
 import { AutoLogRunner } from './components/AutoLogRunner'
@@ -392,7 +393,7 @@ function AppRoutes() {
         <Route path="/roadmap" element={<Roadmap />} />
         <Route path="/report" element={<Report />} />
         {/* 새해 목표·저축 레포트 (2026-12-24) — 홈 카드에서만 들어온다 */}
-        <Route path="/year-goal" element={<YearGoal />} />
+        <Route path="/year-goal" element={<PcShell active="/"><YearGoal /></PcShell>} />
         {/* 없는 주소면 빈 화면이 나왔다 — 홈으로 (사용성 점검 3순위, 2026-12-08) */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
