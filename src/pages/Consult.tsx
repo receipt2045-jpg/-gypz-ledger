@@ -185,7 +185,7 @@ export default function Consult() {
                       </span>
                       {/* 어떤 집에 맞는지 한 줄 (2026-12-02) */}
                       <span className="mt-1 block text-[12.5px] leading-snug text-cap">
-                        이런 집에 맞아요 · {p.fit}
+                        이런 부부에게 맞아요 · {p.fit}
                       </span>
                     </button>
                   ))}

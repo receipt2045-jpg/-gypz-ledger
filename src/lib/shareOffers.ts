@@ -98,7 +98,7 @@ export const AD_SLOTS: AdSlot[] = [
     id: 'consult',
     kicker: '결영이네 상담',
     title: '내집마련 대출·청약·매매 1:1 상담',
-    sub: '우리집 숫자로 뭘 먼저 할지 같이 순서를 짜요',
+    sub: '우리집은 뭐부터 하면 좋을지 알려드려요',
     cta: '상담 신청하기',
     to: '/consult',
   },

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import SiteFooter from "../components/SiteFooter";
+import { KAKAO_CHAT } from "../lib/business";
 import { GROBLE_PAY, payHidden } from "../lib/groble";
 
 /**
@@ -60,6 +61,7 @@ const CSS = `
 .ci .flow b { display:block; font-size:16.5px; }
 .ci .flow span { font-size:14.5px; color:var(--sub); }
 .ci .note { margin-top:26px; font-size:14px; color:var(--sub); }
+.ci .note a { text-decoration:underline; text-underline-offset:3px; }
 .ci .note p { padding:7px 0; border-bottom:1px solid var(--line); }
 .ci .people { display:flex; gap:12px; margin-top:24px; }
 .ci .people div { flex:1; border:2px solid var(--navy); padding:18px 14px; }
@@ -171,20 +173,22 @@ export default function ConsultInfo() {
           <h1>
             우리 예산으로
             <br />
-            어디를 사야 할지
+            어떤 집을
             <br />
-            <span className="pk">숫자로</span> 같이 봐요
+            <span className="pk">살 수 있을까요?</span>
           </h1>
           <p className="lead l1">
-            대출은 얼마까지, 지금 살지 더 모을지,
-            <br />
-            봐둔 단지가 괜찮은지.
-            <br />두 분 숫자를 놓고 한 시간 동안 같이 정해요.
+            대출은 얼마까지 받을지, 지금 살지 더 모을지, 봐둔 단지는
+            괜찮은지 한 시간 동안 하나씩 알려드려요.
           </p>
           <div className="route">
             <div>
+              <span>결혼 전</span>
+              <b>빚 3천만 원</b>
+            </div>
+            <div>
               <span>5년 전</span>
-              <b>빚 3천만 원, 천안 구축</b>
+              <b>천안 구축</b>
             </div>
             <div>
               <span>지금</span>
@@ -192,11 +196,11 @@ export default function ConsultInfo() {
             </div>
             <div>
               <span>그사이</span>
-              <b>부동산 사고팔기 10번</b>
+              <b>부동산 거래 10번</b>
             </div>
           </div>
           <p className="lead l2" style={{ fontSize: 14.5 }}>
-            부모님 도움 없이, 청약 당첨 없이 저희 부부가 지나온 길이에요.
+            부모님 도움도, 청약 당첨도 없었어요.
           </p>
         </section>
 
@@ -227,18 +231,18 @@ export default function ConsultInfo() {
             </div>
           </div>
           <p className="after">
-            유튜브로 공부할수록 더 헷갈리는 이유가 있어요.
-            <br />다 맞는 말인데 <b className="hl">우리집 숫자</b>가 빠져
-            있거든요.
+            유튜브는 볼수록 더 헷갈리죠.
+            <br />다 맞는 말 같은데,{" "}
+            <b className="hl">그래서 우리는 뭘 해야 하는지</b> 모르겠고요.
           </p>
         </section>
 
         <section>
-          <span className="label">상담 60분</span>
+          <span className="label">상담 순서</span>
           <h2 className="h2s" style={{ marginTop: 8 }}>
-            한 시간은
+            한 시간 동안
             <br />
-            이렇게 흘러가요
+            이렇게 상담해요
           </h2>
           <div className="steps" style={{ marginTop: 20 }}>
             {STEPS.map(([t, d], i) => (
@@ -254,10 +258,10 @@ export default function ConsultInfo() {
           <div className="quote">
             "1년에 7, 8천을 모을 수 있으면
             <br />
-            집 사는 거 보류하라고 말할 수도 있어요.
+            저는 집 사는 거 보류하라고 말할 수도 있어요.
             <br />
-            근데 5, 6천이면 그 돈이 지금 굉장히 애매해요."
-            <small>실제 상담에서 한 말이에요</small>
+            근데 5, 6천이란 돈이 지금 굉장히 애매해요."
+            <small>실제 상담에서 한 말이에요. 답은 집마다 달라요.</small>
           </div>
         </section>
 
@@ -266,6 +270,10 @@ export default function ConsultInfo() {
             상담은
             <br />두 가지예요
           </h2>
+          <p className="note" style={{ marginTop: 14 }}>
+            매매 상담은 서울, 경기, 인천, 천안, 청주, 대전, 세종만 해요. 그 밖의
+            지역은 방향 잡는 상담만 돼요.
+          </p>
           <div className="plans">
             <div className="plan">
               <span className="tag">한 번에 방향 잡기</span>
@@ -274,16 +282,16 @@ export default function ConsultInfo() {
                 30만 원<small>1시간 온라인</small>
               </div>
               <ul>
-                <li>상담 전 신청서로 우리집 숫자 받기</li>
-                <li>화면 공유로 60분 같이 보기</li>
-                <li>대안 단지 1, 2, 3순위</li>
+                <li>상담 전에 신청서로 우리집 상황 확인</li>
+                <li>화면 공유로 60분 상담</li>
+                <li>예산에 맞는 단지 1, 2, 3순위</li>
                 <li>다음 할 일 순서 정리</li>
               </ul>
               <div className="fit">
-                이런 집에 맞아요
+                이런 부부에게 맞아요
                 <br />
                 <b style={{ color: "var(--navy)" }}>
-                  대출, 청약, 매매 중 뭘 먼저 할지 순서부터 잡고 싶은 집
+                  대출, 청약, 매매 중 뭘 먼저 할지 고민인 부부
                 </b>
               </div>
               {!noPay && (
@@ -301,18 +309,19 @@ export default function ConsultInfo() {
                 100만 원<small>최대 3개월</small>
               </div>
               <ul>
-                <li>기본 상담 60분 전부</li>
-                <li>최대 3개월, 그 전에 계약하면 계약한 날까지</li>
-                <li>자금 계획부터 같이</li>
-                <li>임장 다녀온 단지 같이 보기</li>
+                <li>기본 상담 60분 포함</li>
+                <li>최대 3개월, 그전에 계약하면 계약한 날까지</li>
+                <li>온라인 화상과 카카오톡으로 진행</li>
+                <li>자금 계획 세우기</li>
+                <li>임장 다녀오신 단지 온라인으로 상담</li>
                 <li>계약 전 마지막 점검</li>
               </ul>
               <div className="fit">
-                이런 집에 맞아요
+                이런 부부에게 맞아요
                 <br />
                 <b style={{ color: "var(--navy)" }}>
-                  몇 달 안에 집을 사려고, 자금 계획부터 계약 전 점검까지 같이
-                  보고 싶은 집
+                  몇 달 안에 집을 살 계획이고, 계약 전까지 같이 준비하고 싶은
+                  부부
                 </b>
               </div>
               {!noPay && (
@@ -326,13 +335,13 @@ export default function ConsultInfo() {
         </section>
 
         <section>
-          <span className="label">원팀 프로젝트에서 상담 받은 부부</span>
+          <span className="label">원팀 프로젝트에서 상담받은 부부</span>
           <div className="review">
             "강의들도 좋았지만 내집마련 1대1 상담이 크게 도움이 된 것 같아요!!
             사실 좀 많이 꼬여있어서 막막했는데 여러 조언을 해주시면서{" "}
             <b className="hl">풀 수 있는 방법이 있다는게</b> 막힌 곳을 뻥
             뚫어주는 상담이였어요"
-            <small>원팀 프로젝트 수강 후기 그대로 옮겼어요</small>
+            <small>원팀 프로젝트 수강 후기를 그대로 옮겼어요</small>
           </div>
           <h2 className="h2p" style={{ marginTop: 52 }}>
             상담하는
@@ -357,7 +366,7 @@ export default function ConsultInfo() {
               <span>
                 모아불리 가계부 만든 사람
                 <br />
-                인스타 9.7만
+                인스타 팔로워 9.7만
                 <br />
                 원팀 프로젝트 운영
               </span>
@@ -370,7 +379,7 @@ export default function ConsultInfo() {
             100장, 세무 상담비로 70만 원을 쓰고 나서야 겨우 끝났어요.
             <br />
             <br />
-            그때 배운 순서를 두 분 숫자에 맞춰 같이 짚어드릴게요.
+            두 분은 저희처럼 헤매지 않게 순서대로 알려드릴게요.
           </p>
         </section>
 
@@ -391,28 +400,33 @@ export default function ConsultInfo() {
           </div>
           <div className="note">
             <p>
-              주로 보는 지역은 서울, 경기, 인천, 천안, 청주, 대전, 세종이에요.
-              그 밖의 지역은 신청서에 적어주시면 먼저 말씀드릴게요.
-            </p>
-            <p>
-              상담 내용은 판단을 돕는 참고 자료예요. 사고파는 결정과 결과의
-              책임은 두 분께 있어요.
+              상담 내용은 참고만 해 주세요. 집을 사고파는 결정과 책임은 두
+              분께 있어요.
             </p>
             <p>주식이나 종목 상담은 하지 않아요.</p>
             <p>
-              상담 날짜 전에 취소하시면 전액 돌려드려요. 상담을 시작한 뒤에는
-              환불이 어려워요.
+              기본 상담은 상담 날짜 전에 취소하시면 전액 돌려드려요. 상담을
+              시작한 뒤에는 환불이 어려워요.
+            </p>
+            <p>
+              프리미엄 상담은 첫 상담 날짜 전에 취소하시면 전액 돌려드려요. 첫
+              상담을 시작한 뒤에는 남은 기간을 보고 상의해서 정해요.
+            </p>
+            <p>
+              취소는{" "}
+              <a href={KAKAO_CHAT} target="_blank" rel="noreferrer">
+                카카오톡 오픈채팅
+              </a>
+              으로 말씀해 주세요.
             </p>
           </div>
         </section>
 
         <section className="cta">
           <h2>
-            공부는 할 만큼 하셨으면
+            내집마련,
             <br />
-            이제 <span className="pk">우리집 숫자</span>로
-            <br />
-            정할 차례예요
+            <span className="pk">뭐부터 할지</span> 알려드릴게요
           </h2>
           {!noPay && (
             <div className="btns">
@@ -434,7 +448,21 @@ export default function ConsultInfo() {
             </Link>
           )}
           <p style={{ marginTop: 14, fontSize: 13.5, color: "var(--sub)" }}>
-            결영이네, 문의는 카카오톡 채널로 주세요
+            궁금한 점은{" "}
+            <a
+              href={KAKAO_CHAT}
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                fontWeight: 700,
+                color: "var(--navy)",
+                textDecoration: "underline",
+                textUnderlineOffset: 3,
+              }}
+            >
+              결영이네 카카오톡 오픈채팅
+            </a>
+            으로 물어봐 주세요
           </p>
         </section>
         <div style={{ padding: "0 20px" }}>
@@ -447,25 +475,25 @@ export default function ConsultInfo() {
 
 const STEPS: [string, string][] = [
   [
-    "신청서 숫자부터 되짚어요",
-    "현금, 월 실수령액, 한 달에 낼 수 있는 이자. 이 숫자를 왜 이렇게 적으셨는지부터 여쭤봐요.",
+    "신청서 내용부터 확인해요",
+    "현금, 월 실수령액, 한 달에 낼 수 있는 이자를 왜 그만큼 적으셨는지부터 여쭤봐요.",
   ],
   [
-    "빠진 네 가지를 채워요",
-    "청약 현황, 지금 집 만기, 혼인신고 시점, 집 가져본 적 있는지. 이걸 모르면 예산 계산이 통째로 틀어져요.",
+    "네 가지를 더 여쭤봐요",
+    "청약 넣은 게 있는지, 전월세 만기는 언제인지, 혼인신고는 하셨는지, 집을 가져본 적 있는지요. 모르고 시작하면 예산이 통째로 틀어져요.",
   ],
   [
-    "1년에 얼마 모을 수 있는지 물어요",
-    "이 답이 마지막에 '지금 살까, 모을까'를 가르는 기준이 돼요.",
+    "1년에 얼마 모을 수 있는지 여쭤봐요",
+    "지금 살지, 더 모을지 정할 때 이 답이 꼭 필요해요.",
   ],
   [
-    "봐두신 단지부터 지도로 열어요",
-    "찍어두신 곳부터 같이 봐요. 그다음 예산 안에서 대안 단지를 1, 2, 3순위로 보여드려요.",
+    "봐두신 단지부터 확인해요",
+    "지도를 보면서 괜찮은 곳인지 말씀드리고, 예산에 맞는 다른 단지도 1, 2, 3순위로 알려드려요.",
   ],
-  ["지금 살지, 모을지 정해요", "단지를 눈으로 본 다음에 판단해야 와닿거든요."],
+  ["지금 살지, 모을지 정해요", "단지를 먼저 봐야 감이 와요."],
   [
     "다음에 할 일을 적고 끝내요",
-    "대출 한도 조회, 임장 갈 곳, 잔금 시기까지 순서대로요.",
+    "대출 한도 조회, 임장 갈 곳, 잔금 시기를 순서대로 정리해요.",
   ],
 ];
 
@@ -475,7 +503,7 @@ const FLOW: [string, string][] = [
     "상담 신청서 작성",
     "결제가 끝나면 바로 신청서 화면으로 넘어가요. 현금, 월급, 관심 지역, 봐둔 단지를 적어주세요",
   ],
-  ["일정 연락", "신청서를 보고 적어주신 연락처로 날짜를 맞춰요"],
+  ["일정 연락", "신청서를 보고 3영업일 안에 연락드려 날짜를 맞춰요"],
   ["온라인 상담", "화면 공유로 지도를 같이 보면서 진행해요"],
 ];
 

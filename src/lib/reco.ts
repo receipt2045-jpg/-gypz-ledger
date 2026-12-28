@@ -103,7 +103,7 @@ export function settleReco(surplus: number): RecoCard | null {
     body: '같은 고민을 하는 부부들과 함께 공부해요',
     cta: '원팀프로젝트 알아보기',
     href: ONETEAM_URL,
-    sub: { label: '우리집 숫자로 1:1 상담 받기', to: '/consult' },
+    sub: { label: '결영이네 1:1 상담 받기', to: '/consult' },
   }
 }
 

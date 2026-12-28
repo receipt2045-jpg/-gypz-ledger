@@ -519,7 +519,7 @@ function QnaDetail({ id }: { id: string }) {
       </button>
 
       <div className="rounded-card bg-white p-4 shadow-card">
-        <p className="text-[13px] font-bold text-sub">우리집 숫자로 자세히 보고 싶다면</p>
+        <p className="text-[13px] font-bold text-sub">우리집 상황을 더 자세히 물어보고 싶다면</p>
         <div className={`mt-2.5 grid gap-2 ${oneteamHidden() ? 'grid-cols-1' : 'grid-cols-2'}`}>
           <button
             onClick={() => navigate('/consult')}

@@ -5,6 +5,9 @@
 export const SERVICE = '모아불리'
 export const CONTACT = 'receipt2045@gmail.com'
 
+/** 상담 문의·취소를 받는 결영이네 카카오톡 오픈채팅 (2026-12-29 결영) */
+export const KAKAO_CHAT = 'https://open.kakao.com/me/weddingreceipt'
+
 export const BIZ = {
   name: '마이머니플랜', // 상호
   ceo: '김선숙', // 대표자
