@@ -45,6 +45,17 @@ export const parseShareCategory = (v: string | null): ShareCategory | null =>
 
 export const SHARES: ShareItem[] = [
   {
+    slug: 'jeonse',
+    path: '/jeonse',
+    title: '전세 vs 월세, 우리 집은 뭐가 나을까?',
+    sub: '숫자 네 개만 넣으면 월세가 얼마보다 싸야 이득인지 바로 나와요',
+    category: '내집마련',
+    date: '2026-12-28',
+    minutes: 2,
+    emoji: '🏠',
+    tint: 'bg-sky-50',
+  },
+  {
     slug: 'year-review',
     path: '/year-review',
     title: '부부 연말회고, 2027년 계획까지 한 번에',
@@ -246,7 +257,7 @@ export type ShareFormat = '계산기' | '비교·정리' | '칼럼' | '집밥'
 export const SHARE_FORMATS: ShareFormat[] = ['계산기', '비교·정리', '칼럼', '집밥']
 
 /** 우리집 숫자를 넣으면 답이 나오는 자료 — 새 계산기를 올리면 여기 한 줄 */
-const CALC_SLUGS = new Set(['cofix', 'child-benefit', 'home-loan', 'home-cost', 'leave', 'values', 'year-review'])
+const CALC_SLUGS = new Set(['jeonse', 'cofix', 'child-benefit', 'home-loan', 'home-cost', 'leave', 'values', 'year-review'])
 
 export function shareFormat(item: ShareItem): ShareFormat {
   if (item.path.startsWith('/column/')) return '칼럼'

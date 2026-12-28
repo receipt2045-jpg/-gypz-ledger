@@ -58,6 +58,7 @@ import GiftGuide from './pages/GiftGuide'
 import ChildBenefit from './pages/ChildBenefit'
 import Coupang from './pages/Coupang'
 import Cofix from './pages/Cofix'
+import JeonseWolse from './pages/JeonseWolse'
 import Survey from './pages/Survey'
 import Auto from './pages/Auto'
 import Values from './pages/Values'
@@ -99,6 +100,8 @@ export default function App() {
         <Route path="/coupang" element={<Coupang />} />
         {/* 코픽스 오르면 이자 얼마 더 (2026-11-17) — 머니그랩 코픽스 툰 댓글로 받은 링크가 오는 자리 */}
         <Route path="/cofix" element={<Cofix />} />
+        {/* 전세 vs 월세 계산기 (2026-12-28) — 돼지툰 댓글로 받은 링크가 오는 자리 */}
+        <Route path="/jeonse" element={<JeonseWolse />} />
         <Route path="/survey" element={<Survey />} />
         {/* 육아하면서 만든 AI 자동화 구조 + AI 자동화반 신청서 (2026-11-30) — 릴스 댓글 링크 */}
         <Route path="/auto" element={<Auto />} />

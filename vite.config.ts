@@ -69,6 +69,12 @@ const OG_PAGES: OgPage[] = [
     image: 'https://moabuli.com/og-year-review.png?v=1',
   },
   {
+    dir: 'jeonse',
+    title: '모아불리 · 전세 vs 월세 계산기',
+    description: '숫자 네 개만 넣으면 월세가 얼마보다 싸야 이득인지 바로 나와요.',
+    image: 'https://moabuli.com/og-jeonse.png?v=1',
+  },
+  {
     dir: 'auto',
     title: '모아불리 · 애 보면서 만든 콘텐츠 자동화 구조',
     description: '새벽에 한 줄 보내고 자면 아침에 릴스 초안이 와 있어요. 결영이네가 육아하면서 실제로 돌리는 구조와 AI 자동화반 신청서.',
