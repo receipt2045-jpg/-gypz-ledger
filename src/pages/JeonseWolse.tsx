@@ -6,6 +6,7 @@ import { abbreviateKRW, formatComma } from '../lib/format'
 import {
   DEFAULT_JEONSE,
   GAP_STEPS,
+  GUARANTEE_LIMIT_LOCAL,
   JEONSE_BASE_DATE,
   JEONSE_SAVE_KEY,
   RATE_STEPS,
@@ -78,7 +79,7 @@ export default function JeonseWolse() {
         />
       }
       side={
-        <ShareSection no={1} title="집 두 개 숫자 넣기">
+        <ShareSection no={1} title="두 집 금액 넣기">
           <div className="space-y-4">
             <Field label="전세금">
               <AmountInput
@@ -104,7 +105,7 @@ export default function JeonseWolse() {
                 onChange={(rent) => set({ rent })}
               />
             </Field>
-            <Field label="전세대출 금리" hint="은행에서 받은 숫자로">
+            <Field label="전세대출 금리" hint="은행에서 안내받은 금리">
               <NumberBox
                 label="전세대출 금리"
                 value={v.rate}
@@ -123,7 +124,7 @@ export default function JeonseWolse() {
               aria-expanded={more}
               className="flex w-full items-center justify-between rounded-xl bg-bg px-4 py-3 text-left text-[14px] font-bold text-sub"
             >
-              더 자세히 · 내 돈 이자, 보증보험, 연말정산
+              더 자세히 · 예금 이자, 보증보험, 연말정산
               {more ? <ChevronDown size={17} /> : <ChevronRight size={17} />}
             </button>
 
@@ -142,7 +143,7 @@ export default function JeonseWolse() {
                     </p>
                   )}
                 </Field>
-                <Field label="내 돈을 예금에 넣으면" hint="비우면 대출 금리와 똑같이">
+                <Field label="내 돈의 예금 금리" hint="비우면 대출 금리로 계산해요">
                   <NumberBox
                     label="내 돈 예금 금리"
                     value={v.ownRate}
@@ -152,31 +153,35 @@ export default function JeonseWolse() {
                 </Field>
                 <Chips<Guarantee>
                   label="전세 보증보험"
-                  hint="집주인이 전세금을 못 돌려줄 때를 대비하는 보험이에요"
+                  hint={`집주인이 전세금을 안 돌려줄 때를 대비하는 보험이에요${
+                    v.guarantee !== 'none' && v.jeonse > GUARANTEE_LIMIT_LOCAL
+                      ? '. 전세금이 수도권 7억원, 그 밖의 지역 5억원을 넘으면 가입할 수 없어요'
+                      : ''
+                  }`}
                   value={v.guarantee}
                   options={[
                     ['none', '안 넣기'],
                     ['apt', '아파트'],
-                    ['etc', '빌라·그 밖'],
+                    ['etc', '빌라 등'],
                   ]}
                   onChange={(guarantee) => set({ guarantee })}
                 />
                 {v.guarantee !== 'none' && (
                   <Chips<DebtRatio>
-                    label="집값에서 전세금과 집주인 빚이 차지하는 만큼"
-                    hint="높을수록 보험료가 비싸요. 모르면 가운데로 두세요"
+                    label="이 집의 부채비율"
+                    hint="(전세금 + 내 보증금보다 앞선 빚) ÷ (집값의 90%)이에요. 높을수록 보험료가 비싸요. 모르면 가운데를 고르세요"
                     value={v.debtRatio}
                     options={[
                       ['70', '70% 이하'],
-                      ['80', '80% 이하'],
+                      ['80', '70~80%'],
                       ['over', '80% 넘음'],
                     ]}
                     onChange={(debtRatio) => set({ debtRatio })}
                   />
                 )}
                 <Chips<PayBand>
-                  label="연말정산까지 넣기 (내 연봉)"
-                  hint="무주택이고 공제 조건이 맞을 때예요. 월세 세액공제와 전세대출 소득공제를 양쪽에 같이 넣어요"
+                  label="연말정산까지 넣기 (내 총급여)"
+                  hint="총급여는 연봉에서 비과세 소득을 뺀 돈이에요. 무주택이고 공제 조건이 맞을 때만 고르세요. 월세에는 월세 세액공제, 전세에는 전세대출 소득공제를 넣어요"
                   value={v.pay}
                   wrap
                   options={[
@@ -206,36 +211,44 @@ export default function JeonseWolse() {
         <>
           <p className="font-semibold text-sub">계산 기준 ({JEONSE_BASE_DATE})</p>
           <ul className="mt-1.5 space-y-1">
-            <li>· 손익분기 월세 = (전세금 − 월세 보증금) × 금리 ÷ 12</li>
-            <li>· 전세 보증보험료: 주택도시보증공사(HUG) 요율표, 할인은 빼고 계산</li>
             <li>
-              · 월세 세액공제: 연봉 5,500만원 이하 17%, 8,000만원 이하 15%. 2027년에 내는 월세부터
-              한도 연 1,400만원
+              · 기본 계산: (전세금 − 월세 보증금) × 금리 ÷ 12. ‘더 자세히’에 입력하면 이자, 보험료,
+              세금까지 더하고 빼요
+            </li>
+            <li>· 전세 보증보험료: 주택도시보증공사(HUG) 요율표. 할인과 할증은 뺐어요</li>
+            <li>
+              · 월세 세액공제: 총급여 5,500만원 이하 17%, 8,000만원 이하 15%. 2027년에 내는 월세
+              기준이라 1년 월세 1,400만원까지 계산해요(2026년에 낸 월세는 1,000만원까지). 청년은
+              2027~2029년에 8,000만원 이하도 17%인데, 여기서는 15%로 계산해요
             </li>
             <li>
-              · 전세대출 소득공제: 1년 이자의 40%, 연 400만원까지. 줄어드는 세금은 연봉 구간마다 흔한
-              세율(15%·24%)로 어림
+              · 전세대출 소득공제: 갚은 원금과 이자의 40%, 청약저축과 합쳐 연 400만원까지. 여기서는
+              이자만 갚고 청약저축 공제는 없다고 보고, 줄어드는 세금은 세율 15%(총급여 8,000만원 넘으면 24%)로 어림해요
+            </li>
+            <li>
+              · 두 공제는 집 크기, 전입신고, 대출받은 시기, 종합소득금액 같은 조건이 더 있어요. 월세
+              한도는 부부가 합쳐서 계산하고, 낼 세금이 적으면 덜 돌려받아요
             </li>
           </ul>
           <p className="mt-3">
-            참고용 계산이에요. 금리와 보험료, 공제는 사람과 집에 따라 달라요. 계약하기 전에 은행과
-            보증기관에서 내 숫자를 확인해 주세요.
+            어림 계산이에요. 금리와 보험료, 공제는 사람과 집에 따라 달라요. 계약하기 전에 은행,
+            보증기관, 국세청에서 확인해 주세요.
           </p>
         </>
       }
     >
-      <ShareSection no={2} title="어느 쪽이 덜 나갈까">
+      <ShareSection no={2} title="어느 쪽이 더 쌀까">
         {ready ? (
           <>
             <div className="rounded-2xl bg-[#F2F7FF] px-5 py-5 text-center" aria-live="polite">
-              <p className="text-[14px] font-bold text-sub">월세가 이 금액보다 싸면 월세가 이득</p>
+              <p className="text-[14px] font-bold text-sub">월세가 이 금액보다 싸면 월세가 이득이에요</p>
               <p className="tnum mt-1 text-[36px] font-extrabold text-brand">
                 약 {man(r.breakEven)}만원
               </p>
               <p className="mt-1 text-[17px] font-extrabold text-ink">
                 {r.winner === 'same'
                   ? '지금 숫자로는 둘이 거의 같아요'
-                  : `${r.winner === 'rent' ? '월세' : '전세'}가 한 달에 약 ${man(r.diff)}만원 덜 나가요`}
+                  : `${r.winner === 'rent' ? '월세' : '전세'}가 한 달에 약 ${man(r.diff)}만원 더 싸요`}
               </p>
               {r.winner !== 'same' && (
                 <p className="tnum mt-1 text-[13.5px] text-sub">
@@ -248,14 +261,14 @@ export default function JeonseWolse() {
               name="전세로 살면"
               sub={
                 split
-                  ? `${eok(r.gap)}원이 더 묶여요`
+                  ? `보증금 차이 ${eok(r.gap)}원의 한 달 비용`
                   : `${eok(r.gap)}원 × ${v.rate}% ÷ 12`
               }
               total={r.jeonseMonthly}
               win={r.winner === 'jeonse'}
               rows={!split ? [] : [
                 [`대출 ${eok(r.loanPart)}원 이자`, r.loanInterest],
-                [`내 돈 ${eok(r.ownPart)}원이 받았을 이자`, r.ownInterest],
+                [`내 돈 ${eok(r.ownPart)}원의 예금 이자`, r.ownInterest],
                 [
                   `보증보험료 (연 ${guaranteeRate(v.jeonse, v.guarantee, v.debtRatio)}%)`,
                   r.guaranteeFee,
@@ -265,7 +278,7 @@ export default function JeonseWolse() {
             />
             <Side
               name="월세로 살면"
-              sub="한 달에 내는 월세"
+              sub={r.credit > 0 ? '월세에서 세액공제를 뺀 비용' : '한 달에 내는 월세'}
               total={r.rentMonthly}
               win={r.winner === 'rent'}
               rows={[
@@ -275,10 +288,14 @@ export default function JeonseWolse() {
             />
             <p className="mt-3 text-[12.5px] leading-relaxed text-cap">
               {v.deposit > 0 &&
-                `보증금 ${eok(v.deposit)}원은 전세든 월세든 똑같이 들어가는 돈이라 양쪽에서 뺐어요. `}
+                `보증금 ${eok(v.deposit)}원은 두 집에 똑같이 들어가서 뺐어요. `}
+              {split
+                ? r.ownPart > 0 &&
+                  '내 돈의 예금 이자는 통장에서 나가는 돈이 아니라, 전세금에 넣느라 못 받는 돈이에요. '
+                : '대출이 아닌 내 돈도 대출 금리로 계산했어요. '}
               {detailed
-                ? '세금과 보험료는 1년치를 12로 나눴어요.'
-                : '보증보험료와 연말정산은 아직 안 넣었어요. 위 ‘더 자세히’에서 넣을 수 있어요.'}
+                ? '세금과 보험료는 1년 금액을 12로 나눴어요.'
+                : '보증보험료와 연말정산은 ‘더 자세히’에서 넣을 수 있어요.'}
             </p>
           </>
         ) : (
@@ -296,8 +313,8 @@ export default function JeonseWolse() {
             <thead>
               <tr className="text-[12.5px] text-cap">
                 <th className="pb-2 text-left font-semibold">금리</th>
-                <th className="pb-2 text-right font-semibold">손익분기 월세</th>
-                <th className="pb-2 text-right font-semibold">덜 나가는 쪽</th>
+                <th className="pb-2 text-right font-semibold">똑같아지는 월세</th>
+                <th className="pb-2 text-right font-semibold">더 싼 쪽</th>
               </tr>
             </thead>
             <tbody>
@@ -326,8 +343,8 @@ export default function JeonseWolse() {
 
       <ShareSection no={ready ? 4 : 3} title="표에서 바로 찾기">
         <p className="mb-3 text-[14px] leading-relaxed text-sub">
-          전세금에서 월세 보증금을 뺀 금액을 왼쪽에서 찾으세요. 월세가 표 금액보다 싸면 월세가
-          이득이에요.
+          왼쪽에서 전세금과 월세 보증금의 차이를 찾으세요. 월세가 표 금액보다 싸면 월세가
+          이득이에요. 표는 만원 단위로 반올림했어요.
         </p>
         <table className="tnum w-full text-[14.5px]">
           <thead>
@@ -355,20 +372,22 @@ export default function JeonseWolse() {
         </table>
       </ShareSection>
 
-      <ShareSection no={ready ? 5 : 4} title="계약 전에 같이 볼 것">
+      <ShareSection no={ready ? 5 : 4} title="계약 전에 확인할 것">
         <ul className="space-y-2.5 text-[15px] leading-relaxed text-sub [&_b]:font-bold [&_b]:text-ink">
           <li className="rounded-2xl bg-bg p-4">
-            <b>관리비가 다르면</b> 월세 집이 더 비싼 만큼 월세 칸에 더해서 넣으세요.
+            <b>관리비가 다르면</b> 그 차이도 따로 비교하세요. 관리비는 세액공제가 안 돼서 월세 칸에
+            더하면 안 맞아요.
           </li>
           <li className="rounded-2xl bg-bg p-4">
-            <b>등기부등본은 월세도 똑같이</b> 확인하세요. 월세도 보증금이 들어가요.
+            <b>월세도 등기부등본을</b> 꼭 확인하세요. 월세도 보증금이 들어가요.
           </li>
           <li className="rounded-2xl bg-bg p-4">
-            <b>전세라면 보증보험부터</b> 되는 집인지 계약하기 전에 물어보세요. 안 되는 집도 있어요.
+            <b>전세라면 보증보험에 들 수 있는 집인지</b> 계약하기 전에 물어보세요. 안 되는 집도
+            있어요.
           </li>
           <li className="rounded-2xl bg-bg p-4">
-            <b>금액이 비슷하면</b> 큰돈이 덜 묶이는 쪽이 어디인지, 2년 뒤에 그 돈이 필요한지 둘이
-            같이 이야기해 보세요.
+            <b>금액이 비슷하면</b> 2년 안에 큰돈 쓸 일이 있는지 둘이 같이 이야기해 보세요. 있다면
+            보증금이 적은 쪽이 편해요.
           </li>
         </ul>
       </ShareSection>
@@ -400,7 +419,7 @@ function Side({
           {name}
           {win && (
             <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[11.5px] text-white">
-              덜 나가요
+              더 싸요
             </span>
           )}
           <span className="mt-0.5 block text-[12.5px] font-normal text-cap">{sub}</span>
