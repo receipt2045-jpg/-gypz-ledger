@@ -35,6 +35,8 @@ import { amIStaff } from '../lib/qna'
 import { deleteMyAccount, signOutEverywhere } from '../lib/db'
 import { deleteMyPushData } from '../lib/pushPrefs'
 import NotificationSettings from '../components/NotificationSettings'
+import { AppInstallButton } from '../components/AppInstall'
+import { installHidden } from '../lib/appInstall'
 import AutoLogSettings from '../components/AutoLogSettings'
 import { forgetPushToken } from '../lib/pushNative'
 import { forgetPaymentAlerts } from '../lib/paymentAlerts'
@@ -569,6 +571,19 @@ export default function Settings() {
                 </button>
               </div>
             </Card>
+
+            {/* 앱 받기 (2026-12-30) — 웹에서만. 홈 한 줄을 닫아도 여기엔 남는다 */}
+            {!installHidden() && (
+              <Card>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-[15px] font-bold text-ink">모아불리 앱</h2>
+                    <p className="mt-0.5 text-[13px] text-sub">홈 화면에서 바로 열려요</p>
+                  </div>
+                  <AppInstallButton />
+                </div>
+              </Card>
+            )}
 
             {/* 알림 (2026-11-04) — 앱에서만 스위치, 웹은 안내 한 줄 */}
             <Card>

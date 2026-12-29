@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import { SHARE_FORMATS, type ShareFormat } from '../lib/shares'
 import { useLedgerStore } from '../lib/store'
+import { AppInstallButton } from './AppInstall'
 
 export type ShareNavActive = '전체' | '오늘의 경제' | ShareFormat | null
 
@@ -54,6 +55,10 @@ export default function ShareNav({
               <span className="text-[18px] font-extrabold text-brand">{name}</span>
             )}
           </button>
+          {/* 앱 받기 (2026-12-30) — 인스타·톡방 링크로 홈을 안 거치고 오는 사람이 많다 */}
+          <span className="ml-auto lg:hidden">
+            <AppInstallButton />
+          </span>
         </div>
         <nav
           aria-label="자료 종류"
@@ -74,6 +79,9 @@ export default function ShareNav({
             </button>
           ))}
         </nav>
+        <span className="ml-auto hidden shrink-0 lg:block">
+          <AppInstallButton />
+        </span>
       </div>
     </div>
   )

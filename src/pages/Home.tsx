@@ -48,6 +48,7 @@ import {
 import { TERM_TIP } from '../lib/constants'
 import { NO_CONTRIBUTIONS, totalLeft } from '../lib/budgetPlan'
 import PushAskSheet from '../components/PushAskSheet'
+import { AppInstallStrip } from '../components/AppInstall'
 import {
   homeCatRows,
   periodNumbers,
@@ -157,6 +158,8 @@ export default function Home() {
       <PushAskSheet />
       {/* 결제 알림으로 바로 적은 것 (2026-12-20) */}
       <AutoLogNotice />
+      {/* 앱 받기 한 줄 (2026-12-30) — 웹에서만, ✕를 누르면 다시 안 뜬다 */}
+      <AppInstallStrip />
       {/* 기간 고르기(◀ 2026년 12월 ⌄ ▶) + 연간 리포트·집밥·설정 */}
       <div className="flex items-center justify-between gap-2 pt-2">
         <div className="relative flex items-center gap-0.5">

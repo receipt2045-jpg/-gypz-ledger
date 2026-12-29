@@ -1,6 +1,7 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import { BookOpen, Coins, Home, Newspaper, Settings } from 'lucide-react'
 import { useLedgerStore } from '../lib/store'
+import { AppInstallButton } from './AppInstall'
 
 /**
  * 하단 탭 (2026-09-30 개편).
@@ -160,6 +161,8 @@ export function SideNav({ active: given }: { active?: string } = {}) {
           )
         })}
       </div>
+      {/* 앱 받기 (2026-12-30) — 앱에서는 안 보인다. 맨 아래로 내리면 로그인 전 안내 바만큼 밀려 잘린다 */}
+      <AppInstallButton className="mt-4 flex items-center justify-center gap-1.5 rounded-xl bg-brand px-3 py-2.5 text-[14px] font-bold text-white hover:opacity-90" />
     </nav>
   )
 }
