@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
   createQuestion: vi.fn(),
   amIStaff: vi.fn(),
   addAnswer: vi.fn(),
+  reportQuestion: vi.fn(),
   createConsultRequest: vi.fn(),
 }))
 vi.mock('../lib/qna', async (orig) => ({ ...(await orig<typeof import('../lib/qna')>()), ...api }))
@@ -60,6 +61,31 @@ describe('묻고 답하기', () => {
     expect(await screen.findByText(Q.title)).toBeInTheDocument()
     expect(screen.getByText('답변 완료')).toBeInTheDocument()
     expect(screen.getAllByText('내집마련').length).toBeGreaterThan(0)
+  })
+
+  it('남의 질문은 신고할 수 있고, 신고하면 목록으로 간다', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    api.fetchQuestion.mockResolvedValue({ question: Q, answers: [] })
+    api.fetchQuestions.mockResolvedValue([])
+    api.reportQuestion.mockResolvedValue(undefined)
+    const { user } = open('/qna/q1')
+    await user.click(await screen.findByRole('button', { name: '신고' }))
+    expect(api.reportQuestion).toHaveBeenCalledWith(Q)
+    expect(await screen.findByText(/아직 질문이 없어요/)).toBeInTheDocument()
+  })
+
+  it('신고한 질문은 목록에 다시 안 보이고, 내 질문에는 신고가 없다', async () => {
+    localStorage.setItem('moabuli-qna-reported', JSON.stringify(['q1']))
+    api.fetchQuestions.mockResolvedValue([Q, { ...Q, id: 'q2', title: '다른 질문' }])
+    open('/qna')
+    expect(await screen.findByText('다른 질문')).toBeInTheDocument()
+    expect(screen.queryByText(Q.title)).toBeNull()
+    localStorage.removeItem('moabuli-qna-reported')
+
+    api.fetchQuestion.mockResolvedValue({ question: { ...Q, mine: true }, answers: [] })
+    open('/qna/q1')
+    expect(await screen.findByRole('button', { name: /지우기/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '신고' })).toBeNull()
   })
 
   it('콘텐츠 활용 안내를 확인해야 질문이 올라간다', async () => {

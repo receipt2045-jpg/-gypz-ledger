@@ -233,6 +233,40 @@ export async function setQuestionHidden(id: string, hidden: boolean) {
   if (error) throw error
 }
 
+// ── 신고 (2026-12-29, 앱스토어 심사 1.2 — 남이 쓴 글이 보이는 자리엔 신고가 있어야 한다) ──
+
+const REPORTED_KEY = 'moabuli-qna-reported'
+
+/** 이 기기에서 신고한 질문 — 신고한 사람에게는 다시 보이지 않는다 */
+export function reportedQuestions(): Set<string> {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(REPORTED_KEY) ?? '[]')
+    return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
+
+/** 신고는 의견(feedback)으로 들어온다 — 설정 › 받은 의견에서 보고 질문 화면에서 숨긴다 */
+export async function reportQuestion(q: Pick<Question, 'id' | 'title'>): Promise<void> {
+  const { data } = await supabase.auth.getSession()
+  const userId = data.session?.user.id
+  if (!userId) throw new Error('login')
+  const { error } = await supabase.from('feedback').insert({
+    user_id: userId,
+    rating: null,
+    message: `[질문 신고] ${q.title}\n${qnaLink(q.id)}`,
+    screen: '묻고 답하기 신고',
+    app_version: 'v1.0',
+  })
+  if (error) throw error
+  try {
+    localStorage.setItem(REPORTED_KEY, JSON.stringify([...reportedQuestions(), q.id].slice(-200)))
+  } catch {
+    // 저장을 못 해도 신고는 들어갔다
+  }
+}
+
 /** 공유 시트 → 안 되면 복사 */
 export async function shareLink(
   url: string,

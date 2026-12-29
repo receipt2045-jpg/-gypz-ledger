@@ -1,10 +1,18 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/react'
 import Monthly from './Monthly'
 import Yearly from './Yearly'
 import { renderScreen, seedStore, TEST_YM } from '../test/renderScreen'
 import { useLedgerStore } from '../lib/store'
 import { currentYm, shiftYm } from '../lib/format'
+
+// 넣어 두는 가계부가 TEST_YM(2026-08) — 오늘도 그 달로 맞춘다. 가계부는 오늘을 기준으로 달을 연다 (2026-12-29)
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 7, 15) })
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 const savedOccasions = () => useLedgerStore.getState().occasions
 
@@ -172,6 +180,7 @@ describe('가계부 탭 — 정산 취소', () => {
   })
 
   it('취소하면 내 정산만 풀리고 배우자 것은 남는다', async () => {
+    vi.setSystemTime(new Date(2026, 8, 2)) // 8월을 정산하고 9월이 된 뒤
     seedSettled([1, 2], true)
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     const { user } = renderScreen(<Monthly />)

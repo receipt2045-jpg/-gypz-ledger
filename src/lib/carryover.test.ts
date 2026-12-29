@@ -224,6 +224,14 @@ describe('openingYm — 가계부를 열 때 처음 보이는 달 (2026-11-17)',
       ),
     ).toBe('2026-11')
   })
+  it('몇 달 전에 멈춘 집은 이번 달부터 (2026-12-29)', () => {
+    expect(openingYm([{ ym: '2026-08', items: [], closed: false }], now)).toBe('2026-11')
+    expect(openingYm([{ ym: '2026-08', items: [], closed: true }], now)).toBe('2026-11')
+  })
+  it('자산은 지금까지처럼 정산할 달에 저장한다', () => {
+    const old = shiftYm(currentYm(), -4)
+    expect(assetEditYm([{ ym: old, items: [], closed: false }], [])).toBe(old)
+  })
   it('이번 달을 일찍 정산해도 이번 달', () => {
     expect(openingYm([{ ym: '2026-11', items: [], closed: true }], now)).toBe('2026-11')
   })

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, EyeOff, Share2, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, EyeOff, Flag, Share2, Trash2 } from 'lucide-react'
 import SiteFooter from '../components/SiteFooter'
 import { supabase } from '../lib/supabase'
 import { ONETEAM_URL } from '../components/CalcShell'
 import { oneteamHidden } from '../lib/groble'
+import { CONTACT } from '../lib/business'
 import {
   QNA_CATEGORIES,
   QNA_TEMPLATES,
@@ -19,6 +20,8 @@ import {
   isUntouchedTemplate,
   qnaLink,
   qnaListLink,
+  reportQuestion,
+  reportedQuestions,
   setQuestionHidden,
   shareLink,
   type Answer,
@@ -97,7 +100,11 @@ function QnaList() {
     let live = true
     setList(null)
     fetchQuestions(cat ?? undefined)
-      .then((q) => live && setList(q))
+      .then((q) => {
+        if (!live) return
+        const reported = reportedQuestions()
+        setList(q.filter((x) => !reported.has(x.id)))
+      })
       .catch(() => live && setError(true))
     return () => {
       live = false
@@ -441,6 +448,24 @@ function QnaDetail({ id }: { id: string }) {
               className="flex items-center gap-1"
             >
               <Trash2 size={13} /> 지우기
+            </button>
+          </div>
+        )}
+        {!q.mine && !staff && (
+          <div className="mt-3 flex justify-end">
+            <button
+              onClick={async () => {
+                if (!confirm('이 질문을 신고할까요? 신고하면 나에게는 더 보이지 않아요.')) return
+                try {
+                  await reportQuestion(q)
+                  navigate('/qna', { replace: true })
+                } catch {
+                  setMsg(`신고가 안 됐어요. 로그인하고 다시 누르거나 ${CONTACT} 로 알려 주세요`)
+                }
+              }}
+              className="flex min-h-[32px] items-center gap-1 text-[12px] text-cap"
+            >
+              <Flag size={13} /> 신고
             </button>
           </div>
         )}

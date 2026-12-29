@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { useLedgerStore } from './store'
 import Monthly from '../pages/Monthly'
@@ -20,7 +20,14 @@ const rec = (id: string, createdAt: string, amount = 10_000): Confession => ({
   createdAt,
 })
 
-beforeEach(() => between.mockReset())
+// 오늘 = 9월 20일 — 8월 정산이 남아 있어 가계부가 8월로 열린다
+beforeEach(() => {
+  between.mockReset()
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 8, 20) })
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
 
 describe('62일보다 앞선 소비 기록 (2026-11-17 의견: "이전에 입력해둔 소비기록이 사라져요")', () => {
   it('앞선 기간만 서버에서 더 읽어 합치고, 같은 기간은 다시 안 읽는다', async () => {
