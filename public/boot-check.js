@@ -12,7 +12,10 @@
     'error',
     function (e) {
       var t = e && e.target
-      if (t && t !== window && (t.src || t.href)) errors.push('파일을 못 불러옴: ' + (t.src || t.href))
+      if (t && t !== window && (t.src || t.href)) {
+        errors.push('파일을 못 불러옴: ' + (t.src || t.href))
+        if (/\/assets\//.test(t.src || t.href)) heal()
+      }
       else errors.push((e.message || '오류') + (e.filename ? ' @' + e.filename.split('/').pop() + ':' + e.lineno : ''))
     },
     true
@@ -21,6 +24,69 @@
     var r = e && e.reason
     errors.push('rejection: ' + ((r && r.message) || r))
   })
+
+  // 새로 배포되는 1분 사이에 들어오면 아직 없는 앱 파일 대신 홈페이지 글(HTML)이 오고, 브라우저가 그걸 4시간 저장해
+  // '다시 열기'로도 안 풀렸다 (2026-12-30). 저장된 걸 버리고 새로 받아서, 제대로 온 게 확인되면 저절로 다시 연다.
+  var HEAL_KEY = 'moabuli.healed'
+  var healing = false
+  function assetUrls() {
+    var out = []
+    var els = document.querySelectorAll('script[src*="/assets/"],link[href*="/assets/"]')
+    for (var i = 0; i < els.length; i++) {
+      var u = els[i].src || els[i].href
+      if (out.indexOf(u) < 0) out.push(u)
+    }
+    return out
+  }
+  function isPage(r) {
+    return !r.ok || /text\/html/i.test(r.headers.get('content-type') || '')
+  }
+  // 받을 때까지 5초마다, 1분 남짓. 다 받으면 done(고친 게 있었는지)
+  function refetch(urls, tries, fixed, done) {
+    Promise.all(
+      urls.map(function (u) {
+        // 처음엔 저장된 것까지 보고 판단하고, 잘못된 것만 새로 받는다
+        return fetch(u, { cache: fixed ? 'reload' : 'default' }).then(
+          function (r) {
+            return isPage(r) ? u : null
+          },
+          function () {
+            return u
+          }
+        )
+      })
+    ).then(function (list) {
+      var bad = list.filter(Boolean)
+      if (!bad.length) return done(fixed)
+      if (tries <= 0) return done(false)
+      setTimeout(
+        function () {
+          refetch(bad, tries - 1, true, done)
+        },
+        fixed ? 5000 : 0
+      )
+    })
+  }
+  function heal() {
+    if (healing || !window.fetch || !window.Promise) return
+    try {
+      // 고쳐서 다시 열었는데 1분 안에 또 막히면 멈춘다 — 끝없이 새로고침하지 않게
+      if (Date.now() - Number(sessionStorage.getItem(HEAL_KEY) || 0) < 60000) return
+    } catch (e) {
+      return
+    }
+    healing = true
+    refetch(assetUrls(), 14, false, function (fixed) {
+      healing = false
+      if (!fixed) return
+      try {
+        sessionStorage.setItem(HEAL_KEY, String(Date.now()))
+      } catch (e) {
+        return
+      }
+      location.reload()
+    })
+  }
 
   // 어디까지 왔는지 (2026-11-27 제보 캡처: 최신 폰인데 오류 없이 '시간 초과'만 — 원인을 화면에서 바로 알 수 있게)
   function secs(ms) {
@@ -148,6 +214,8 @@
   // 느린 인터넷에서 앱이 3초 넘게 걸리면 안내가 잠깐 떴다가 앱이 뜨는 순간 걷힌다.
   setTimeout(function () {
     if (errors.length) show()
+    // 안내가 준비되기 전에 난 오류는 위에서 못 듣는다 — 앱이 시작 안 했으면 파일을 한 번 살핀다
+    if (rootEmpty() && !window.__mbStart) heal()
   }, 3000)
   setTimeout(show, IN_APP.test(navigator.userAgent || '') ? 3000 : 12000)
 })()
