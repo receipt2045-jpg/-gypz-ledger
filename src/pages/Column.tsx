@@ -15,6 +15,7 @@ import { shareFullDay } from '../lib/shares'
 import { BOOK_PAGE, FREE_EBOOK_PAGE, payHidden } from '../lib/groble'
 import { siteFile } from '../lib/site'
 import { useColumnsLive } from '../lib/columnsLive'
+import { cell, glue, neat, tie } from '../lib/lineBreak'
 
 /**
  * 결영이네 칼럼 한 편 (2026-12-01, 카페 「결영 X 머니그랩 게시판」에서 옮김).
@@ -52,7 +53,7 @@ export default function Column() {
   return (
     <ShareArticle
       kind="guide"
-      hero={<ShareHero kicker={kicker} title={meta.title} lead={meta.sub} />}
+      hero={<ShareHero kicker={kicker} title={neat(meta.title)} lead={neat(meta.sub)} />}
       toc={sections.map((s, i) => ({ no: i + 1, title: s.title }))}
       sources={
         <>
@@ -115,7 +116,7 @@ export default function Column() {
             </section>
           )}
           {sections.map((s, i) => (
-            <ShareSection key={i} no={i + 1} title={s.title}>
+            <ShareSection key={i} no={i + 1} title={neat(s.title)}>
               <Blocks blocks={s.blocks} />
             </ShareSection>
           ))}
@@ -176,15 +177,16 @@ export function dropLead(intro: ColumnBlock[], sub: string): ColumnBlock[] {
 
 /** 짝수 칸 보통, 홀수 칸 굵게 + 빨간펜·형광펜(m) */
 function Rich({ s, m }: { s: Segs; m?: Marks }) {
+  const shown = tie(s)
   return (
     <>
       {s.map((t, i) =>
         i % 2 ? (
           <b key={i} className="font-bold text-ink">
-            {paint(t, m)}
+            {paint(t, m, shown[i])}
           </b>
         ) : (
-          <Fragment key={i}>{paint(t, m)}</Fragment>
+          <Fragment key={i}>{paint(t, m, shown[i])}</Fragment>
         ),
       )}
     </>
@@ -193,15 +195,22 @@ function Rich({ s, m }: { s: Segs; m?: Marks }) {
 
 const HL = { background: 'linear-gradient(transparent 55%, #FFE666 55%)' }
 
-/** 글귀가 나오는 자리만 빨간 글씨(red)·노란 형광펜(hl)으로 칠한다 — 앞에서부터, 같은 자리면 긴 글귀 먼저 */
-function paint(t: string, m?: Marks): ReactNode {
+/**
+ * 글귀가 나오는 자리만 빨간 글씨(red)·노란 형광펜(hl)으로 칠한다 — 앞에서부터, 같은 자리면 긴 글귀 먼저.
+ * 자리는 원고 글자(t)로 찾고, 화면에는 줄바꿈을 다듬은 글자(shown, 길이가 같다)를 그린다.
+ */
+function paint(t: string, m: Marks | undefined, shown: string): ReactNode {
   const all: [string, 'red' | 'hl'][] = [
     ...(m?.red ?? []).map((p) => [p, 'red'] as [string, 'red']),
     ...(m?.hl ?? []).map((p) => [p, 'hl'] as [string, 'hl']),
   ].filter(([p]) => p)
-  if (!all.length) return t
+  if (!all.length) return glue(shown)
   const out: ReactNode[] = []
   let rest = t
+  const cut = (from: number, to?: number) => {
+    const at = t.length - rest.length
+    return glue(shown.slice(at + from, to === undefined ? undefined : at + to))
+  }
   while (rest) {
     let best: [number, string, 'red' | 'hl'] | null = null
     for (const [p, kind] of all) {
@@ -210,19 +219,19 @@ function paint(t: string, m?: Marks): ReactNode {
         best = [at, p, kind]
     }
     if (!best) {
-      out.push(rest)
+      out.push(cut(0))
       break
     }
     const [at, p, kind] = best
-    if (at) out.push(rest.slice(0, at))
+    if (at) out.push(cut(0, at))
     out.push(
       kind === 'red' ? (
         <span key={out.length} className="font-bold text-[#E03131]">
-          {p}
+          {cut(at, at + p.length)}
         </span>
       ) : (
         <mark key={out.length} className="rounded-[2px] bg-transparent text-inherit" style={HL}>
-          {p}
+          {cut(at, at + p.length)}
         </mark>
       ),
     )
@@ -248,7 +257,7 @@ function Block({ b }: { b: ColumnBlock }): ReactNode {
     case 'p':
       return b.em ? (
         <p className="border-l-[3px] border-brand pl-3.5 text-[17.5px] font-bold leading-[1.7] text-ink lg:text-[18.5px]">
-          {b.s.join('')}
+          {neat(b.s.join(''))}
         </p>
       ) : (
         <p className={`break-words ${BODY}`}>
@@ -263,7 +272,7 @@ function Block({ b }: { b: ColumnBlock }): ReactNode {
               <span className="mt-[5px] flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-[12.5px] font-bold text-white">
                 {i + 1}
               </span>
-              <span className="min-w-0">
+              <span className="min-w-0 break-words">
                 <Rich s={s} m={b} />
               </span>
             </li>
@@ -277,11 +286,11 @@ function Block({ b }: { b: ColumnBlock }): ReactNode {
             // 첫 줄이 "점도표"처럼 짧은 이름이면 상자 제목으로
             i === 0 && b.lines.length > 1 && l.length <= 14 ? (
               <p key={i} className="text-[15.5px] font-extrabold text-ink lg:text-[16px]">
-                {l}
+                {neat(l)}
               </p>
             ) : (
               <p key={i} className="text-[15.5px] leading-[1.75] text-[#333D4B] lg:text-[16px]">
-                {l}
+                {neat(l)}
               </p>
             ),
           )}
@@ -298,7 +307,7 @@ function Block({ b }: { b: ColumnBlock }): ReactNode {
                     key={i}
                     className="whitespace-pre-line border-b-2 border-ink px-2.5 py-2 font-bold text-ink"
                   >
-                    {c}
+                    {cell(c)}
                   </th>
                 ))}
               </tr>
@@ -311,7 +320,7 @@ function Block({ b }: { b: ColumnBlock }): ReactNode {
                       key={j}
                       className={`whitespace-pre-line px-2.5 py-2.5 align-top ${j === 0 ? 'font-semibold text-ink' : 'text-[#333D4B]'}`}
                     >
-                      {c}
+                      {cell(c)}
                     </td>
                   ))}
                 </tr>
@@ -330,7 +339,7 @@ function Block({ b }: { b: ColumnBlock }): ReactNode {
             referrerPolicy="no-referrer"
             className="w-full rounded-xl border border-line"
           />
-          {b.cap && <figcaption className="mt-1.5 text-[13px] text-cap">{b.cap}</figcaption>}
+          {b.cap && <figcaption className="mt-1.5 text-[13px] text-cap">{neat(b.cap)}</figcaption>}
         </figure>
       )
     case 'flow':
@@ -346,7 +355,7 @@ function Block({ b }: { b: ColumnBlock }): ReactNode {
                 key={i}
                 className="rounded-xl bg-white px-4 py-2 text-center text-[15.5px] font-bold text-ink shadow-card"
               >
-                {s}
+                {neat(s)}
               </span>
             ),
           )}
@@ -374,7 +383,7 @@ function SumBox({ title, items, m }: { title: string; items: Segs[]; m?: Marks }
   return (
     <section className="rounded-card bg-[#F2F7FF] px-5 py-6 lg:px-8 lg:py-7">
       <h2 className="text-[19px] font-extrabold text-ink lg:text-[21px]">
-        {/정리/.test(title) ? '정리하면' : title}
+        {/정리/.test(title) ? '정리하면' : neat(title)}
       </h2>
       <ol className="mt-4 space-y-3">
         {items.map((s, i) => (
@@ -385,7 +394,7 @@ function SumBox({ title, items, m }: { title: string; items: Segs[]; m?: Marks }
             <span className="mt-[3px] flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-[12.5px] font-bold text-white">
               {i + 1}
             </span>
-            <span className="min-w-0">
+            <span className="min-w-0 break-words">
               <Rich s={s} m={m} />
             </span>
           </li>
