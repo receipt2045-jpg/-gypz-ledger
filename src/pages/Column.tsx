@@ -426,11 +426,11 @@ export function EbookBanner() {
       href={book.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex items-center gap-4 rounded-[4px] bg-brand px-5 py-5 text-white transition hover:brightness-105 lg:gap-6 lg:px-7"
+      className="group flex items-center gap-3 rounded-[4px] bg-brand px-4 py-5 text-white transition hover:brightness-105 min-[390px]:gap-4 min-[390px]:px-5 lg:gap-6 lg:px-7"
     >
       <span
         aria-hidden
-        className="flex h-[78px] w-[58px] shrink-0 flex-col justify-between rounded-[2px] bg-white px-2 py-2.5 shadow-[3px_4px_0_rgba(0,0,0,0.18)] lg:h-[88px] lg:w-[66px]"
+        className="flex h-[78px] w-[58px] shrink-0 flex-col justify-between rounded-[2px] bg-white px-2 max-[350px]:hidden py-2.5 shadow-[3px_4px_0_rgba(0,0,0,0.18)] lg:h-[88px] lg:w-[66px]"
       >
         <span className="h-1 w-6 bg-brand" />
         <span className="text-[10px] font-extrabold leading-[1.3] text-ink lg:text-[11px]">
@@ -444,10 +444,10 @@ export function EbookBanner() {
       <span className="min-w-0 flex-1">
         <span className="text-[12px] font-bold">{book.label}</span>
         <span className="mt-0.5 block break-keep text-[17px] font-extrabold leading-[1.35] sm:text-[18px] lg:text-[20px]">
-          부부 통장 관리의 모든 것<br />
-          한번에 보기
+          부부 통장 관리의<br />
+          모든 것 한번에 보기
         </span>
-        <span className="mt-1 block truncate text-[12.5px] lg:text-[13.5px]">
+        <span className="mt-1 block truncate text-[11.5px] min-[390px]:text-[12.5px] lg:text-[13.5px]">
           {book.name}
         </span>
       </span>
