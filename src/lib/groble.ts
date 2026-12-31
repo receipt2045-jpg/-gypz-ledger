@@ -29,7 +29,10 @@ export const GROBLE_PAY = {
   oneteamEarly: 'https://www.groble.im/payment/x7vBcK',
 } as const
 
-/** 무료 전자책 「통장 합치지 마세요, 돈관리는 함께 하세요」 0원 상품 (2026-12-25) */
+/** 책·워크북 「통장 안 합친 신혼부부입니다」 상세페이지 (public/book/). 전자책 링크는 모두 여기로 (2026-12-31 결영) */
+export const BOOK_PAGE = 'https://moabuli.com/book'
+
+/** 무료 전자책 「통장 합치지 마세요, 돈관리는 함께 하세요」 0원 상품 (2026-12-25) — 이제 이 주소로 보내지 않는다. 원고에 남아 있으면 알아보는 데만 쓴다 */
 export const FREE_EBOOK_PAGE = 'https://www.groble.im/products/Rt9NzG'
 
 /** 원팀 상세페이지 (예전 oneteamm.netlify.app 에서 옮겨 옴) */

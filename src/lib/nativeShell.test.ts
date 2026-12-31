@@ -12,6 +12,7 @@ describe('isExternalUrl', () => {
   it.each([
     ['https://oneteamm.netlify.app', true],
     ['https://moabuli.com/oneteam/', true],
+    ['https://moabuli.com/book', true],
     ['https://tally.so/r/abc', true],
     ['https://open.kakao.com/o/x', true],
     ['https://moabuli.com/#/info', false],

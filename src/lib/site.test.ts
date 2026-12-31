@@ -47,6 +47,7 @@ describe('appRouteOf — moabuli.com 링크를 앱 안 화면 경로로', () => 
   })
   it.each([
     'https://moabuli.com/oneteam/',
+    'https://moabuli.com/book',
     'https://moabuli.com/calendar/',
     'https://moabuli.com/privacy.html',
     'https://moabuli.com/og/column/1.png',
@@ -69,7 +70,7 @@ describe('아이폰 유니버설 링크 파일 (2026-12-21)', () => {
     const detail = aasa.applinks.details[0]
     expect(detail.appIDs).toEqual([`${team}.${bundle}`])
     const excluded = detail.components.filter((c: { exclude?: boolean }) => c.exclude).map((c: { '/': string }) => c['/'])
-    expect(excluded).toEqual(expect.arrayContaining(['/oneteam*', '/calendar*', '/guide*', '*.*']))
+    expect(excluded).toEqual(expect.arrayContaining(['/oneteam*', '/book*', '/calendar*', '/guide*', '*.*']))
     // 마지막 규칙이 나머지 전부 — 앞의 제외 규칙이 먼저 걸려야 한다
     expect(detail.components.at(-1)['/']).toBe('*')
     expect(readFileSync('public/_headers', 'utf8').replace(/\r\n/g, '\n')).toContain('/.well-known/apple-app-site-association\n  Content-Type: application/json')

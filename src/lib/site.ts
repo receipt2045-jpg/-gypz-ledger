@@ -33,9 +33,9 @@ export function siteFile(path: string): string {
   return bundledApp() && path.startsWith('/') ? SITE + path : path
 }
 
-/** 앱 화면이 아니라 따로 만든 페이지(원팀·달력·안내·개인정보 html 등) — 앱 밖 브라우저로 연다 */
+/** 앱 화면이 아니라 따로 만든 페이지(원팀·책·달력·안내·개인정보 html 등) — 앱 밖 브라우저로 연다 */
 function staticPage(pathname: string): boolean {
-  return /^\/(oneteam|calendar|guide)(\/|$)/.test(pathname) || /\.[a-z0-9]+$/i.test(pathname)
+  return /^\/(oneteam|book|calendar|guide)(\/|$)/.test(pathname) || /\.[a-z0-9]+$/i.test(pathname)
 }
 
 /**

@@ -5,6 +5,7 @@
         "appIDs": ["RSKNYJ2TU6.moabuli.app"],
         "components": [
           { "/": "/oneteam*", "exclude": true, "comment": "원팀 상세·선물권 — 앱 화면이 아니라 따로 만든 페이지" },
+          { "/": "/book*", "exclude": true, "comment": "책·워크북 상세 — 따로 만든 페이지, 결제가 브라우저에서 이어지게" },
           { "/": "/story*", "exclude": true, "comment": "원팀 이야기 — 아이폰 앱에서는 원팀 홍보를 하지 않는다" },
           { "/": "/calendar*", "exclude": true, "comment": "달력 펀딩 — 따로 만든 페이지" },
           { "/": "/guide*", "exclude": true, "comment": "안내 — 따로 만든 페이지" },

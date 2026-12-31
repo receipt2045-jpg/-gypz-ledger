@@ -12,7 +12,7 @@ import {
   type Segs,
 } from '../lib/columns'
 import { shareFullDay } from '../lib/shares'
-import { FREE_EBOOK_PAGE, payHidden } from '../lib/groble'
+import { BOOK_PAGE, FREE_EBOOK_PAGE, payHidden } from '../lib/groble'
 import { siteFile } from '../lib/site'
 import { useColumnsLive } from '../lib/columnsLive'
 
@@ -122,10 +122,10 @@ export default function Column() {
           {sum.map((b, i) => (
             <SumBox key={i} title={b.title} items={b.items} m={b} />
           ))}
-          {/* 본문에 전자책 링크가 없는 칼럼도 글 끝에 무료 전자책 배너 (2026-12-15 결영) */}
+          {/* 본문에 전자책 링크가 없는 칼럼도 글 끝에 책 배너 (2026-12-15 결영) */}
           {!body.blocks.some((b) => b.t === 'link' && isEbookLink(b.url)) && (
             <div className="lg:max-w-[760px]">
-              <EbookBanner title={EBOOK_TITLE} />
+              <EbookBanner />
             </div>
           )}
         </>
@@ -353,7 +353,7 @@ function Block({ b }: { b: ColumnBlock }): ReactNode {
         </div>
       )
     case 'link':
-      if (isEbookLink(b.url)) return <EbookBanner title={b.title} />
+      if (isEbookLink(b.url)) return <EbookBanner />
       return (
         <a
           href={b.url}
@@ -397,18 +397,33 @@ function SumBox({ title, items, m }: { title: string; items: Segs[]; m?: Marks }
 
 /** 무료 전자책 「통장 합치지 마세요, 돈관리는 함께 하세요」 구글 드라이브 파일 (예전 칼럼 본문 링크도 이 주소) */
 const EBOOK_FILE = '1j_ylYjleIsb6Dsvu3LoAzkDEHJixVDJ8'
-/** 이제 그로블 0원 상품에서 받는다 (2026-12-25 결영). 본문에 드라이브 주소가 있어도 배너는 그로블로 보낸다. */
-const isEbookLink = (url: string) => url.includes(EBOOK_FILE) || url.includes(FREE_EBOOK_PAGE)
-/** 아이폰 앱은 결제 페이지로 보내지 않으려고(애플 심사 3.1) 드라이브 파일을 그대로 연다 */
-const ebookUrl = () => (payHidden() ? `https://drive.google.com/file/d/${EBOOK_FILE}/view` : FREE_EBOOK_PAGE)
-const EBOOK_TITLE = '통장 합치지 마세요, 돈관리는 함께 하세요'
+/** 원고에 예전 무료 전자책 주소(드라이브·그로블)가 있어도 책 배너로 보여 준다 */
+const isEbookLink = (url: string) =>
+  url.includes(BOOK_PAGE) || url.includes(EBOOK_FILE) || url.includes(FREE_EBOOK_PAGE)
 
-/** 무료 전자책 배너 (2026-12-15 결영: "더 큰 배너로", "직사각형으로", 문구 "부부 통장 관리의 모든 것 한번에 보기") */
-function EbookBanner({ title }: { title: string }) {
-  const name = title.replace(/\s*\(무료 전자책\)\s*$/, '')
+/** 책 「통장 안 합친 신혼부부입니다」 — 전자책 링크는 모두 moabuli.com/book 으로 (2026-12-31 결영) */
+const BOOK = {
+  url: BOOK_PAGE,
+  cover: ['통장', '안 합친', '신혼부부'],
+  label: '결영이네 책',
+  name: '통장 안 합친 신혼부부입니다',
+  button: '책 보러 가기',
+}
+/** 아이폰 앱은 결제 버튼이 있는 책 페이지로 보내지 않으려고(애플 심사 3.1) 무료 전자책을 그대로 보여 준다 */
+const FREE_EBOOK: typeof BOOK = {
+  url: `https://drive.google.com/file/d/${EBOOK_FILE}/view`,
+  cover: ['통장', '합치지', '마세요'],
+  label: '무료 전자책',
+  name: '통장 합치지 마세요, 돈관리는 함께 하세요',
+  button: '무료로 받기',
+}
+
+/** 책 배너 (2026-12-15 결영: "더 큰 배너로", "직사각형으로", 문구 "부부 통장 관리의 모든 것 한번에 보기") */
+export function EbookBanner() {
+  const book = payHidden() ? FREE_EBOOK : BOOK
   return (
     <a
-      href={ebookUrl()}
+      href={book.url}
       target="_blank"
       rel="noopener noreferrer"
       className="group flex items-center gap-4 rounded-[4px] bg-brand px-5 py-5 text-white transition hover:brightness-105 lg:gap-6 lg:px-7"
@@ -419,25 +434,25 @@ function EbookBanner({ title }: { title: string }) {
       >
         <span className="h-1 w-6 bg-brand" />
         <span className="text-[10px] font-extrabold leading-[1.3] text-ink lg:text-[11px]">
-          통장
-          <br />
-          합치지
-          <br />
-          마세요
+          {book.cover.map((line) => (
+            <span key={line} className="block whitespace-nowrap">
+              {line}
+            </span>
+          ))}
         </span>
       </span>
       <span className="min-w-0 flex-1">
-        <span className="text-[12px] font-bold">무료 전자책</span>
+        <span className="text-[12px] font-bold">{book.label}</span>
         <span className="mt-0.5 block break-keep text-[17px] font-extrabold leading-[1.35] sm:text-[18px] lg:text-[20px]">
           부부 통장 관리의 모든 것<br />
           한번에 보기
         </span>
         <span className="mt-1 block truncate text-[12.5px] lg:text-[13.5px]">
-          {name}
+          {book.name}
         </span>
       </span>
       <span className="hidden shrink-0 items-center gap-1 rounded-[3px] bg-white px-4 py-2.5 text-[14px] font-bold text-brand sm:inline-flex">
-        무료로 받기
+        {book.button}
         <ArrowRight size={15} className="transition group-hover:translate-x-0.5" />
       </span>
       <ArrowRight size={20} className="shrink-0 sm:hidden" />
