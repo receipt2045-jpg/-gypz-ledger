@@ -62,7 +62,16 @@ import {
 import { GROUP_LABEL, findCategoryGroup, visibleCategories } from '../lib/constants'
 import { memberStyle } from '../lib/memberColors'
 import { useHoldToReorder } from '../lib/holdReorder'
-import type { AssetItem, BudgetItem, Categories, CategoryGroup, Confession } from '../types'
+import { clearDraft, isList, isYm, readDraft, saveDraft } from '../lib/formDraft'
+import { useStepHistory, useStepScroll } from '../lib/useStepHistory'
+import type {
+  AssetItem,
+  BudgetItem,
+  Categories,
+  CategoryGroup,
+  Confession,
+  MonthlyLedger,
+} from '../types'
 
 interface StepDef {
   title: string
@@ -138,7 +147,69 @@ const TOTAL_STEPS = STEPS.length + 1 // 선택 + 금액 스텝들 (자산은 자
 const LAST_MONEY_STEP = STEPS.length // 변동지출 (마지막 입력 스텝)
 const DONE_STEP = TOTAL_STEPS // 완료 화면
 
+/** 적다 만 정산·예산 (lib/formDraft) — 뒤로 가거나 새로고침해도 하던 단계부터 */
+interface SavedDraft {
+  /** 들어올 때의 달 — 다른 달을 열러 왔으면 이어 붙이지 않는다 */
+  entryYm: string
+  ym: string
+  /** 적기 시작할 때 저장돼 있던 내용 — 그사이 바뀌었으면 버린다 */
+  base: string
+  step: number
+  member: 1 | 2
+  both: boolean
+  items: BudgetItem[]
+  auto: [string, AutoFill][]
+}
+/** 소비 기록 합계로 채운 칸 — was는 채운 금액 */
+type AutoFill = { key: string; was: number }
+
+const savedDraftOk = (v: Record<string, unknown>) =>
+  isYm(v.entryYm) &&
+  isYm(v.ym) &&
+  typeof v.base === 'string' &&
+  Number.isInteger(v.step) &&
+  (v.step as number) >= MEMBER_STEP &&
+  (v.step as number) <= LAST_MONEY_STEP &&
+  (v.member === 1 || v.member === 2) &&
+  typeof v.both === 'boolean' &&
+  isList(v.items) &&
+  v.items.every(
+    (it) =>
+      typeof it.id === 'string' &&
+      typeof it.category === 'string' &&
+      (it.group as string) in EXAMPLES &&
+      (it.member === 1 || it.member === 2) &&
+      typeof it.planned === 'number' &&
+      typeof it.actual === 'number',
+  ) &&
+  Array.isArray(v.auto) &&
+  v.auto.every(
+    (a) =>
+      Array.isArray(a) &&
+      typeof a[0] === 'string' &&
+      typeof a[1]?.key === 'string' &&
+      typeof a[1]?.was === 'number',
+  )
+
+/** 저장된 내용 한 줄 — 적는 사람 몫만 (배우자가 자기 것을 고친 건 저장할 때 합쳐진다) */
+const baseOf = (l: MonthlyLedger, member: 1 | 2, both: boolean) =>
+  JSON.stringify([
+    (l.settledMembers ?? []).filter((m) => both || m === member).sort(),
+    l.items
+      .filter((it) => both || it.member === member)
+      .map((it) =>
+        [it.member, it.group, it.category, !!it.shared, it.planned, it.actual].join('|'),
+      )
+      .sort(),
+  ])
+
 export default function Checkup() {
+  // '처음부터'를 누르면 화면을 새로 만든다
+  const [round, setRound] = useState(0)
+  return <CheckupSteps key={round} onRestart={() => setRound((n) => n + 1)} />
+}
+
+function CheckupSteps({ onRestart }: { onRestart: () => void }) {
   // 배우자·다른 기기에서 추가한 카테고리까지 고를 때 보이게 — 들어올 때 서버 최신으로 (2026-10-07)
   const refreshCategories = useLedgerStore((st) => st.refreshCategories)
   useEffect(() => {
@@ -173,7 +244,18 @@ export default function Checkup() {
   const modeLabel = isBudget ? '예산 세우기' : '정산'
 
   // 대상 월 — 홈에서 넘어온 달로 시작, 첫 화면에서 변경 가능
-  const [ym, setYm] = useState(() => nav?.ym ?? activeYm(ledgers))
+  const [entryYm] = useState(() => nav?.ym ?? activeYm(ledgers))
+  const draftName = `checkup.${mode}`
+  // 적다 만 게 있으면 하던 단계부터 (2027-01-02)
+  const [kept] = useState(() => {
+    const d = readDraft<SavedDraft>(draftName, savedDraftOk)
+    return d &&
+      d.entryYm === entryYm &&
+      d.base === baseOf(resolveLedger(ledgers, d.ym), d.member, d.both)
+      ? d
+      : null
+  })
+  const [ym, setYm] = useState(kept?.ym ?? entryYm)
   // 미래 달 상한: 최신 가계부 다음 달까지 허용(다음 달 예산 미리 세우기)
   const latestLedgerYm = ledgers.length ? ledgers[ledgers.length - 1].ym : ym
   // 최소한 '오늘의 달'까지는 열려야 한다. 예전엔 마지막 가계부+1까지만이라,
@@ -195,11 +277,13 @@ export default function Checkup() {
         actual: amount,
       }),
     )
-  const [items, setItems] = useState<BudgetItem[]>(() =>
-    withLoans(
-      resolveLedger(ledgers, ym).items.map((it) => ({ ...it })),
-      ym,
-    ),
+  const [items, setItems] = useState<BudgetItem[]>(
+    () =>
+      kept?.items ??
+      withLoans(
+        resolveLedger(ledgers, ym).items.map((it) => ({ ...it })),
+        ym,
+      ),
   )
   const needsLoanCategory =
     resolveSnapshot(snapshots, ym).items.some((it) => it.kind === 'debt' && it.loan?.toLedger) &&
@@ -230,8 +314,8 @@ export default function Checkup() {
     [isBudget, confessions, ym],
   )
 
-  const [step, setStep] = useState(MEMBER_STEP)
-  const [member, setMember] = useState<1 | 2 | null>(null)
+  const [step, setStep] = useState(kept?.step ?? MEMBER_STEP)
+  const [member, setMember] = useState<1 | 2 | null>(kept?.member ?? null)
   /**
    * 한 사람이 두 사람 몫을 다 입력하는 모드.
    *
@@ -239,7 +323,7 @@ export default function Checkup() {
    * 안내해서 배우자를 기다리다 결산이 영원히 미완성으로 남았다. 한 명만 정산하면
    * closed가 안 돼 성적표도 순자산 확정도 안 나온다.
    */
-  const [bothMode, setBothMode] = useState(false)
+  const [bothMode, setBothMode] = useState(kept?.both ?? false)
   const [showErrors, setShowErrors] = useState(false) // 금액 검증 (브리프 P1 2.2)
 
   // 고백은 했는데 정산 목록엔 아직 없는 항목 — 빠뜨리지 않도록 해당 스텝에서 제안한다.
@@ -328,24 +412,54 @@ export default function Checkup() {
       ),
     )
     setAssets(resolveSnapshot(snapshots, ny).items.map((it) => ({ ...it })))
+    autoFilled.current.clear()
   }
 
-  // 소비 기록을 아직 못 읽어 와서 0으로 시작한 변동지출 칸 (id → 합계 키).
+  // 소비 기록 합계로 채운 변동지출 칸 (id → 합계 키·채운 금액). 기록을 아직 못 읽었으면 0이다.
   // 기록이 늦게 도착하면 사용자가 손대지 않은 칸만 채운다 (2026-12-03 정산 점검)
-  const awaitingHint = useRef(new Map<string, string>())
+  // 적다 말고 소비를 더 적고 돌아와도 손대지 않은 칸은 새 합계로 (2027-01-02)
+  const autoFilled = useRef(new Map<string, AutoFill>(kept?.auto))
   useEffect(() => {
-    if (!confessHints || awaitingHint.current.size === 0) return
-    const waiting = new Map(awaitingHint.current)
-    const fill = [...waiting].filter(([, key]) => (confessHints.get(key) ?? 0) > 0)
-    if (!fill.length) return
-    for (const [id] of fill) awaitingHint.current.delete(id)
-    const ids = new Map(fill)
+    if (!confessHints || step === DONE_STEP) return
+    const fill = new Map<string, { from: number; to: number }>()
+    for (const [id, a] of autoFilled.current) {
+      const to = confessHints.get(a.key) ?? 0
+      if (to > 0 && to !== a.was) fill.set(id, { from: a.was, to })
+    }
+    if (!fill.size) return
+    for (const [id, f] of fill) autoFilled.current.get(id)!.was = f.to
     setItems((prev) =>
-      prev.map((it) =>
-        ids.has(it.id) && !it.actual ? { ...it, actual: confessHints.get(ids.get(it.id)!)! } : it,
-      ),
+      prev.map((it) => {
+        const f = fill.get(it.id)
+        return f && (it.actual || 0) === f.from ? { ...it, actual: f.to } : it
+      }),
     )
-  }, [confessHints])
+  }, [confessHints, step])
+
+  // 적는 동안 이 탭에 잠깐 둔다. 끝내면 지운다
+  useEffect(() => {
+    if (step === DONE_STEP) return clearDraft(draftName)
+    if (!member) return
+    const now: SavedDraft = {
+      entryYm,
+      ym,
+      base: baseOf(resolveLedger(ledgers, ym), member, bothMode),
+      step,
+      member,
+      both: bothMode,
+      items,
+      auto: [...autoFilled.current],
+    }
+    saveDraft(draftName, now)
+  }, [draftName, entryYm, ym, ledgers, step, member, bothMode, items])
+
+  // 뒤로 밀면 한 단계만 (2027-01-02). 끝낸 화면에서는 적던 단계로 돌아가지 않고 나간다
+  useStepHistory(step === DONE_STEP ? 0 : step, (to) => {
+    setAskLeftOut(false)
+    setShowErrors(false)
+    setStep(to)
+  })
+  useStepScroll(step)
 
   const selectMember = (m: 1 | 2, both = false) => {
     setMember(m)
@@ -355,7 +469,6 @@ export default function Checkup() {
     // 이번 달 소비 기록 합계로 채우고, 기록이 없으면 비워 둔다(예산은 칸 안 흐린 글씨로).
     if (!isBudget) {
       // 소비 기록 합계는 같은 칸의 첫 줄에만 — 식비가 두 줄이면 두 줄 다 합계를 받아 두 배가 됐다 (2026-12-03 점검)
-      awaitingHint.current.clear()
       setItems((prev) => {
         const applied = new Set<string>()
         return prev.map((it) => {
@@ -365,7 +478,7 @@ export default function Checkup() {
             if (applied.has(key)) return { ...it, actual: 0 }
             applied.add(key)
             const hint = confessHints?.get(key) ?? 0
-            if (!hint) awaitingHint.current.set(it.id, key)
+            autoFilled.current.set(it.id, { key, was: hint })
             return { ...it, actual: hint }
           }
           return { ...it, actual: it.planned }
@@ -377,7 +490,7 @@ export default function Checkup() {
 
   // 금액 입력: 모드에 따라 planned 또는 actual 필드에 씀
   const setAmount = (id: string, v: number) => {
-    awaitingHint.current.delete(id) // 직접 넣은 값(0원 포함)은 늦게 온 기록으로 덮지 않는다
+    autoFilled.current.delete(id) // 직접 넣은 값(0원 포함)은 늦게 온 기록으로 덮지 않는다
     setItems((prev) => prev.map((it) => (it.id === id ? { ...it, [field]: v } : it)))
   }
   const setNote = (id: string, note: string) =>
@@ -789,7 +902,7 @@ export default function Checkup() {
     const settleCard = settleReco(s.surplus)
     return (
       <Frame>
-        <div className="flex flex-1 flex-col items-center px-6 pb-28 pt-14 text-center animate-fade-up">
+        <div className="flex flex-1 flex-col items-center px-6 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-14 text-center animate-fade-up">
           <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-brand/10">
             <PartyPopper size={40} className="text-brand" />
           </div>
@@ -897,7 +1010,22 @@ export default function Checkup() {
         subtitle={`${bothMode ? '우리집' : memberName} · ${stepSubtitle}`}
         caption={`${formatYmKorean(ym)} ${modeLabel}`}
       />
-      <div className="flex-1 px-5 pb-52">
+      <div className="flex-1 px-5 pb-[calc(13rem+env(safe-area-inset-bottom))]">
+        {kept && step === kept.step && (
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-btn bg-brand/10 py-1 pl-3.5 pr-1.5">
+            <span className="text-[13px] font-medium text-brand">적던 데서 이어서 해요</span>
+            <button
+              onClick={() => {
+                if (!window.confirm('적던 금액을 지우고 처음부터 할까요?')) return
+                clearDraft(draftName)
+                onRestart()
+              }}
+              className="h-11 shrink-0 px-2 text-[13px] font-bold text-brand underline underline-offset-2"
+            >
+              처음부터
+            </button>
+          </div>
+        )}
         {/*
           key로 스텝마다 새로 만든다. 없으면 네 스텝이 같은 인스턴스를 재사용해서
           '항목 추가'의 그룹·카테고리 선택이 첫 스텝(수입) 값 그대로 남는다.
@@ -1031,7 +1159,7 @@ function Header({
   return (
     <div className="sticky top-0 z-20 bg-bg px-5 pb-4 pt-4">
       <div className="mb-4 flex items-center gap-3">
-        <button onClick={onBack} className="text-ink active:opacity-60" aria-label="뒤로">
+        <button onClick={onBack} className="tap text-ink active:opacity-60" aria-label="뒤로">
           <ChevronLeft size={26} />
         </button>
         <div className="flex-1">
@@ -1050,7 +1178,7 @@ function Header({
 
 function BottomBar({ children }: { children: React.ReactNode }) {
   return (
-    <div className="fixed bottom-0 left-1/2 z-20 w-full max-w-app -translate-x-1/2 border-t border-line/60 bg-bg/95 px-5 pb-4 pt-3 backdrop-blur lg:left-[calc(50%+110px)] lg:max-w-[720px]">
+    <div className="fixed bottom-0 left-1/2 z-20 w-full max-w-app -translate-x-1/2 border-t border-line/60 bg-bg/95 px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:left-[calc(50%+110px)] lg:max-w-[720px]">
       {children}
     </div>
   )

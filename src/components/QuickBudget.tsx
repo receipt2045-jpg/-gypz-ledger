@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import AmountInput from './AmountInput'
 import { emptyItem } from '../lib/carryover'
 import { abbreviateKRW, formatMonthKorean } from '../lib/format'
 import { splitContributions, totalLeft } from '../lib/budgetPlan'
+import { clearDraft, readDraft, saveDraft } from '../lib/formDraft'
 import type { BudgetItem, Contributions } from '../types'
 
 export const QUICK_LIVING = '생활비'
@@ -28,6 +29,21 @@ export function quickBudgetItems(
   return { items, con: splitContributions(items, 'income') }
 }
 
+/** 적다 만 답 (lib/formDraft) — 나갔다 오거나 새로고침해도 이어서 */
+interface SavedDraft {
+  ym: string
+  step: 1 | 2 | 3
+  pay: [number, number]
+  living: number
+}
+const DRAFT = 'budget.quick'
+const savedDraftOk = (v: Record<string, unknown>) =>
+  typeof v.ym === 'string' &&
+  [1, 2, 3].includes(v.step as number) &&
+  Array.isArray(v.pay) &&
+  v.pay.length === 2 &&
+  [...v.pay, v.living].every((n) => typeof n === 'number' && n >= 0)
+
 /**
  * 처음 예산은 두 가지만 묻는다 (2026-12-12, 처음 쓰는 사람 흐름: 가입자 중 첫 예산 18%).
  * 남편·공동·아내 15칸 표가 처음엔 너무 많아서 — 월급, 생활비만 받고 남는 돈을 보여 준다.
@@ -46,9 +62,18 @@ export default function QuickBudget({
   onSave: (items: BudgetItem[], con: Contributions) => void
   onTable: () => void
 }) {
-  const [step, setStep] = useState<1 | 2 | 3>(1)
-  const [pay, setPay] = useState<[number, number]>([0, 0])
-  const [living, setLiving] = useState(0)
+  const [kept] = useState(() => {
+    const d = readDraft<SavedDraft>(DRAFT, savedDraftOk)
+    return d?.ym === ym ? d : null
+  })
+  const [step, setStep] = useState<1 | 2 | 3>(kept?.step ?? 1)
+  const [pay, setPay] = useState<[number, number]>(kept?.pay ?? [0, 0])
+  const [living, setLiving] = useState(kept?.living ?? 0)
+  useEffect(() => {
+    if (pay[0] + pay[1] + living === 0) return clearDraft(DRAFT)
+    const now: SavedDraft = { ym, step, pay, living }
+    saveDraft(DRAFT, now)
+  }, [ym, step, pay, living])
   const plan = quickBudgetItems(pay[0], pay[1], living)
   const left = totalLeft(plan.items, plan.con)
   const month = formatMonthKorean(ym)
@@ -167,7 +192,10 @@ export default function QuickBudget({
               : '고정비·저축은 나중에 표에서 더 나누면 돼요.'}
           </p>
           <button
-            onClick={() => onSave(plan.items, plan.con)}
+            onClick={() => {
+              clearDraft(DRAFT)
+              onSave(plan.items, plan.con)
+            }}
             className="h-[52px] w-full rounded-btn bg-brand text-[16px] font-bold text-white"
           >
             이대로 예산 저장
