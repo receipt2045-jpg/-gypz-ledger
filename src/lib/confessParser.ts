@@ -32,92 +32,37 @@ export interface ParseResult {
 /** 한 건에 적을 수 있는 가장 큰 금액 */
 export const MAX_ENTRY = 999_999_999
 
-/** 내장 별칭 사전 — 단어(또는 접두어) → 기본 카테고리명 */
+/** 내장 별칭 사전 — 종류마다 그 말이 나오면 고를 낱말 */
 // 사용자가 카테고리를 고치면 가구 별칭(category_aliases)이 여기에 덮어써진다.
-export const BUILTIN_ALIASES: Record<string, string> = {
-  // 식비
-  점심: '식비',
-  저녁: '식비',
-  아침: '식비',
-  밥: '식비',
-  김밥: '식비',
-  국밥: '식비',
-  회식: '식비',
-  외식: '식비',
-  마트: '식비',
-  장보기: '식비',
-  편의점: '식비',
-  술: '식비',
-  치킨: '배달',
-  피자: '배달',
-  배민: '배달',
-  요기요: '배달',
-  쿠팡이츠: '배달',
-  야식: '배달',
-  // 카페
-  커피: '카페',
-  스벅: '카페',
-  스타벅스: '카페',
-  아아: '카페',
-  라떼: '카페',
-  디저트: '카페',
-  빵: '카페',
-  // 교통/차
-  택시: '자동차',
-  주유: '자동차',
-  기름: '자동차',
-  세차: '자동차',
-  주차: '자동차',
-  버스: '자동차',
-  지하철: '자동차',
-  교통: '자동차',
-  톨비: '자동차',
-  // 생활
-  다이소: '생활용품',
-  세제: '생활용품',
-  휴지: '생활용품',
-  쿠팡: '생활용품',
-  // 구독/통신
-  넷플: '구독',
-  넷플릭스: '구독',
-  유튜브: '구독',
-  멜론: '구독',
-  디플: '구독',
-  폰: '통신',
-  요금제: '통신',
-  // 건강/꾸밈
-  병원: '건강',
-  약국: '건강',
-  약: '건강',
-  헬스: '건강',
-  필라테스: '건강',
-  미용실: '꾸밈',
-  화장품: '꾸밈',
-  네일: '꾸밈',
-  옷: '꾸밈',
-  신발: '꾸밈',
-  // 문화/육아/반려
-  영화: '문화생활',
-  공연: '문화생활',
-  게임: '문화생활',
-  책: '자기계발',
-  강의: '자기계발',
-  기저귀: '육아',
-  분유: '육아',
-  장난감: '육아',
-  학원: '육아',
-  사료: '반려견',
-  간식: '반려견',
-  동물병원: '반려견',
-  // 경조사/여행
-  축의금: '경조사',
-  부조: '경조사',
-  조의금: '경조사',
-  선물: '경조사',
-  숙소: '여행',
-  항공권: '여행',
-  비행기: '여행',
+// 먹는 데 쓴 돈의 기준 (2027-01-01 초보자 검수: "점심은 식비, 빵집은 카페로 들어가 헷갈려요")
+//   식비 = 사 와서 먹은 것 · 외식 = 나가서 먹은 것 · 배달 = 시켜 먹은 것 · 카페 = 커피·디저트
+const WORDS: Record<string, string> = {
+  외식: '점심 저녁 아침 밥 김밥 국밥 회식 외식 식당 맛집 뷔페 레스토랑 고깃집 고기집 초밥 파스타 돈까스 냉면 쌀국수 샤브샤브 햄버거 맥도날드 버거킹 떡볶이 분식 마라탕 브런치 술집 술자리 호프집 이자카야 약속 송년회 망년회 신년회',
+  식비: '마트 장보기 장봄 장본 시장 편의점 세븐일레븐 GS25 코스트코 트레이더스 홈플러스 컬리 집밥 반찬 고기 정육점 과일 쌀 떡 라면 우유 생수 참기름 도시락 술 와인 맥주 소주 막걸리 빵 빵집 베이커리 케이크 케익 과자 약과 간식 팝콘 아이스크림 음료',
+  배달: '치킨 피자 족발 배민 요기요 쿠팡이츠 야식',
+  카페: '커피 스벅 스타벅스 아아 라떼 디저트 마카롱 도넛',
+  자동차:
+    '택시 주유 기름 세차 주차 버스 지하철 교통 톨비 통행료 하이패스 타이어 엔진오일 대리운전 대리비',
+  생활용품: '다이소 세제 휴지 물티슈 샴푸 치약 쿠팡 이불 가구 책상 밥솥 청소기 이케아 오늘의집',
+  주거: '관리비 월세 전세 주담대 대출이자 공과금 전기세 전기요금 전기료 가스비 가스요금 도시가스 수도세 수도요금 난방비 이사비 이삿짐 포장이사',
+  구독: '넷플 넷플릭스 유튜브 멜론 디플 디즈니플러스 티빙 왓챠 챗GPT',
+  통신: '폰 핸드폰 휴대폰 스마트폰 알뜰폰 요금제 인터넷요금 인터넷비',
+  건강: '병원 약국 약 감기약 한약 영양제 치과 안과 피부과 소아과 정형외과 한의원 건강검진 헬스 필라테스 요가 수영 테니스',
+  꾸밈: '미용실 화장품 올리브영 향수 네일 염색 파마 커트 옷 속옷 양말 패딩 코트 자켓 재킷 니트 바지 치마 원피스 티셔츠 신발 운동화 구두 가방',
+  문화생활: '영화 공연 뮤지컬 콘서트 전시 게임 노래방 볼링 놀이공원 에버랜드 롯데월드',
+  자기계발: '책 서점 강의 자격증',
+  육아: '기저귀 분유 장난감 학원 어린이집 유치원',
+  반려견: '사료 동물병원 강아지 고양이 애견',
+  경조사: '축의금 부조 조의금 부의금 선물 생일 생신 돌잔치 결혼식 장례식 화환',
+  세금: '재산세 주민세 종소세',
+  보험: '실비',
+  여행: '숙소 호텔 펜션 리조트 콘도 에어비앤비 게스트하우스 항공권 비행기 캠핑 렌터카 렌트카 면세점 환전',
 }
+export const BUILTIN_ALIASES: Record<string, string> = Object.fromEntries(
+  Object.entries(WORDS).flatMap(([cat, words]) => words.split(' ').map((w) => [w, cat])),
+)
+/** 그 종류가 없는 집에서 대신 넣을 곳 — 외식 칸은 2026-12-22부터 새 집에만 기본으로 있다 */
+const INSTEAD: Record<string, string> = { 외식: '식비' }
 
 // ── 금액 파싱 ──────────────────────────────────
 // 지원: 12,000원 / 5500 / 9천원 / 1만2천 / 3만 / 만원 / 1.5만
@@ -296,14 +241,27 @@ function findAmounts(text: string): AmountMatch[] {
   return out
 }
 
-/** 라벨 후보 정리 — 앞뒤 구분자·조사 꼬리를 털어낸다 */
-function cleanLabel(s: string): string {
-  return s
+/** 이름 뒤에 붙으면 늘 조사인 것 */
+const JOSA = /(에서|으로|에|는|를)$/
+/** 낱말 끝 글자일 수도 있는 것 — '떡볶이'·'요가'·'가을' */
+const MAYBE_JOSA = /(은|이|가|을|로)$/
+
+/**
+ * 라벨 후보 정리 — 앞뒤 구분 기호·조사 꼬리를 털어낸다.
+ * 이·가·은·을·로는 뗀 나머지가 아는 말일 때만 뗀다 — '점심이'는 떼고 '떡볶이'는 둔다
+ * (2027-01-01 초보자 검수: '배달 떡볶이'가 '배달 떡볶'으로 저장됐다).
+ */
+function cleanLabel(s: string, known: Set<string>): string {
+  const t = s
     .replace(/\s+/g, ' ')
-    .replace(/^[\s,·]+|[\s,·]+$/g, '')
+    .replace(/^[\s,·/|;:&+~•-]+|[\s,·/|;:&+~•]+$/g, '')
     .replace(/\s+-$|^-$/, '') // '스타벅스 -5000원'에서 남은 '-'
-    .replace(/(에서|에|은|는|이|가|을|를|로|으로)$/, '')
-    .trim()
+  if (JOSA.test(t)) return t.replace(JOSA, '').trim()
+  const stem = t.replace(MAYBE_JOSA, '')
+  const word = stem.split(' ').pop() ?? ''
+  const isKnown =
+    stem !== t && [...known].some((k) => word === k || (k.length >= 2 && word.endsWith(k)))
+  return (isKnown ? stem : t).trim()
 }
 
 /** 조각에서 가장 큰 금액 하나와 나머지 텍스트 (단건 확인용) */
@@ -322,17 +280,17 @@ export function extractAmount(segment: string): { amount: number; rest: string }
  * 음성인식은 쉼표를 넣어주지 않아 "점심 9000원 커피 5500원"이 한 덩어리로 들어온다.
  * 금액마다 바로 앞의 말을 이름으로 삼고, 앞이 비었으면 바로 뒤의 말을 쓴다.
  */
-function splitByAmounts(segment: string): { amount: number; label: string }[] {
+function splitByAmounts(segment: string, known: Set<string>): { amount: number; label: string }[] {
   const found = findAmounts(segment)
   if (!found.length) return []
 
   // 금액 사이(및 앞뒤)의 텍스트 조각들
   const gaps: string[] = []
-  gaps.push(cleanLabel(segment.slice(0, found[0].start)))
+  gaps.push(cleanLabel(segment.slice(0, found[0].start), known))
   for (let i = 1; i < found.length; i++) {
-    gaps.push(cleanLabel(segment.slice(found[i - 1].end, found[i].start)))
+    gaps.push(cleanLabel(segment.slice(found[i - 1].end, found[i].start), known))
   }
-  const tail = cleanLabel(segment.slice(found[found.length - 1].end))
+  const tail = cleanLabel(segment.slice(found[found.length - 1].end), known)
 
   return found.map((f, i) => ({
     amount: f.amount,
@@ -353,8 +311,40 @@ const INCOME_WORDS: [RegExp, string][] = [
     /(월급|급여|상여금?|보너스|성과급)(?!\s*(날|턱|쟁이|로\s|으로|에서|타서|탄|받아서|받고|받은\s*(걸|돈|거)))/,
     '주수입',
   ],
-  [/(알바비|아르바이트비|부업\s*수입|강의료)(?!\s*(로|으로))/, '부수입'],
+  [/(알바비|아르바이트비|부업\s*수입|강의료|원고료)(?!\s*(로|으로))/, '부수입'],
+  // 부업으로 번 돈 (2027-01-01 초보자 검수: '부업 블로그 수익 12만원'이 쓴 돈 '기타'로)
+  [
+    /(부업|블로그|애드센스|애드포스트|유튜브|인스타|협찬|파트너스|스토어|알바).{0,10}(수익(?!률)|수입|정산금|입금)/,
+    '부수입',
+  ],
+  [/(당근|중고|번개장터).{0,8}(판매(?!점|자)|팔(았|음|아서|고)|판\s*(돈|거|것))/, '부수입'],
+  [
+    /배당금|(예금|적금|통장|CMA)\s*이자|이자\s*(수익|수입|받|들어|입금)|(주식|코인|투자|ETF).{0,8}(수익(?!률)|차익)/,
+    '투자수익',
+  ],
+  [/환급/, '기타'],
 ]
+/** 이름 끝이 '수익'·'수입' — '수입 과자'·'수입차'는 산 물건이라 끝에 올 때만 */
+const INCOME_TAIL: [RegExp, string][] = [
+  [/수익금?(이|은)?(\s*(들어|입금|받|생).*)?$/, '부수입'],
+  [/(^|[^부])수입(이|은)?(\s*(들어|입금|받|생).*)?$/, '주수입'],
+]
+/** 그 이름의 수입 칸이 없는 집(이름을 바꿨거나 숨긴 집)에서 대신 고를 칸 */
+const INCOME_LIKE: Record<string, RegExp> = {
+  부수입: /부수입|부업|알바/,
+  투자수익: /투자|배당|이자/,
+}
+/** 준 돈 — '용돈 드림'·'축하금 보냄'은 들어온 돈이 아니다 */
+const GAVE = /드렸|드림|드리|보냄|보냈|줬|줌(?!마)/
+
+/** 들어온 돈으로 알아들었으면 반드시 수입 칸으로 — 칸이 없다고 쓴 돈에 넣으면 합계가 틀어진다 */
+function incomeCategory(income: string[], want: string): string | undefined {
+  if (income.includes(want)) return want
+  if (want === '주수입') return income[0]
+  return (
+    income.find((c) => INCOME_LIKE[want]?.test(c)) ?? income.find((c) => c === '기타') ?? income[0]
+  )
+}
 
 // '오늘의집'은 가게 이름, '3일 전집'은 전 파는 집
 const DAY_WORD = /그저께|그제|어제|오늘(?!의\s*집)|(\d{1,2})일\s*전(?:에|\s|$)/
@@ -372,6 +362,12 @@ function daysAgoOf(text: string): number | undefined {
 /** 대중교통 — '주유·주차'는 자동차 그대로 */
 const TRANSIT = /택시|버스|지하철|교통|기차|KTX|SRT/i
 
+/** 낱말이 나온 자리(없으면 -1). 한 글자 낱말은 말머리에서만 — '예약'의 약, '쿠폰'의 폰을 잡지 않게 */
+function wordAt(text: string, word: string): number {
+  if (word.length > 1) return text.lastIndexOf(word)
+  return text.startsWith(word) ? 0 : text.lastIndexOf(` ${word}`)
+}
+
 function findCategory(
   text: string,
   categories: Categories,
@@ -381,13 +377,12 @@ function findCategory(
 ): { category: string; kind: CategoryGroup } | null {
   const expenseGroups: CategoryGroup[] = ['variable', 'fixed']
   // 0) 들어온 돈 (2026-10-27) — '용돈'은 지출 항목에도 있어서 받은 말이 붙은 것부터 먼저 본다
-  for (const [re, cat] of INCOME_WORDS) {
-    if (re.test(context) && categories.income.includes(cat))
-      return { category: cat, kind: 'income' }
-    // '주수입' 이름을 바꾼 집은 첫 수입 칸으로
-    if (cat === '주수입' && re.test(context) && categories.income[0])
-      return { category: categories.income[0], kind: 'income' }
-  }
+  const want =
+    INCOME_WORDS.find(
+      ([re, cat]) => re.test(context) && !(cat === '용돈·선물' && GAVE.test(context)),
+    ) ?? INCOME_TAIL.find(([re]) => re.test(text))
+  const into = want && incomeCategory(categories.income, want[1])
+  if (into) return { category: into, kind: 'income' }
   // 1) 사용자 카테고리명이 직접 들어 있으면 최우선
   for (const kind of expenseGroups) {
     for (const cat of categories[kind]) {
@@ -404,12 +399,20 @@ function findCategory(
       if (cat) return { category: cat, kind }
     }
   }
-  // 2) 별칭 사전 (학습 별칭이 내장보다 우선)
+  // 2) 별칭 사전 — 같은 낱말이면 배운 말이 이긴다.
+  // 긴 낱말 먼저('동물병원' > '병원', 배운 '빵집' > '빵'), 길이가 같으면 뒤에 나온 말('겨울 패딩'의 패딩).
+  // 예전엔 사전에 적힌 순서라, 고쳐 준 말을 기본 낱말이 가로채 다음에도 또 틀렸다 (2027-01-01)
   const dict = { ...BUILTIN_ALIASES, ...aliases }
-  for (const [word, cat] of Object.entries(dict)) {
-    if (!text.includes(word)) continue
-    for (const kind of expenseGroups) {
-      if (categories[kind].includes(cat)) return { category: cat, kind }
+  const hits = Object.keys(dict)
+    .map((word) => ({ word, at: wordAt(text, word) }))
+    .filter((h) => h.at >= 0)
+    .sort((a, b) => b.word.length - a.word.length || b.at - a.at)
+  for (const { word } of hits) {
+    // 수입 칸으로 고쳐 준 말도 기억한다 — 쓴 돈에서만 찾아서 다음에 또 '기타'로 갔다
+    const kinds: CategoryGroup[] = word in aliases ? [...expenseGroups, 'income'] : expenseGroups
+    for (const cat of [dict[word], INSTEAD[dict[word]]]) {
+      const kind = kinds.find((k) => cat && categories[k].includes(cat))
+      if (kind) return { category: cat, kind }
     }
   }
   return null
@@ -435,10 +438,15 @@ export function parseConfessionText(
 ): ParseResult {
   // 쉼표는 바로 뒤에 숫자가 오면 천 단위 구분(5,500)이므로 자르지 않는다
   const segments = text
-    .split(/[\n·]|,(?!\d)|그리고|하고\s/)
+    .split(/[\n·|]|\s\/\s|,(?!\d)|그리고|하고\s/)
     .map((s) => s.trim())
     .filter(Boolean)
 
+  const known = new Set([
+    ...Object.keys(BUILTIN_ALIASES),
+    ...Object.keys(aliases),
+    ...Object.values(categories).flat(),
+  ])
   const entries: ParsedEntry[] = []
   const skipped: string[] = []
   const tooBig: string[] = []
@@ -461,7 +469,7 @@ export function parseConfessionText(
       ...(REFUND_WORD.test(seg) ? { refund: true } : {}),
       ...(/(^|\s)[-−]\s?\d/.test(seg) ? { minus: true } : {}),
     }
-    const parts = splitByAmounts(seg)
+    const parts = splitByAmounts(seg, known)
     if (!parts.length && (/\d[\d,]{9,}/.test(seg) || /\d\s*억/.test(seg))) {
       tooBig.push(whole)
       continue
