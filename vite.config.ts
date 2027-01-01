@@ -219,8 +219,7 @@ export default defineConfig({
     target: ['es2019', 'chrome70', 'safari12.1', 'firefox68', 'edge79'],
     rollupOptions: {
       output: {
-        // 아이콘 하나·작은 조각마다 파일이 생기지 않게 — 파일이 많으면 배포 직후 못 찾는 일도 는다 (2027-01-02)
-        experimentalMinChunkSize: 12_000,
+        // 작은 조각을 억지로 합치면(experimentalMinChunkSize) 그래프 파일이 자료·칼럼 화면에도 딸려 와서 쓰지 않는다 (2027-01-02에 재 봄)
         manualChunks(id: string) {
           // 화면을 나눠 받는 도우미가 그래프 파일에 섞이면, 그래프가 없는 첫 화면도 그래프 파일(109KB)을 받는다
           if (id.includes('vite/preload-helper') || id.includes('commonjsHelpers')) return 'react'
