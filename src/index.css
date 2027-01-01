@@ -115,7 +115,10 @@ input[type='date']::-webkit-date-and-time-value {
 .bg-brand.text-white,
 .bg-brand-dark.text-white,
 .bg-brand .text-white,
-.bg-brand-dark .text-white {
+.bg-brand-dark .text-white,
+/* text-white/80처럼 옅게 쓴 흰 글씨도 하늘색 위에선 안 보인다 (2027-01-02) */
+.bg-brand [class*='text-white/'],
+.bg-brand-dark [class*='text-white/'] {
   color: rgb(var(--on-brand));
 }
 

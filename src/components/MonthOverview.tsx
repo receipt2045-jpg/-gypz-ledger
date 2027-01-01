@@ -91,7 +91,7 @@ export default function MonthOverview({
         <div className="mt-2.5 rounded-btn bg-bg px-3 py-2.5">
           <p className="flex items-baseline justify-between gap-2 text-[13px] font-bold text-sub">
             지금까지 기록으로 셈하면
-            <span className={`tnum text-[16px] ${now.left < 0 ? 'text-danger' : 'text-ink'}`}>
+            <span className={`tnum whitespace-nowrap text-[16px] ${now.left < 0 ? 'text-danger' : 'text-ink'}`}>
               {now.left < 0 ? `${formatWon(-now.left)} 초과` : formatWon(now.left)}
             </span>
           </p>
