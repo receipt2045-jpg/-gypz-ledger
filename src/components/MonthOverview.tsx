@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { summarize } from '../lib/carryover'
-import { abbreviateKRW, formatMonthKorean } from '../lib/format'
+import { soFar } from '../lib/soFar'
+import { abbreviateKRW, formatMonthKorean, formatWon } from '../lib/format'
 import type { MonthlyLedger } from '../types'
 import BudgetBars, { budgetCats } from './BudgetBars'
 import { shortWon } from './StatGauges'
@@ -31,6 +32,9 @@ export default function MonthOverview({
 }) {
   const [open, setOpen] = useState<Tile | null>(null)
   const s = summarize(ledger)
+  // 정산 전엔 소비 기록까지 넣은 숫자도 같이 (2027-01-01 초보자 검수)
+  const now = soFar(ledger, confessed)
+  const fixedNow = ledger.closed ? s.fixed : now.fixed
   const save = s.saving + s.investment
   const settled = ledger.settledMembers ?? []
   const fixed = budgetCats(ledger.items, confessed, settled, ledger.closed, 'fixed')
@@ -41,8 +45,8 @@ export default function MonthOverview({
     {
       key: 'fixed',
       label: '고정비',
-      value: shortWon(s.fixed),
-      sub: s.income > 0 ? `수입의 ${Math.round((s.fixed / s.income) * 100)}%` : '매달 나가는 돈',
+      value: shortWon(fixedNow),
+      sub: s.income > 0 ? `수입의 ${Math.round((fixedNow / s.income) * 100)}%` : '매달 나가는 돈',
     },
     {
       key: 'variable',
@@ -63,7 +67,9 @@ export default function MonthOverview({
     <div className="rounded-card bg-card px-5 py-4 shadow-card">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-[13px] text-sub">{formatMonthKorean(ledger.ym)} 남는 돈</p>
+          <p className="text-[13px] text-sub">
+            {formatMonthKorean(ledger.ym)} {ledger.closed ? '남는 돈' : '예산대로 쓰면 남는 돈'}
+          </p>
           <p
             className={`tnum text-[28px] font-extrabold tracking-tight ${
               s.surplus < 0 ? 'text-danger' : 'text-brand'
@@ -73,13 +79,27 @@ export default function MonthOverview({
           </p>
         </div>
         <span className="mt-1 shrink-0 rounded-full bg-bg px-2.5 py-1 text-[11.5px] font-medium text-sub">
-          {ledger.closed ? '정산 끝 · 실제' : '정산 전 · 계획 기준'}
+          {ledger.closed ? '정산 끝 · 실제' : '정산 전 · 예산 기준'}
         </span>
       </div>
       <p className="tnum mt-0.5 text-[12px] text-cap">
         수입 {shortWon(s.income)} − 저축 {shortWon(save)} − 고정 {shortWon(s.fixed)} − 변동{' '}
         {shortWon(s.variable)}
       </p>
+
+      {!ledger.closed && logCount > 0 && s.income > 0 && (
+        <div className="mt-2.5 rounded-btn bg-bg px-3 py-2.5">
+          <p className="flex items-baseline justify-between gap-2 text-[13px] font-bold text-sub">
+            지금까지 기록으로 셈하면
+            <span className={`tnum text-[16px] ${now.left < 0 ? 'text-danger' : 'text-ink'}`}>
+              {now.left < 0 ? `${formatWon(-now.left)} 초과` : formatWon(now.left)}
+            </span>
+          </p>
+          <p className="mt-0.5 text-[11.5px] text-cap">
+            생활비는 기록한 만큼, 고정비·저축은 예산과 기록 중 큰 쪽을 뺐어요
+          </p>
+        </div>
+      )}
 
       <div className="mt-3.5 grid grid-cols-3 gap-2">
         {tiles.map((t) => (

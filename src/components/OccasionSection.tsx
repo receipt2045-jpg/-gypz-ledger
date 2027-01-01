@@ -23,6 +23,7 @@ export default function OccasionSection({
   emptyText = '아직 기록이 없어요 · 예산이 무너지는 건 대개 비정기 지출이에요',
   open: openProp,
   onOpenChange,
+  logged = [],
 }: {
   items: OccasionEntry[]
   // 올해 전체 기록 — 넘기면 '올해 전체 보기' 토글이 생긴다.
@@ -38,6 +39,8 @@ export default function OccasionSection({
   // 폼 열림을 밖에서 제어할 때 (가계부 탭 상단 '비정기 지출 입력' 버튼)
   open?: boolean
   onOpenChange?: (v: boolean) => void
+  /** 소비 기록에 이미 적은 경조사·여행 등 — 두 번 적지 않게 알려 준다 */
+  logged?: { category: string; amount: number }[]
 }) {
   const [selfOpen, setSelfOpen] = useState(false)
   const open = openProp ?? selfOpen
@@ -89,10 +92,16 @@ export default function OccasionSection({
         )}
       </div>
       <p className="mb-2 text-[12px] text-cap">
-        경조사·명절·자동차·세금처럼 <b className="font-semibold">가끔 나가는 큰돈</b>이에요.
-        장보기처럼 매달 쓰는 돈은 소비 기록에만 적어요 · 올해{' '}
+        경조사·명절·자동차 보험·세금처럼 <b className="font-semibold">가끔 나가는 큰돈</b>이에요.
+        장보기·주유처럼 매달 쓰는 돈은 소비 기록에만 적어요 · 올해{' '}
         <span className="tnum font-semibold text-sub">{formatWon(yearTotal)}</span>
       </p>
+      {logged.length > 0 && (
+        <p className="tnum mb-2 rounded-btn bg-bg px-3 py-2 text-[12px] leading-relaxed text-sub">
+          소비 기록에 적은 {logged.map((l) => `${l.category} ${formatWon(l.amount)}`).join(' · ')}은
+          이미 쓴 돈에 들어갔어요. 여기에 또 적지 않아도 돼요
+        </p>
+      )}
       {!onAdd && (
         <p className="mb-2 text-[12px] text-cap">기록은 가계부 탭에서 하고, 여기선 모아 봐요</p>
       )}

@@ -5,6 +5,7 @@ import Yearly from './Yearly'
 import { renderScreen, seedStore, TEST_YM } from '../test/renderScreen'
 import { useLedgerStore } from '../lib/store'
 import { currentYm, shiftYm } from '../lib/format'
+import type { BudgetItem, Confession } from '../types'
 
 // 넣어 두는 가계부가 TEST_YM(2026-08) — 오늘도 그 달로 맞춘다. 가계부는 오늘을 기준으로 달을 연다 (2026-12-29)
 beforeEach(() => {
@@ -475,5 +476,89 @@ describe('이번 달 소비 기록 달력 (2026-11-24)', () => {
     if (day11.getAttribute('aria-pressed') !== 'true') await user.click(day11)
     expect(screen.getAllByLabelText('기록 삭제')).toHaveLength(1)
     localStorage.removeItem('moabuli.monthly.logView')
+  })
+})
+
+describe('가계부 숫자가 서로 맞는다 (2027-01-01 초보자 검수)', () => {
+  const c = (
+    id: string,
+    kind: Confession['kind'],
+    category: string,
+    amount: number,
+    note?: string,
+  ): Confession => ({
+    id,
+    memberNo: 2,
+    kind,
+    category,
+    amount,
+    note,
+    createdAt: `${TEST_YM}-05T03:00:00.000Z`,
+  })
+  const seed = () => {
+    const b = (id: string, group: BudgetItem['group'], category: string, planned: number) => ({
+      id,
+      group,
+      category,
+      member: 2 as const,
+      planned,
+      actual: 0,
+    })
+    seedStore({
+      ledgers: [
+        {
+          ym: TEST_YM,
+          closed: false,
+          settledMembers: [],
+          items: [b('a', 'income', '주수입', 5_000_000), b('b', 'variable', '식비', 1_200_000)],
+        },
+      ],
+      confessions: [
+        c('1', 'fixed', '통신', 100_000),
+        c('2', 'fixed', '보험', 79_900),
+        c('3', 'variable', '식비', 1_500_000),
+        c('4', 'variable', '경조사', 200_000, '축의금'),
+        c('5', 'variable', '자동차', 70_000, '주유'),
+        c('6', 'income', '부수입', 120_000),
+        c('7', 'variable', '무지출', 0),
+      ],
+    })
+  }
+
+  it('소비 기록으로만 적은 고정지출도 고정비 칸에 잡힌다', () => {
+    seed()
+    renderScreen(<Monthly />)
+    expect(screen.getByRole('button', { name: '고정비 18만원 자세히' })).toBeInTheDocument()
+  })
+
+  it('건수와 금액이 같은 기록을 센다 — 들어온 돈은 따로', () => {
+    seed()
+    renderScreen(<Monthly />)
+    expect(screen.getByText(/쓴 돈 5건 · 1,949,900원/)).toBeInTheDocument()
+    expect(screen.getByText(/들어온 돈 1건 · 120,000원/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^소비 기록/ })).toHaveTextContent('5건')
+  })
+
+  it('예산대로 쓸 때와 지금까지 쓴 돈으로 남는 돈을 나눠 보여 준다', () => {
+    seed()
+    renderScreen(<Monthly />)
+    expect(screen.getByText('8월 예산대로 쓰면 남는 돈')).toBeInTheDocument()
+    // 500만 + 부수입 12만 − 쓴 돈 194만 9,900원
+    expect(screen.getByText('3,170,100원')).toBeInTheDocument()
+  })
+
+  it('소비 기록에 적은 경조사는 비정기 지출 칸에서 알려 준다 — 주유처럼 늘 쓰는 돈은 빼고', () => {
+    seed()
+    renderScreen(<Monthly />)
+    expect(screen.getByText(/경조사 200,000원/)).toHaveTextContent(/또 적지 않아도 돼요/)
+    expect(screen.queryByText(/자동차 70,000원/)).toBeNull()
+  })
+
+  it('지난달 가계부엔 집밥 식단을 안 띄운다', async () => {
+    seed()
+    const { user } = renderScreen(<Monthly />)
+    expect(screen.getByText('집밥 식단 달력')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '이전 달' }))
+    expect(screen.queryByText('집밥 식단 달력')).toBeNull()
   })
 })

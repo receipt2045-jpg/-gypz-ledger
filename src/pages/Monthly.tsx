@@ -101,6 +101,9 @@ export default function Monthly() {
   const [folded, setFolded] = useState<string | null>(null)
   // 소비 합계엔 들어온 돈(수입 기록)을 섞지 않는다 — 수입도 바로 적을 수 있게 된 뒤로 필요해졌다
   const spendLog = monthLog.filter((c) => c.kind !== 'income')
+  // 건수도 금액과 같은 기록만 — 수입·무지출까지 세서 '49건 · 47건어치 금액'이 됐다 (2027-01-01)
+  const spendCount = spendLog.filter((c) => c.category !== NO_SPEND).length
+  const incomeLog = monthLog.filter((c) => c.kind === 'income')
   const logTotal = spendLog.reduce((sum, c) => sum + c.amount, 0)
   // 소비 기록 달력으로 보기 (2026-11-24 결영 요청) — 고른 걸 이 기기에 기억한다
   const [logView, setLogViewState] = useState<'list' | 'calendar'>(() => {
@@ -155,6 +158,20 @@ export default function Monthly() {
   // 추가 폼 기본 날짜: 보는 달이 이번 달이면 오늘, 아니면 그 달 1일
   const today = new Date().toLocaleDateString('sv-SE')
   const occasionDefaultDate = today.startsWith(ym) ? today : `${ym}-01`
+  // 소비 기록에 이미 적은 가끔 나가는 돈 — 비정기 지출 칸이 '없어요'라고만 해서 또 적게 됐다 (2027-01-01)
+  const rareLogged = ['경조사', '여행', '세금', '자동차']
+    .map((category) => ({
+      category,
+      amount: spendLog
+        .filter(
+          (c) =>
+            c.category === category &&
+            // 주유·주차는 매달 쓰는 돈
+            !(category === '자동차' && /주유|기름|주차|세차|톨비|통행료|하이패스/.test(c.note ?? '')),
+        )
+        .reduce((sum, c) => sum + c.amount, 0),
+    }))
+    .filter((r) => r.amount > 0)
   // 비정기 지출 입력 폼 열림
   const [occasionOpen, setOccasionOpen] = useState(false)
 
@@ -278,7 +295,7 @@ export default function Monthly() {
               ledger={ledger}
               confessed={confessed}
               logTotal={logTotal}
-              logCount={spendLog.length}
+              logCount={spendCount}
               logDetail={
                 <div className="space-y-2.5">
                   {personSplit}
@@ -320,7 +337,8 @@ export default function Monthly() {
             </button>
 
             {/* 집밥 플래너로 바로 (2026-11-26 결영 요청) */}
-            <RecipeLink />
+            {/* 지난달 가계부를 볼 때는 안 띄운다 (2027-01-01: 11월에도 '12월 집밥 식단'이 떴다) */}
+            {ym === currentYm() && <RecipeLink />}
 
             {/* 이번 달 소비 기록 — 달력(기본) / 목록 */}
             <div className="rounded-card bg-card px-5 py-4 shadow-card">
@@ -328,7 +346,13 @@ export default function Monthly() {
                 <p className="min-w-0 text-[15px] font-bold text-ink">
                   {label} 소비 기록
                   <span className="tnum mt-0.5 block text-[12.5px] font-semibold text-sub">
-                    {monthLog.length}건 · {formatWon(logTotal)}
+                    쓴 돈 {spendCount}건 · {formatWon(logTotal)}
+                    {incomeLog.length > 0 && (
+                      <span className="block">
+                        들어온 돈 {incomeLog.length}건 ·{' '}
+                        {formatWon(incomeLog.reduce((sum, c) => sum + c.amount, 0))}
+                      </span>
+                    )}
                     {/* 시작일이 1일이 아닌 집은 어느 날짜까지 이 달인지 같이 (12/1~9 기록이 11월에 있는 걸 몰랐다) */}
                     {getMonthStartDay() !== 1 && (
                       <span className="font-medium text-cap"> · {periodLabel(ym)}</span>
@@ -486,7 +510,12 @@ export default function Monthly() {
               onUpdate={updateOccasion}
               open={occasionOpen}
               onOpenChange={setOccasionOpen}
-              emptyText={`${label}엔 없어요 · 생기면 바로 적어 두세요`}
+              emptyText={
+                rareLogged.length > 0
+                  ? `${label}에 여기 따로 적은 건 없어요`
+                  : `${label}엔 없어요 · 생기면 바로 적어 두세요`
+              }
+              logged={rareLogged}
             />
 
             {/* 결산이 끝난 달이면 성적표 — 정산 화면을 다시 안 열어도 여기서 공유할 수 있게 */}

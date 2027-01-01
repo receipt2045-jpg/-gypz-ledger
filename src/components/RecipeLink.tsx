@@ -15,7 +15,7 @@ export default function RecipeLink({ variant = 'card' }: { variant?: 'card' | 'n
         className="flex w-full items-center justify-between gap-2 rounded-card bg-emerald-50 px-4 py-3 text-left active:bg-emerald-100"
       >
         <span className="flex items-center gap-2 text-[14px] font-bold text-emerald-700">
-          <ChefHat size={17} className="shrink-0" /> 12월 집밥 식단으로 식비 아끼기
+          <ChefHat size={17} className="shrink-0" /> 집밥 식단 보고 식비 아끼기
         </span>
         <ChevronRight size={18} className="shrink-0 text-emerald-500" />
       </button>
@@ -29,7 +29,7 @@ export default function RecipeLink({ variant = 'card' }: { variant?: 'card' | 'n
         <ChefHat size={20} className="text-emerald-600" />
       </span>
       <span className="flex-1">
-        <span className="block text-[14.5px] font-bold text-ink">12월 집밥 식단 달력</span>
+        <span className="block text-[14.5px] font-bold text-ink">집밥 식단 달력</span>
         <span className="mt-0.5 block text-[12.5px] text-sub">
           날짜별 식단·레시피와 장보기 리스트
         </span>
