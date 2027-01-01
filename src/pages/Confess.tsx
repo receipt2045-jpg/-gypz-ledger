@@ -58,9 +58,19 @@ import { resolveLedger } from '../lib/carryover'
 import { isAutoSpend } from '../lib/monthlySpends'
 import { useLedgerStore } from '../lib/store'
 import { pickReaction, streakOf, type Reaction } from '../lib/reactions'
-import { currentYm, formatComma, formatWon, periodDays, shiftYm, ymOfDay } from '../lib/format'
+import {
+  currentYm,
+  formatComma,
+  formatWon,
+  periodDays,
+  periodLabel,
+  shiftYm,
+  ymOfDay,
+} from '../lib/format'
 import { useMonthConfessions } from '../lib/useMonthConfessions'
 import { readGuestMe, saveGuestMe } from '../lib/guest'
+import { clearDraft, isDay, isList, readDraft, saveDraft } from '../lib/formDraft'
+import { useStepHistory, useStepScroll } from '../lib/useStepHistory'
 import { ymOfIso } from '../lib/confessLedger'
 import { parseConfessionText, type ParsedEntry } from '../lib/confessParser'
 import { catOptionLabel, GROUP_LABEL, NO_SPEND, visibleCategories } from '../lib/constants'
@@ -146,6 +156,50 @@ interface DraftEntry extends ParsedEntry {
   dateNote?: string
 }
 
+/** 적다 만 내용 (lib/formDraft) — 뒤로 가거나 새로고침해도 이어서 적게 */
+interface SavedDraft {
+  logDate: string
+  spender: 1 | 2 | 'shared'
+  cardOwner: 1 | 2 | 'cash'
+  cardPicked: boolean
+  mode: 'text' | 'picker'
+  draft: string
+  drafts: DraftEntry[] | null
+  skipped: string[]
+  leftNotes: string[]
+  dupSkipped: string[]
+  sel: { kind: CategoryGroup; category: string } | null
+  amount: number
+  note: string
+}
+const DRAFT = 'confess'
+const isText = (v: unknown) => typeof v === 'string'
+const isTexts = (v: unknown) => Array.isArray(v) && v.every(isText)
+const savedDraftOk = (v: Record<string, unknown>) =>
+  isDay(v.logDate) &&
+  [1, 2, 'shared'].includes(v.spender as 1) &&
+  [1, 2, 'cash'].includes(v.cardOwner as 1) &&
+  ['text', 'picker'].includes(v.mode as string) &&
+  isText(v.draft) &&
+  (v.drafts === null ||
+    (isList(v.drafts) &&
+      v.drafts.every(
+        (d) =>
+          typeof d.key === 'number' &&
+          typeof d.amount === 'number' &&
+          isText(d.category) &&
+          isText(d.origCategory) &&
+          isText(d.kind) &&
+          (d.date === undefined || isDay(d.date)),
+      ))) &&
+  [v.skipped, v.leftNotes, v.dupSkipped].every(isTexts) &&
+  (v.sel === null || isText((v.sel as { category?: unknown } | undefined)?.category)) &&
+  typeof v.amount === 'number' &&
+  isText(v.note)
+
+/** 지운 항목을 되돌릴 수 있는 시간 */
+const UNDO_MS = 6_000
+
 /**
  * 일일 고백 — 줄글/음성 입력이 기본.
  * "점심 9천원, 커피 5,500원" → 파싱 → 확인 → 저장 → 모아/불리 반응.
@@ -177,19 +231,26 @@ export default function Confess() {
     [allCategories, profile.childNames],
   )
 
+  // 적다 만 게 있으면 거기서부터 (2027-01-02)
+  const [kept] = useState(() => readDraft<SavedDraft>(DRAFT, savedDraftOk))
+
   // 모드: 줄글(text, 기본) / 버튼(picker)
-  const [mode, setMode] = useState<'text' | 'picker'>('text')
+  const [mode, setMode] = useState<'text' | 'picker'>(kept?.mode ?? 'text')
 
   // 줄글 흐름
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState(kept?.draft ?? '')
   const [parseMsg, setParseMsg] = useState<string | null>(null)
-  const [drafts, setDrafts] = useState<DraftEntry[] | null>(null)
-  const [skipped, setSkipped] = useState<string[]>([])
+  const [drafts, setDrafts] = useState<DraftEntry[] | null>(
+    kept?.drafts?.length ? kept.drafts : null,
+  )
+  const [skipped, setSkipped] = useState<string[]>(kept?.skipped ?? [])
   // 캡처로 적기 (2026-11-24) — 카드·은행 앱 캡처를 읽어 확인 화면으로
   const [capturing, setCapturing] = useState(false)
-  const [dupSkipped, setDupSkipped] = useState<string[]>([])
+  const [dupSkipped, setDupSkipped] = useState<string[]>(kept?.dupSkipped ?? [])
   /** 확인 화면 아래에 알릴 것 — 환불이라 뺀 것, 금액이 너무 큰 것 */
-  const [leftNotes, setLeftNotes] = useState<string[]>([])
+  const [leftNotes, setLeftNotes] = useState<string[]>(kept?.leftNotes ?? [])
+  /** 방금 휴지통으로 뺀 항목 — 잠깐 '되돌리기'를 띄운다 */
+  const [removed, setRemoved] = useState<{ entry: DraftEntry; at: number } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   /** 방금 저장한 확인 목록 — 같은 목록을 두 번 저장하지 않게 */
   const savedRef = useRef<DraftEntry[] | null>(null)
@@ -203,9 +264,9 @@ export default function Confess() {
   const [sel, setSel] = useState<{
     kind: CategoryGroup
     category: string
-  } | null>(null)
-  const [amount, setAmount] = useState(0)
-  const [note, setNote] = useState('')
+  } | null>(kept?.sel ?? null)
+  const [amount, setAmount] = useState(kept?.amount ?? 0)
+  const [note, setNote] = useState(kept?.note ?? '')
 
   // 반응 화면 (공통)
   const [result, setResult] = useState<{
@@ -216,6 +277,8 @@ export default function Confess() {
     ym: string
     /** 맞춤 추천 카드 — 저장하는 순간 한 번만 고른다(보이면 '오늘 봄'이 돼서 다시 고르면 바뀐다) */
     reco: Reco | null
+    /** 저장하던 단계 — 결과 화면에서 뒤로 밀면 빈 입력으로 */
+    depth: number
   } | null>(null)
 
   useEffect(() => () => recRef.current?.stop(), [])
@@ -232,7 +295,7 @@ export default function Confess() {
 
   // 어느 날짜로 적을지 — 며칠 밀렸을 때 지난 날짜로도 적을 수 있게
   const today = new Date().toLocaleDateString('sv-SE')
-  const [logDate, setLogDateState] = useState(today)
+  const [logDate, setLogDateState] = useState(kept && kept.logDate <= today ? kept.logDate : today)
   // 날짜 칸에 연도를 치는 중엔 '0002-12-20' 같은 값이 온다 — 그때는 이번 달로 둔다
   const logYm = logDate >= '2015-01-01' && logDate <= today ? ymOfDay(logDate) : currentYm()
   // 지난달을 채우는 중이면 그 달 기록을 다 읽어 온다 — 합계·목록이 모자라지 않게 (2027-01-01)
@@ -242,7 +305,7 @@ export default function Confess() {
 
   // 누구 지출인지 — 한 사람이 부부 것을 몰아서 적는 집이 많아서 골라 적을 수 있게 했다
   // '공동'은 한 사람 것으로 가를 수 없는 지출(공동 생활비 등). 저장할 땐 적은 사람 번호 + shared 표시
-  const [spender, setSpender] = useState<1 | 2 | 'shared'>(memberNo ?? 1)
+  const [spender, setSpender] = useState<1 | 2 | 'shared'>(kept?.spender ?? memberNo ?? 1)
   const me: 1 | 2 = memberNo ?? 1
   // 로그인 없이 쓰면 내가 누구인지 모른다 — 한 번 묻는다 (2026-12-22 초보자 검수: 아내가 써도 다 남편 기록이 됐다)
   const guest = useLedgerStore((s) => s.guest)
@@ -259,9 +322,9 @@ export default function Confess() {
   const spenderLabel = spender === 'shared' ? '공동' : memberNames[spender - 1]
   // 누구 카드로 썼는지 — 연말정산 카드 공제가 명의자 기준이라 쌓아두면 추천이 정확해진다
   // 'cash' = 현금으로 냄 (2026-10-21 의견)
-  const [cardOwner, setCardOwner] = useState<1 | 2 | 'cash'>(memberNo ?? 1)
+  const [cardOwner, setCardOwner] = useState<1 | 2 | 'cash'>(kept?.cardOwner ?? memberNo ?? 1)
   // 카드를 직접 고르기 전까지는 '쓴 사람 = 그 사람 카드'로 따라간다 (대부분 그렇다)
-  const [cardPicked, setCardPicked] = useState(false)
+  const [cardPicked, setCardPicked] = useState(kept?.cardPicked ?? false)
   const pickSpender = (m: 1 | 2 | 'shared') => {
     setSpender(m)
     // 공동은 누구 카드인지 짐작할 수 없다 — 카드 선택은 그대로 둔다
@@ -343,7 +406,7 @@ export default function Confess() {
         </span>
         <button
           onClick={() => setLogDate(today)}
-          className="shrink-0 rounded-full bg-white px-2.5 py-1 text-[12px] font-bold text-amber-700 active:bg-amber-100"
+          className="tap shrink-0 rounded-full bg-white px-2.5 py-1 text-[12px] font-bold text-amber-700 active:bg-amber-100"
         >
           오늘로
         </button>
@@ -402,24 +465,25 @@ export default function Confess() {
       /* 기억 못 해도 그대로 */
     }
   }
-  const [calYm, setCalYm] = useState(today.slice(0, 7))
-  const [calDay, setCalDay] = useState<string | null>(today)
+  // 달력도 위 '쓴 돈' 카드처럼 우리집 한 달(시작일~)로 — 한 화면에 이번 달 합계가 둘이었다 (2027-01-02)
+  const [calYm, setCalYm] = useState(() => ymOfDay(logDate))
+  const [calDay, setCalDay] = useState<string | null>(logDate)
+  const calDays = useMemo(() => periodDays(calYm), [calYm])
   // 적을 날짜를 바꾸면 달력도 그날로
   const setLogDate = (day: string) => {
     setLogDateState(day)
     if (day < '2015-01-01' || day > today) return
-    setCalYm(day.slice(0, 7))
+    setCalYm(ymOfDay(day))
     setCalDay(day)
   }
   // 지난달로 넘기면 앱에 없는 그 달 기록을 서버에서 읽어 온다
   useEffect(() => {
     if (confView !== 'calendar') return
-    const [y, m] = calYm.split('-').map(Number)
-    void loadOlderConfessions(new Date(y, m - 1, 1))
-  }, [confView, calYm, loadOlderConfessions])
+    void loadOlderConfessions(new Date(`${calDays[0]}T00:00:00`))
+  }, [confView, calDays, loadOlderConfessions])
   const dayOf = (c: Confession) => new Date(c.createdAt).toLocaleDateString('sv-SE')
   const calMonth = useMemo(
-    () => confessions.filter((c) => dayOf(c).startsWith(calYm)),
+    () => confessions.filter((c) => ymOfIso(c.createdAt) === calYm),
     [confessions, calYm],
   )
   // 나간 돈 = 변동·고정 지출, 들어온 돈 = 수입. 저축·투자는 칸에 안 센다
@@ -431,17 +495,81 @@ export default function Confess() {
       if (c.kind === 'income') d.plus = (d.plus ?? 0) + c.amount
       else d.minus = (d.minus ?? 0) + c.amount
     }
-    for (const day of noSpendDays(calYm, calMonth, confessions, today)) (m[day] ??= {}).heart = true
+    for (const day of noSpendDays(calYm, calMonth, confessions, today, calDays))
+      (m[day] ??= {}).heart = true
     return m
-  }, [calMonth, calYm, confessions, today])
+  }, [calMonth, calYm, calDays, confessions, today])
   const calOut = Object.values(calMarks).reduce((t, d) => t + (d.minus ?? 0), 0)
   const calIn = Object.values(calMarks).reduce((t, d) => t + (d.plus ?? 0), 0)
-  const calDayIn = calDay && calDay.startsWith(calYm) ? calDay : null
+  const calDayIn = calDay && calDays.includes(calDay) ? calDay : null
   const calDayList = calDayIn
     ? calMonth
         .filter((c) => dayOf(c) === calDayIn)
         .sort((x, y) => (x.createdAt < y.createdAt ? 1 : -1))
     : []
+
+  // ── 단계 — 뒤로 밀면 한 단계만 (2027-01-02) ──
+  const depth = result ? result.depth : drafts ? 1 : mode === 'picker' ? (sel ? 2 : 1) : 0
+  useStepHistory(depth, (to) => {
+    if (result) reset()
+    else if (drafts) setDrafts(null)
+    else {
+      setSel(null)
+      if (to === 0) setMode('text')
+    }
+  })
+  useStepScroll(result ? 'result' : drafts ? 'confirm' : `${mode}${depth}`)
+
+  // 적는 동안 이 탭에 잠깐 둔다. 저장했거나 아직 적은 게 없으면 지운다
+  useEffect(() => {
+    if (result || !(draft.trim() || drafts || sel)) return clearDraft(DRAFT)
+    const now: SavedDraft = {
+      logDate,
+      spender,
+      cardOwner,
+      cardPicked,
+      mode,
+      draft,
+      drafts,
+      skipped,
+      leftNotes,
+      dupSkipped,
+      sel,
+      amount,
+      note,
+    }
+    saveDraft(DRAFT, now)
+  }, [
+    result,
+    logDate,
+    spender,
+    cardOwner,
+    cardPicked,
+    mode,
+    draft,
+    drafts,
+    skipped,
+    leftNotes,
+    dupSkipped,
+    sel,
+    amount,
+    note,
+  ])
+
+  // '되돌리기'는 잠깐만
+  useEffect(() => {
+    if (!removed) return
+    const t = window.setTimeout(() => setRemoved(null), UNDO_MS)
+    return () => window.clearTimeout(t)
+  }, [removed])
+  useEffect(() => {
+    if (!drafts) setRemoved(null)
+  }, [drafts])
+  const undoRemove = () => {
+    if (!removed) return
+    setDrafts((prev) => prev && [...prev.slice(0, removed.at), removed.entry, ...prev.slice(removed.at)])
+    setRemoved(null)
+  }
 
   // ── 저장 (양쪽 흐름 공통) ───────────────────
   const finishSave = (
@@ -515,6 +643,7 @@ export default function Confess() {
         note,
       })),
       reco,
+      depth,
     })
   }
 
@@ -901,9 +1030,12 @@ export default function Confess() {
                   />
                   <span className="text-[13px] text-sub">원</span>
                   <button
-                    onClick={() => setDrafts((prev) => prev!.filter((x) => x.key !== d.key))}
+                    onClick={() => {
+                      setRemoved({ entry: d, at: drafts.indexOf(d) })
+                      setDrafts((prev) => prev!.filter((x) => x.key !== d.key))
+                    }}
                     aria-label="삭제"
-                    className="shrink-0 text-cap active:text-ink"
+                    className="tap shrink-0 text-cap active:text-ink"
                   >
                     <Trash2 size={17} />
                   </button>
@@ -944,7 +1076,7 @@ export default function Confess() {
                       )
                     }
                     aria-pressed={!!d.cash}
-                    className={`mt-2 rounded-full px-3 py-1 text-[12px] font-bold ${
+                    className={`tap mt-2 rounded-full px-3 py-1 text-[12px] font-bold ${
                       d.cash ? 'bg-ink text-white' : 'bg-bg text-sub active:bg-line'
                     }`}
                   >
@@ -981,7 +1113,8 @@ export default function Confess() {
           {categories.variable.includes('외식') &&
             drafts.some((d) => ['식비', '외식', '배달', '카페'].includes(d.category)) && (
               <p className="px-1 text-[12px] leading-relaxed text-cap">
-                식비는 사 와서 먹은 것, 외식은 나가서 먹은 것, 카페는 커피·디저트예요
+                식비는 사 와서 먹은 것, 외식은 나가서 먹은 것, 카페는{' '}
+                <span className="whitespace-nowrap">커피·디저트예요</span>
               </p>
             )}
           {dupSkipped.length > 0 && (
@@ -1001,6 +1134,24 @@ export default function Confess() {
           )}
         </div>
         <BottomBar>
+          {removed && (
+            <div
+              role="status"
+              className="absolute inset-x-5 bottom-full mb-2 flex items-center justify-between gap-3 rounded-btn bg-ink py-1 pl-4 pr-2 text-white shadow-lg"
+            >
+              <span className="min-w-0 py-1.5 text-[13.5px] leading-snug">
+                {removed.entry.note || removed.entry.category}{' '}
+                <span className="tnum whitespace-nowrap">{formatWon(removed.entry.amount)}</span>{' '}
+                뺐어요
+              </span>
+              <button
+                onClick={undoRemove}
+                className="h-11 shrink-0 rounded-btn px-3 text-[13.5px] font-bold underline underline-offset-2 active:opacity-60"
+              >
+                되돌리기
+              </button>
+            </div>
+          )}
           {/* 합계도 보고 누르게 (2026-12-22) */}
           <p className="tnum mb-2 text-center text-[13.5px] font-bold text-ink">
             {[
@@ -1140,105 +1291,7 @@ export default function Confess() {
         subtitle="쓴 돈도 들어온 돈도 한 번에 적어 주세요. 항목별로 나눠 기록해요"
       />
       <div className="flex-1 space-y-4 px-5 pb-10 pt-1">
-        {/* 결제 알림으로 바로 적은 것 (2026-12-20) */}
-        <AutoLogNotice />
-        {askMe && (
-          <div className="rounded-card bg-brand/10 px-4 py-3.5">
-            <p className="text-[14px] font-bold text-ink">나는 누구예요?</p>
-            <p className="mt-0.5 text-[12.5px] text-sub">고른 사람 이름으로 기록돼요</p>
-            <div className="mt-2.5 flex gap-2">
-              {([1, 2] as const).map((no) => (
-                <button
-                  key={no}
-                  onClick={() => chooseMe(no)}
-                  className="h-11 min-w-0 flex-1 truncate rounded-btn bg-white text-[14px] font-bold text-ink shadow-card active:bg-line"
-                >
-                  나는 {memberNames[no - 1]}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        <WeeklyCostCard confessions={confessions} />
-        <MonthSpendCard key={memberNo ?? 0} ym={logYm} />
-
-        {/* 언제 쓴 건지 — 며칠 밀렸으면 지난 날짜로 적을 수 있다 */}
-        <div className="flex items-center gap-2 rounded-card bg-card px-4 py-3 shadow-card">
-          <span className="shrink-0 text-[13px] font-bold text-sub">언제 쓴 건가요?</span>
-          <input
-            type="date"
-            value={logDate}
-            max={today}
-            onChange={(e) => setLogDate(e.target.value || today)}
-            className="tnum min-w-0 flex-1 rounded-btn border border-line bg-white px-2.5 py-1.5 text-[13.5px] text-ink outline-none focus:border-brand"
-          />
-          {logDate !== today && (
-            <button
-              onClick={() => setLogDate(today)}
-              className="shrink-0 rounded-full bg-brand/10 px-2.5 py-1 text-[12px] font-bold text-brand active:bg-brand/20"
-            >
-              오늘로
-            </button>
-          )}
-        </div>
-
-        {/* 누가 썼는지 + 누구 카드로 썼는지.
-            배우자 몫을 대신 적을 수 있어야 한다 — 한 사람이 몰아서 적는 집이 대부분이다. */}
-        <div className="space-y-2.5 rounded-card bg-card px-4 py-3 shadow-card">
-          <div className="flex items-center gap-2">
-            <span className="w-[104px] shrink-0 text-[13px] font-bold text-sub">누가 썼어요?</span>
-            <div className="flex flex-1 gap-1.5">
-              {([1, 2, 'shared'] as const).map((m) => {
-                const label = m === 'shared' ? '공동' : memberNames[m - 1]
-                return (
-                  <button
-                    key={m}
-                    onClick={() => pickSpender(m)}
-                    aria-label={`쓴 사람 ${label}`}
-                    aria-pressed={spender === m}
-                    className={`min-w-0 flex-1 truncate rounded-btn py-2 text-[13px] font-bold transition-colors ${
-                      spender === m ? 'bg-brand text-white' : 'bg-bg text-sub active:bg-line'
-                    }`}
-                  >
-                    {label}
-                    {/* 세 칸이라 좁다 — '(나)'는 이름이 짧을 때만 붙인다 */}
-                    {memberNo === m && label.length <= 3 && ' (나)'}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="w-[104px] shrink-0 text-[13px] font-bold text-sub">
-              어떻게 냈어요?
-            </span>
-            <div className="flex flex-1 gap-1.5">
-              {([1, 2, 'cash'] as const).map((m) => (
-                <button
-                  key={m}
-                  onClick={() => pickCardOwner(m)}
-                  aria-label={m === 'cash' ? '현금으로 냄' : `카드 주인 ${memberNames[m - 1]}`}
-                  aria-pressed={cardOwner === m}
-                  className={`min-w-0 flex-1 truncate rounded-btn py-2 text-[13px] font-bold transition-colors ${
-                    cardOwner === m ? 'bg-ink text-white' : 'bg-bg text-sub active:bg-line'
-                  }`}
-                >
-                  {m === 'cash' ? '현금' : `${memberNames[m - 1]} 카드`}
-                </button>
-              ))}
-            </div>
-          </div>
-          <p className="text-[11.5px] leading-relaxed text-cap">
-            {spender === 'shared'
-              ? '공동 지출로 적혀요. 정산할 땐 적은 사람 항목으로 들어가요'
-              : spender === memberNo
-                ? confessions.every((c) => !c.shared && c.memberNo === memberNo)
-                  ? '혼자 쓰면 여기는 그대로 두고 적으면 돼요'
-                  : '연말정산 카드 공제는 명의자별로 계산해요. 쌓이면 유리한 카드가 나와요'
-                : `${spenderLabel} 지출로 적혀요. 대신 적어주셔도 괜찮아요`}
-          </p>
-        </div>
-
+        {/* 적는 칸이 맨 위 — 요약 카드에 밀려 첫 화면에 안 보였다 (2027-01-02) */}
         <div className="rounded-card bg-card p-3 shadow-card">
           <textarea
             value={draft}
@@ -1251,19 +1304,22 @@ export default function Confess() {
             className="w-full resize-none bg-transparent text-[15px] leading-relaxed text-ink outline-none placeholder:text-cap"
           />
           <div className="mt-1 flex items-center gap-4">
-            <button
-              onClick={() => setMode('picker')}
-              className="flex items-center gap-1.5 text-[13px] font-bold text-sub active:text-ink"
-            >
-              <Keyboard size={15} /> 버튼으로 고르기
-            </button>
-            <button
-              onClick={() => fileRef.current?.click()}
-              disabled={capturing}
-              className="flex items-center gap-1.5 text-[13px] font-bold text-sub active:text-ink disabled:opacity-50"
-            >
-              <ImagePlus size={15} /> {capturing ? '읽는 중…' : '캡처로 적기'}
-            </button>
+            {/* 폭 320에선 두 버튼을 위아래로 — 옆으로 두면 '버튼으로/고르기'로 꺾인다 */}
+            <div className="flex flex-col items-start gap-x-4 gap-y-3 min-[360px]:flex-row">
+              <button
+                onClick={() => setMode('picker')}
+                className="tap flex items-center gap-1.5 text-[13px] font-bold text-sub active:text-ink"
+              >
+                <Keyboard size={15} /> 버튼으로 고르기
+              </button>
+              <button
+                onClick={() => fileRef.current?.click()}
+                disabled={capturing}
+                className="tap flex items-center gap-1.5 text-[13px] font-bold text-sub active:text-ink disabled:opacity-50"
+              >
+                <ImagePlus size={15} /> {capturing ? '읽는 중…' : '캡처로 적기'}
+              </button>
+            </div>
             <input
               ref={fileRef}
               type="file"
@@ -1291,7 +1347,7 @@ export default function Confess() {
               </button>
             )}
           </div>
-          <p className="mt-1 text-[11.5px] text-cap">캡처는 한 번에 {MAX_SHOTS}장까지 올릴 수 있어요</p>
+          <p className="mt-2 text-[11.5px] text-cap">캡처는 한 번에 {MAX_SHOTS}장까지 올릴 수 있어요</p>
         </div>
 
         {listening && (
@@ -1310,6 +1366,100 @@ export default function Confess() {
           </p>
         )}
         {parseMsg && <p className="px-1 text-[13px] font-bold text-amber-600">{parseMsg}</p>}
+
+        {askMe && (
+          <div className="rounded-card bg-brand/10 px-4 py-3.5">
+            <p className="text-[14px] font-bold text-ink">나는 누구예요?</p>
+            <p className="mt-0.5 text-[12.5px] text-sub">고른 사람 이름으로 기록돼요</p>
+            <div className="mt-2.5 flex gap-2">
+              {([1, 2] as const).map((no) => (
+                <button
+                  key={no}
+                  onClick={() => chooseMe(no)}
+                  className="h-11 min-w-0 flex-1 truncate rounded-btn bg-white text-[14px] font-bold text-ink shadow-card active:bg-line"
+                >
+                  나는 {memberNames[no - 1]}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* 언제 쓴 건지 — 며칠 밀렸으면 지난 날짜로 적을 수 있다 */}
+        <div className="flex items-center gap-2 rounded-card bg-card px-4 py-3 shadow-card">
+          <span className="shrink-0 text-[13px] font-bold text-sub">언제 쓴 건가요?</span>
+          <input
+            type="date"
+            value={logDate}
+            max={today}
+            onChange={(e) => setLogDate(e.target.value || today)}
+            className="tnum min-w-0 flex-1 rounded-btn border border-line bg-white px-2.5 py-1.5 text-[13.5px] text-ink outline-none focus:border-brand"
+          />
+          {logDate !== today && (
+            <button
+              onClick={() => setLogDate(today)}
+              className="tap shrink-0 rounded-full bg-brand/10 px-2.5 py-1 text-[12px] font-bold text-brand active:bg-brand/20"
+            >
+              오늘로
+            </button>
+          )}
+        </div>
+
+        {/* 누가 썼는지 + 누구 카드로 썼는지.
+            배우자 몫을 대신 적을 수 있어야 한다 — 한 사람이 몰아서 적는 집이 대부분이다.
+            이름이 길어도 '카드'까지 보이게 물음은 버튼 위에 두고, 넘치면 두 줄로 (2027-01-02) */}
+        <div className="space-y-2.5 rounded-card bg-card px-4 py-3 shadow-card">
+          <div>
+            <span className="mb-1.5 block text-[13px] font-bold text-sub">누가 썼어요?</span>
+            <div className="flex gap-1.5">
+              {([1, 2, 'shared'] as const).map((m) => {
+                const label = m === 'shared' ? '공동' : memberNames[m - 1]
+                return (
+                  <button
+                    key={m}
+                    onClick={() => pickSpender(m)}
+                    aria-label={`쓴 사람 ${label}`}
+                    aria-pressed={spender === m}
+                    className={`min-h-[44px] min-w-0 flex-1 rounded-btn px-1 py-1.5 text-[13px] font-bold leading-snug transition-colors ${
+                      spender === m ? 'bg-brand text-white' : 'bg-bg text-sub active:bg-line'
+                    }`}
+                  >
+                    {label}
+                    {/* 세 칸이라 좁다 — '(나)'는 이름이 짧을 때만 붙인다 */}
+                    {memberNo === m && label.length <= 3 && ' (나)'}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+          <div>
+            <span className="mb-1.5 block text-[13px] font-bold text-sub">어떻게 냈어요?</span>
+            <div className="flex gap-1.5">
+              {([1, 2, 'cash'] as const).map((m) => (
+                <button
+                  key={m}
+                  onClick={() => pickCardOwner(m)}
+                  aria-label={m === 'cash' ? '현금으로 냄' : `카드 주인 ${memberNames[m - 1]}`}
+                  aria-pressed={cardOwner === m}
+                  className={`min-h-[44px] min-w-0 flex-1 rounded-btn px-1 py-1.5 text-[13px] font-bold leading-snug transition-colors ${
+                    cardOwner === m ? 'bg-ink text-white' : 'bg-bg text-sub active:bg-line'
+                  }`}
+                >
+                  {m === 'cash' ? '현금' : `${memberNames[m - 1]} 카드`}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="text-[11.5px] leading-relaxed text-cap">
+            {spender === 'shared'
+              ? '공동 지출로 적혀요. 정산할 땐 적은 사람 항목으로 들어가요'
+              : spender === memberNo
+                ? confessions.every((c) => !c.shared && c.memberNo === memberNo)
+                  ? '혼자 쓰면 여기는 그대로 두고 적으면 돼요'
+                  : '연말정산 카드 공제는 명의자별로 계산해요. 쌓이면 유리한 카드가 나와요'
+                : `${spenderLabel} 지출로 적혀요. 대신 적어주셔도 괜찮아요`}
+          </p>
+        </div>
 
         {/* 무지출 — 안 쓴 날도 기록해야 연속이 안 끊긴다 */}
         {!confessedToday && (
@@ -1330,6 +1480,11 @@ export default function Confess() {
           </button>
         )}
 
+        {/* 결제 알림으로 바로 적은 것 (2026-12-20) */}
+        <AutoLogNotice />
+        <MonthSpendCard key={memberNo ?? 0} ym={logYm} />
+        <WeeklyCostCard confessions={confessions} />
+
         {/* 매달 나가는 돈·할부 (2026-12-22 의견 6건) */}
         <MonthlySpends />
 
@@ -1348,7 +1503,7 @@ export default function Confess() {
                     role="tab"
                     aria-selected={confView === v}
                     onClick={() => setConfView(v)}
-                    className={`rounded-full px-3 py-1 text-[12px] font-bold ${
+                    className={`tap rounded-full px-3 py-1 text-[12px] font-bold ${
                       confView === v ? 'bg-white text-ink shadow-card' : 'text-sub'
                     }`}
                   >
@@ -1360,16 +1515,21 @@ export default function Confess() {
             {confView === 'calendar' ? (
               <div>
                 <p className="tnum mb-2 text-[12.5px] text-sub">
-                  {Number(calYm.slice(5, 7))}월 쓴 돈{' '}
-                  <b className="text-ink">{formatWon(calOut)}</b>
+                  <span className="inline-block">
+                    {Number(calYm.slice(5, 7))}월 우리집이 쓴 돈{' '}
+                    <b className="text-ink">{formatWon(calOut)}</b>
+                  </span>
                   {calIn > 0 && (
-                    <>
-                      {' · '}들어온 돈 <b className="text-brand">{formatWon(calIn)}</b>
-                    </>
+                    <span className="inline-block">
+                      <span className="whitespace-pre"> · </span>들어온 돈{' '}
+                      <b className="text-brand">{formatWon(calIn)}</b>
+                    </span>
                   )}
+                  <span className="block text-[12px] text-cap">{periodLabel(calYm)}</span>
                 </p>
                 <MonthCalendar
                   ym={calYm}
+                  days={calDays}
                   marks={calMarks}
                   selected={calDayIn}
                   onPick={setCalDay}
@@ -1399,7 +1559,7 @@ export default function Confess() {
                               /* 못 올려도 그대로 */
                             }
                           }}
-                          className="shrink-0 rounded-full bg-bg px-2.5 py-1 text-[12px] font-bold text-sub active:bg-line"
+                          className="tap shrink-0 rounded-full bg-bg px-2.5 py-1 text-[12px] font-bold text-sub active:bg-line"
                         >
                           이 날로 적기
                         </button>
@@ -1435,7 +1595,7 @@ export default function Confess() {
                     rows={recent}
                     filter={recF}
                     onFilter={setRecF}
-                    sumMonth={logDate.slice(0, 7)}
+                    sumMonth={logYm}
                     today={today}
                     categories={categories}
                     memberNames={memberNames}
@@ -1476,7 +1636,7 @@ function Frame({ children }: { children: React.ReactNode }) {
   return (
     <PcShell active="/monthly">
       <div className="flex min-h-screen justify-center bg-frame lg:bg-bg">
-        <div className="relative flex min-h-screen w-full max-w-app flex-col bg-bg pb-28 shadow-[0_0_60px_rgba(0,0,0,0.06)] lg:max-w-[720px] lg:shadow-none">
+        <div className="relative flex min-h-screen w-full max-w-app flex-col bg-bg pb-[calc(7rem+env(safe-area-inset-bottom))] shadow-[0_0_60px_rgba(0,0,0,0.06)] lg:max-w-[720px] lg:shadow-none">
           {children}
         </div>
       </div>
@@ -1495,7 +1655,7 @@ function Top({
 }) {
   return (
     <div className="sticky top-0 z-20 bg-bg px-5 pb-3 pt-4">
-      <button onClick={onBack} className="mb-2 text-ink active:opacity-60" aria-label="뒤로">
+      <button onClick={onBack} className="tap mb-2 text-ink active:opacity-60" aria-label="뒤로">
         <ChevronLeft size={26} />
       </button>
       <h1 className="text-[22px] font-extrabold text-ink">{title}</h1>
@@ -1506,7 +1666,7 @@ function Top({
 
 function BottomBar({ children }: { children: React.ReactNode }) {
   return (
-    <div className="fixed bottom-0 left-1/2 z-20 w-full max-w-app -translate-x-1/2 border-t border-line/60 bg-bg/95 px-5 pb-4 pt-3 backdrop-blur lg:left-[calc(50%+110px)] lg:max-w-[720px]">
+    <div className="fixed bottom-0 left-1/2 z-20 w-full max-w-app -translate-x-1/2 border-t border-line/60 bg-bg/95 px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:left-[calc(50%+110px)] lg:max-w-[720px]">
       {children}
     </div>
   )

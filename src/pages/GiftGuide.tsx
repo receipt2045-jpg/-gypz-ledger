@@ -149,7 +149,7 @@ export default function GiftGuide() {
                   key={m}
                   onClick={() => setMonthly(m)}
                   aria-pressed={monthly === m}
-                  className={`rounded-lg py-2 text-[13px] font-bold ${
+                  className={`whitespace-nowrap rounded-lg py-2 text-[13px] font-bold ${
                     monthly === m ? 'bg-ink text-white' : 'bg-bg text-sub'
                   }`}
                 >

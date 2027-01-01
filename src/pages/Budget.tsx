@@ -23,6 +23,7 @@ import {
   shiftYm,
 } from '../lib/format'
 import { memberStyle } from '../lib/memberColors'
+import { clearDraft, isList, isYm, readDraft, saveDraft } from '../lib/formDraft'
 import {
   COLS,
   NO_CONTRIBUTIONS,
@@ -47,6 +48,42 @@ const short = (n: number) => (n === 0 ? '0' : abbreviateKRW(n).replace(/원$/, '
 const JOINT_DOT = 'bg-violet-500'
 
 type Sel = { row: RowKey | 'con'; col: Col }
+
+/** 고치다 만 예산표 (lib/formDraft) */
+interface SavedDraft {
+  /** 들어올 때의 달 — 다른 달을 열러 왔으면 이어 붙이지 않는다 */
+  entryYm: string
+  ym: string
+  baseline: { items: BudgetItem[]; con: Contributions }
+  items: BudgetItem[]
+  con: Contributions
+}
+const DRAFT = 'budget'
+const itemsOk = (v: unknown) =>
+  isList(v) &&
+  v.every(
+    (it) =>
+      typeof it.id === 'string' &&
+      typeof it.category === 'string' &&
+      (it.group as string) in GROUP_LABEL &&
+      (it.member === 1 || it.member === 2) &&
+      typeof it.planned === 'number',
+  )
+const conOk = (v: unknown) => {
+  const c = v as Record<string, unknown> | null | undefined
+  return typeof c?.[1] === 'number' && typeof c[2] === 'number'
+}
+const savedDraftOk = (v: Record<string, unknown>) => {
+  const base = v.baseline as { items?: unknown; con?: unknown } | null | undefined
+  return (
+    isYm(v.entryYm) &&
+    isYm(v.ym) &&
+    itemsOk(base?.items) &&
+    conOk(base?.con) &&
+    itemsOk(v.items) &&
+    conOk(v.con)
+  )
+}
 
 /**
  * 예산 세우기 (2026-10-07) — 남편 · 공동 · 아내 세 칸 표.
@@ -78,7 +115,13 @@ export default function Budget() {
   }, [refreshCategories])
 
   const navYm = (location.state as { ym?: string } | null)?.ym
-  const [ym, setYm] = useState(() => navYm ?? activeYm(ledgers))
+  const [entryYm] = useState(() => navYm ?? activeYm(ledgers))
+  // 저장 안 하고 나갔거나 새로고침했으면 고치던 표부터 (2027-01-02)
+  const [kept, setKept] = useState(() => {
+    const d = readDraft<SavedDraft>(DRAFT, savedDraftOk)
+    return d?.entryYm === entryYm ? d : null
+  })
+  const [ym, setYm] = useState(kept?.ym ?? entryYm)
   const latestYm = ledgers.length ? ledgers[ledgers.length - 1].ym : ym
   const maxYm = [shiftYm(latestYm, 1), shiftYm(currentYm(), 1)].sort().at(-1)!
 
@@ -102,15 +145,16 @@ export default function Budget() {
     const c = ledger.contributions ?? NO_CONTRIBUTIONS
     return { items, con: { 1: Math.max(0, c[1]), 2: Math.max(0, c[2]) } }
   }
-  const [baseline, setBaseline] = useState(() => load(ym))
-  const [items, setItems] = useState<BudgetItem[]>(baseline.items)
-  const [con, setCon] = useState<Contributions>(baseline.con)
+  // 기준은 고치기 시작할 때 것 그대로 — 저장할 때 그사이 배우자가 고친 칸과 합쳐진다(mergeBudget)
+  const [baseline, setBaseline] = useState(() => kept?.baseline ?? load(ym))
+  const [items, setItems] = useState<BudgetItem[]>(kept?.items ?? baseline.items)
+  const [con, setCon] = useState<Contributions>(kept?.con ?? baseline.con)
   const [sel, setSel] = useState<Sel | null>(null)
   const [saving, setSaving] = useState(false)
   const [savedAt, setSavedAt] = useState<string | null>(null)
   // 예산을 한 번도 안 세운 집 — 처음엔 두 가지만 묻는다 (2026-12-12, components/QuickBudget)
   const [quick, setQuick] = useState(
-    () => !ledgers.some((l) => l.items.length > 0) && baseline.items.length === 0,
+    () => !kept && !ledgers.some((l) => l.items.length > 0) && baseline.items.length === 0,
   )
   const saveQuick = (next: BudgetItem[], nextCon: Contributions) => {
     if (
@@ -146,6 +190,22 @@ export default function Budget() {
     JSON.stringify(items) !== JSON.stringify(baseline.items) ||
     con[1] !== baseline.con[1] ||
     con[2] !== baseline.con[2]
+  // 고치는 동안 이 탭에 잠깐 둔다. 저장했거나 바꾼 게 없으면 지운다
+  useEffect(() => {
+    if (!dirty) return clearDraft(DRAFT)
+    const now: SavedDraft = { entryYm, ym, baseline, items, con }
+    saveDraft(DRAFT, now)
+  }, [dirty, entryYm, ym, baseline, items, con])
+  /** 이어서 보여 준 걸 버리고 저장돼 있는 예산으로 */
+  const dropKept = () => {
+    if (!window.confirm('고치던 금액을 지우고 저장된 예산으로 돌아갈까요?')) return
+    const next = load(ym)
+    setKept(null)
+    setBaseline(next)
+    setItems(next.items)
+    setCon(next.con)
+    setSel(null)
+  }
 
   const changeYm = (delta: number) => {
     const ny = shiftYm(ym, delta)
@@ -317,7 +377,7 @@ export default function Budget() {
   return (
     <PcShell active="/monthly">
       <div className="flex min-h-screen justify-center bg-frame lg:bg-bg">
-        <div className="relative flex min-h-screen w-full max-w-app flex-col bg-bg pb-28 lg:max-w-[960px]">
+        <div className="relative flex min-h-screen w-full max-w-app flex-col bg-bg pb-[calc(7rem+env(safe-area-inset-bottom))] lg:max-w-[960px]">
           {/* 머리 */}
           <div className="flex items-center gap-1 px-3 pt-4">
             <button
@@ -366,6 +426,19 @@ export default function Budget() {
                     <Check size={14} className="shrink-0" />
                     예산을 저장했어요. 저축·고정비는 칸을 눌러 더 나눌 수 있어요.
                   </p>
+                )}
+                {kept && dirty && ym === kept.ym && (
+                  <div className="flex items-center justify-between gap-3 rounded-btn bg-brand/10 py-1 pl-3 pr-1.5">
+                    <span className="text-[12.5px] font-medium text-brand">
+                      고치던 예산이에요. 아직 저장 전이에요
+                    </span>
+                    <button
+                      onClick={dropKept}
+                      className="h-11 shrink-0 px-2 text-[12.5px] font-bold text-brand underline underline-offset-2"
+                    >
+                      되돌리기
+                    </button>
+                  </div>
                 )}
                 {filledFromLast && (
                   <p className="flex items-center gap-1.5 rounded-btn bg-brand/10 px-3 py-2 text-[12.5px] font-medium text-brand">
@@ -482,7 +555,7 @@ export default function Budget() {
                             return (
                               <td
                                 key={String(c)}
-                                className={`tnum border-t-[1.5px] border-ink px-1.5 py-2 text-right font-bold ${
+                                className={`tnum whitespace-nowrap border-t-[1.5px] border-ink px-1.5 py-2 text-right font-bold max-[359px]:px-0.5 max-[359px]:text-[13.5px] ${
                                   v < 0
                                     ? 'text-danger'
                                     : v === 0
@@ -575,7 +648,7 @@ export default function Budget() {
                 </button>
               </div>
 
-              <div className="fixed bottom-0 left-1/2 z-20 w-full max-w-app -translate-x-1/2 border-t border-line/60 bg-bg/95 px-5 pb-4 pt-3 backdrop-blur lg:left-[calc(50%+110px)] lg:max-w-[960px]">
+              <div className="fixed bottom-0 left-1/2 z-20 w-full max-w-app -translate-x-1/2 border-t border-line/60 bg-bg/95 px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:left-[calc(50%+110px)] lg:max-w-[960px]">
                 <button
                   onClick={save}
                   disabled={saving || (!dirty && !filledFromLast)}

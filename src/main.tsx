@@ -12,6 +12,7 @@ import { installPush } from './lib/pushNative'
 import { appReturnUrl, showAppReturn } from './lib/appReturn'
 import { startColumnsLive } from './lib/columnsLive'
 import { onPreloadError } from './lib/chunkReload'
+import { watchDrafts } from './lib/formDraft'
 
 // 앱 파일이 다 받아져 실행을 시작했다는 표시 — 못 뜰 때 안내(public/boot-check.js)가 어디서 멈췄는지 보여 준다
 ;(window as unknown as { __mbStart?: number }).__mbStart = Date.now()
@@ -37,6 +38,8 @@ installNativeShell()
 installPush()
 // 화면을 앱에 담은 앱(아이폰)만: 앱을 낸 뒤에 올린 칼럼도 목록에 보이게 moabuli.com에서 목록을 받는다
 startColumnsLive()
+// 로그아웃하거나 가계부가 바뀌면 적다 만 내용을 지운다
+watchDrafts()
 
 // 앱 설치용 서비스 워커 — 배포본에서만(앱에선 오프라인을 앱이 처리하므로 등록 안 함). 화면 파일은 저장하지 않는다(public/sw.js 참고)
 if (import.meta.env.PROD && 'serviceWorker' in navigator && !isNative()) {

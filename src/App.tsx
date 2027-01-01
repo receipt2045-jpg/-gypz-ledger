@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
+import ScrollReset from './components/ScrollReset'
 import UpdateBanner from './components/UpdateBanner'
 import ShareDock from './components/ShareDock'
 import { lazyPage } from './lib/lazyPage'
@@ -37,6 +38,8 @@ export default function App() {
     <>
       {/* 홈 화면 앱은 옛 파일을 붙들고 있는 일이 잦다 — 새로 배포되면 알려준다 */}
       <UpdateBanner />
+      {/* 다른 화면으로 가면 맨 위부터 (2027-01-02) */}
+      <ScrollReset />
       <Routes>
         {/* 방침·약관은 로그인 전에도 열람 가능 */}
         <Route path="/legal/:doc" element={<Legal />} />

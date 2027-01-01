@@ -32,6 +32,19 @@
     font-family: inherit;
   }
 
+  /* 낱말 중간에서 줄이 바뀌지 않게 ('세워/요'). 긴 주소처럼 빈칸이 없는 글만 칸 끝에서 끊는다 (2027-01-02) */
+  body {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    /* 마지막 줄에 낱말 하나만 남지 않게 — 모르는 브라우저는 그냥 지나간다 */
+    text-wrap: pretty;
+  }
+  /* 표는 가장 긴 낱말만큼 칸을 잡는다 — anywhere면 '고/수'처럼 한 글자까지 좁아진다 */
+  td,
+  th {
+    overflow-wrap: break-word;
+  }
+
   /* 숫자 등폭 정렬 */
   .tnum {
     font-feature-settings: 'tnum';
@@ -64,6 +77,19 @@
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;
+  }
+  /* 작은 버튼의 눌리는 범위만 44px로 — 모양은 그대로 (2027-01-02 점검) */
+  .tap {
+    position: relative;
+  }
+  .tap::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
   }
 }
 

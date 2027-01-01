@@ -225,7 +225,7 @@ export default function AssetSetup() {
             : `${selName} · 내 통장과 공동 통장을 입력해요`)
         }
       />
-      <div className="flex-1 px-5 pb-32">
+      <div className="flex-1 px-5 pb-[calc(8rem+env(safe-area-inset-bottom))]">
         <AssetEditor
           assets={visibleAssets}
           ownerOptions={['공동', ...memberNames, ...childNames]}
@@ -238,7 +238,7 @@ export default function AssetSetup() {
           onRemove={removeAsset}
         />
       </div>
-      <div className="fixed bottom-0 left-1/2 z-20 w-full max-w-app -translate-x-1/2 border-t border-line/60 bg-bg/95 px-5 pb-4 pt-3 backdrop-blur lg:left-[calc(50%+110px)] lg:max-w-[720px]">
+      <div className="fixed bottom-0 left-1/2 z-20 w-full max-w-app -translate-x-1/2 border-t border-line/60 bg-bg/95 px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:left-[calc(50%+110px)] lg:max-w-[720px]">
         <p className="mb-2 text-center text-[12px] text-sub">
           우리집 순자산 <b className="tnum text-ink">{abbreviateKRW(netWorth)}</b>
         </p>

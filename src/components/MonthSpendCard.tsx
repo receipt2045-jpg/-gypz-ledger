@@ -4,7 +4,14 @@ import { ChevronRight } from 'lucide-react'
 import { useLedgerStore } from '../lib/store'
 import { resolveLedger } from '../lib/carryover'
 import { monthSpend, type SpendWho } from '../lib/confessLedger'
-import { abbreviateKRW, currentYm, daysLeftInYm, formatMonthKorean, formatWon } from '../lib/format'
+import {
+  abbreviateKRW,
+  currentYm,
+  daysLeftInYm,
+  formatMonthKorean,
+  formatWon,
+  periodLabel,
+} from '../lib/format'
 
 /**
  * 이번 달 쓴 돈 · 남은 생활비·용돈 — 기록하는 화면에서 바로 본다.
@@ -45,15 +52,16 @@ export default function MonthSpendCard({
 
   return (
     <div className="rounded-card bg-card px-4 py-3.5 shadow-card">
-      <div className="flex items-center justify-between gap-2">
+      {/* 이름이 길면 버튼이 다음 줄로 — 화면이 옆으로 밀렸다 (2027-01-02) */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
         <span className="shrink-0 text-[13px] font-bold text-sub">{monthName} 쓴 돈</span>
-        <div className="flex min-w-0 gap-1">
+        <div className="flex min-w-0 flex-wrap gap-1">
           {([1, 2, 'shared'] as const).map((w) => (
             <button
               key={w}
               onClick={() => setWho(w)}
               aria-pressed={who === w}
-              className={`min-w-0 truncate rounded-full px-2.5 py-1 text-[12px] font-bold transition-colors ${
+              className={`tap min-w-0 rounded-full px-2.5 py-1 text-[12px] font-bold transition-colors ${
                 who === w ? 'bg-ink text-white' : 'bg-bg text-sub active:bg-line'
               }`}
             >
@@ -64,9 +72,11 @@ export default function MonthSpendCard({
         </div>
       </div>
 
-      <p className="mt-1.5 flex items-baseline gap-1.5">
+      <p className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
         <span className="tnum text-[24px] font-extrabold text-ink">{formatWon(spent)}</span>
         <span className="text-[12.5px] text-cap">{count}건</span>
+        {/* 아래 달력 합계와 같은 기간인지 보이게 (2027-01-02) */}
+        <span className="tnum ml-auto text-[12px] text-cap">{periodLabel(ym)}</span>
       </p>
 
       {budget > 0 ? (

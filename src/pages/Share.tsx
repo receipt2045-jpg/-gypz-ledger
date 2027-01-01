@@ -360,7 +360,7 @@ function AdBox() {
   return (
     <aside aria-label="광고" className="rounded-2xl border border-line px-5 py-5 lg:px-8">
       <div className="flex items-center justify-between">
-        <span className="rounded bg-bg px-1.5 py-0.5 text-[11px] font-bold text-cap">광고</span>
+        <span className="shrink-0 rounded bg-bg px-1.5 py-0.5 text-[11px] font-bold text-cap">광고</span>
         <a
           href={COLLAB_URL}
           className="text-[12.5px] text-cap underline underline-offset-2"

@@ -269,7 +269,7 @@ export default function Settings() {
               <div className="mt-3 rounded-btn bg-bg px-4 pb-4 pt-3 text-center">
                 <p className="text-[12.5px] font-bold text-sub">초대 코드</p>
                 <div className="mt-1 flex items-center justify-center gap-2">
-                  <span className="tnum text-[24px] font-extrabold tracking-[0.25em] text-ink">
+                  <span className="tnum shrink-0 text-[24px] font-extrabold tracking-[0.25em] text-ink">
                     {inviteCode ?? '—'}
                   </span>
                   <button
@@ -376,7 +376,7 @@ export default function Settings() {
                       <span className="block text-[13.5px] font-bold">
                         {swapping ? '바꾸는 중…' : '기록도 이름 따라 옮기기'}
                       </span>
-                      <span className="block text-[11.5px] text-white/85">
+                      <span className="block text-[11.5px] text-white">
                         {profile.member1Name} 이름으로 적은 예산·정산·소비 기록은 계속{' '}
                         {profile.member1Name} 것으로 남아요
                       </span>
@@ -899,8 +899,8 @@ function Field({
 }) {
   return (
     <div>
-      <div className="mb-1.5 flex items-center justify-between">
-        <label className="text-[13px] font-medium text-sub">{label}</label>
+      <div className="mb-1.5 flex items-center justify-between gap-3">
+        <label className="shrink-0 text-[13px] font-medium text-sub">{label}</label>
         {hint && <span className="text-[12px] text-cap">{hint}</span>}
       </div>
       {children}

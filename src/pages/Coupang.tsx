@@ -245,17 +245,17 @@ function Level({
       className={`rounded-2xl px-4 py-3.5 ${best ? "bg-[#F2F7FF]" : "bg-bg"}`}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <p className="flex items-center text-[16px] font-extrabold text-ink">
+        <p className="flex shrink-0 items-center text-[16px] font-extrabold text-ink">
           <img
             src={`/share/coupang/${icon}.webp`}
             alt=""
             className="mr-2 h-7 w-7 shrink-0 rounded-lg"
           />
-          <span className="mr-1.5 text-[13px] font-bold text-sub">{badge}</span>
+          <span className="mr-1.5 shrink-0 text-[13px] font-bold text-sub">{badge}</span>
           {name}
         </p>
         <p
-          className={`text-right text-[14px] font-extrabold ${best ? "text-brand" : "text-ink"}`}
+          className={`min-w-0 text-right text-[14px] font-extrabold ${best ? "text-brand" : "text-ink"}`}
         >
           {back}
         </p>

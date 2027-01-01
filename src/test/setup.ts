@@ -6,6 +6,8 @@ import { afterEach, vi } from 'vitest'
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  // 적다 만 내용(lib/formDraft)이 다음 테스트로 새지 않게
+  sessionStorage.clear()
   // 확인창 답을 테스트마다 '예'로 되돌린다 — 한 테스트의 '아니요'가 다음 테스트로 새지 않게
   window.confirm = vi.fn(() => true)
 })

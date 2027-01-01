@@ -11,9 +11,9 @@ import {
   monthlyTotal,
   nextSpend,
   putSpend,
-  spendAmount,
+  spendInMonth,
 } from '../lib/monthlySpends'
-import { formatWon, formatYmKorean } from '../lib/format'
+import { currentYm, formatWon, formatYmKorean } from '../lib/format'
 import type { MonthlySpend } from '../types'
 import AmountInput from './AmountInput'
 
@@ -36,7 +36,8 @@ export default function MonthlySpends() {
   const [open, setOpen] = useState(false)
   /** 'new' = 새로 적기, id = 그 줄 고치기 */
   const [editing, setEditing] = useState<string | null>(null)
-  const ym = thisYm()
+  // 위 '쓴 돈' 카드·달력과 같은 한 달(시작일~)로 센다
+  const ym = currentYm()
   const total = monthlyTotal(rules, ym)
   const live = rules.filter((r) => nextSpend(r))
   const done = rules.filter((r) => !nextSpend(r))
@@ -44,7 +45,7 @@ export default function MonthlySpends() {
   // 종류별 합계 — "구독이 여러 개라 건별로 적어 합산하고 싶어요" (12-16)
   const sums = new Map<string, number>()
   for (const r of rules) {
-    const v = spendAmount(r, ym)
+    const v = spendInMonth(r, ym)
     if (v > 0) sums.set(r.category, (sums.get(r.category) ?? 0) + v)
   }
 

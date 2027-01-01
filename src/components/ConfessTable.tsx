@@ -10,6 +10,7 @@ import {
   type FilterColumn,
   type FilterState,
 } from './ExcelFilter'
+import { ymOfIso } from '../lib/confessLedger'
 import { formatWon } from '../lib/format'
 import { catOptionLabel, GROUP_LABEL } from '../lib/constants'
 import { memberStyle } from '../lib/memberColors'
@@ -86,7 +87,7 @@ export function FilterSummary({
   month?: string
 }) {
   const rows = month
-    ? all.filter((c) => new Date(c.createdAt).toLocaleDateString('sv-SE').startsWith(month))
+    ? all.filter((c) => ymOfIso(c.createdAt) === month)
     : all
   const left = all.length - rows.length
   const out = rows.filter((c) => c.kind !== 'income').reduce((a, c) => a + c.amount, 0)

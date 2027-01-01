@@ -164,7 +164,7 @@ export default function Recipes() {
         )}
 
         {/* 끝부분 순서: 다른 자료 → 원팀프로젝트 → 자료 출처 */}
-        <div className="space-y-4 bg-bg px-4 pb-28 pt-8">
+        <div className="space-y-4 bg-bg px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-8">
           <MoreRecipes recipe={recipe} month={planner.month} />
           <OneTeamCardLink />
           <Sources date={pricesDate(rows)} recipe={recipe} />
@@ -341,7 +341,7 @@ function CartButton({
 function CartBar({ count }: { count: number }) {
   const navigate = useNavigate()
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 flex justify-center px-4 pb-4">
+    <div className="fixed inset-x-0 bottom-0 z-20 flex justify-center px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
       <button
         onClick={() => {
           navigate('/recipes/cart')
