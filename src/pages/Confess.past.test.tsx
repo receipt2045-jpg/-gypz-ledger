@@ -55,6 +55,20 @@ describe('지난 날짜 채우기', () => {
 })
 
 describe('종류 목록·저장 버튼', () => {
+  it('저장 결과에서 들어온 돈을 쓴 돈에 더하지 않는다', async () => {
+    seedStore({})
+    const { user } = renderScreen(<Confess />)
+    await user.type(
+      screen.getByPlaceholderText(/점심 9천원/),
+      '마트 1만원, 커피 5천원, 블로그 수익 12만원',
+    )
+    await user.click(screen.getByRole('button', { name: '확인하기' }))
+    await user.click(screen.getByRole('button', { name: '3건 기록하기' }))
+    expect(screen.getByText('나간 돈').parentElement).toHaveTextContent('15,000원')
+    expect(screen.getByText('들어온 돈').parentElement).toHaveTextContent('120,000원')
+    expect(screen.queryByText('135,000원')).toBeNull()
+  })
+
   it("'기타'가 쓴 돈인지 들어온 돈인지 이름에 보인다", async () => {
     seedStore({})
     const { user } = renderScreen(<Confess />)

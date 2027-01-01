@@ -211,7 +211,7 @@ export default function Confess() {
   const [result, setResult] = useState<{
     reaction: Reaction
     streak: number
-    saved: { category: string; amount: number; note?: string }[]
+    saved: { category: string; kind: CategoryGroup; amount: number; note?: string }[]
     /** 적은 날짜의 달 — 지난달을 채웠으면 그 달 합계를 보여 준다 */
     ym: string
     /** 맞춤 추천 카드 — 저장하는 순간 한 번만 고른다(보이면 '오늘 봄'이 돼서 다시 고르면 바뀐다) */
@@ -508,8 +508,9 @@ export default function Confess() {
       reaction,
       streak,
       ym: savedYm,
-      saved: entries.map(({ category, amount, note }) => ({
+      saved: entries.map(({ category, kind, amount, note }) => ({
         category,
+        kind,
         amount,
         note,
       })),
@@ -702,7 +703,13 @@ export default function Confess() {
 
   // ── 반응 화면 ─────────────────────────────
   if (result) {
-    const total = result.saved.reduce((s, e) => s + e.amount, 0)
+    // 들어온 돈을 쓴 돈에 더하지 않는다 (2027-01-01)
+    const totals = (
+      [
+        ['나간 돈', result.saved.filter((e) => e.kind !== 'income')],
+        ['들어온 돈', result.saved.filter((e) => e.kind === 'income')],
+      ] as const
+    ).filter(([, list]) => list.length > 0)
     return (
       <Frame>
         <Top onBack={() => navigate('/')} title="오늘의 소비 기록" />
@@ -725,9 +732,15 @@ export default function Confess() {
               </div>
             ))}
             {result.saved.length > 1 && (
-              <div className="mt-2 flex items-center justify-between border-t border-line pt-2">
-                <span className="text-[13px] font-bold text-sub">모두</span>
-                <span className="tnum text-[20px] font-extrabold text-ink">{formatWon(total)}</span>
+              <div className="mt-2 border-t border-line pt-2">
+                {totals.map(([name, list]) => (
+                  <div key={name} className="flex items-center justify-between">
+                    <span className="text-[13px] font-bold text-sub">{name}</span>
+                    <span className="tnum text-[20px] font-extrabold text-ink">
+                      {formatWon(list.reduce((s, e) => s + e.amount, 0))}
+                    </span>
+                  </div>
+                ))}
               </div>
             )}
           </div>
