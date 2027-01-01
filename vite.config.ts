@@ -219,9 +219,16 @@ export default defineConfig({
     target: ['es2019', 'chrome70', 'safari12.1', 'firefox68', 'edge79'],
     rollupOptions: {
       output: {
-        manualChunks: {
-          react: ['react', 'react-dom', 'react-router-dom'],
-          charts: ['recharts'],
+        // 아이콘 하나·작은 조각마다 파일이 생기지 않게 — 파일이 많으면 배포 직후 못 찾는 일도 는다 (2027-01-02)
+        experimentalMinChunkSize: 12_000,
+        manualChunks(id: string) {
+          // 화면을 나눠 받는 도우미가 그래프 파일에 섞이면, 그래프가 없는 첫 화면도 그래프 파일(109KB)을 받는다
+          if (id.includes('vite/preload-helper') || id.includes('commonjsHelpers')) return 'react'
+          if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run\/router)\//.test(id))
+            return 'react'
+          if (id.includes('node_modules/lucide-react/')) return 'icons'
+          if (/node_modules\/(recharts|recharts-scale|victory-vendor|d3-[a-z]+|lodash|react-smooth|decimal\.js-light)\//.test(id))
+            return 'charts'
         },
       },
     },

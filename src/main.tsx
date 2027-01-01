@@ -11,6 +11,7 @@ import { installNativeShell } from './lib/nativeShell'
 import { installPush } from './lib/pushNative'
 import { appReturnUrl, showAppReturn } from './lib/appReturn'
 import { startColumnsLive } from './lib/columnsLive'
+import { onPreloadError } from './lib/chunkReload'
 
 // 앱 파일이 다 받아져 실행을 시작했다는 표시 — 못 뜰 때 안내(public/boot-check.js)가 어디서 멈췄는지 보여 준다
 ;(window as unknown as { __mbStart?: number }).__mbStart = Date.now()
@@ -46,19 +47,8 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && !isNative()) {
   })
 }
 
-// 새로 배포된 직후 옛 화면을 열어 둔 채로 다른 화면으로 가면 지워진 옛 파일을 찾다가 흰 화면이 된다
-// (2026-11-19 제보). 그럴 땐 새 파일로 한 번만 다시 연다 — 1분 안에 또 나면 무한 새로고침을 막으려 멈춘다.
-window.addEventListener('vite:preloadError', (event) => {
-  try {
-    const last = Number(sessionStorage.getItem('moabuli.reloadedAt') ?? 0)
-    if (Date.now() - last < 60_000) return
-    sessionStorage.setItem('moabuli.reloadedAt', String(Date.now()))
-  } catch {
-    /* 기록 못 해도 다시 연다 */
-  }
-  event.preventDefault()
-  window.location.reload()
-})
+// 새로 배포된 뒤 지워진 옛 파일을 찾으면 새 파일로 한 번 다시 연다
+window.addEventListener('vite:preloadError', (event) => void onPreloadError(event))
 
 // 아이폰 앱에서 시작한 카카오 로그인이 돌아온 화면이면 앱으로 넘기고, 가계부 화면은 띄우지 않는다 (lib/appReturn.ts)
 const backToApp = isNative() ? null : appReturnUrl(window.location)
