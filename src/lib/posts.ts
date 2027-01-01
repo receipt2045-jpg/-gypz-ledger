@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import { supabase } from './supabase'
 
 /**
@@ -332,13 +333,22 @@ export async function fetchPosts(limit = 20): Promise<Post[]> {
   return (data as PostRow[]).map(fromRow)
 }
 
+/**
+ * 기사 사진을 보여도 되는 화면인지 (2027-01-01).
+ * 아이폰 앱은 언론사 사진을 싣지 않는다 — 앱스토어 '콘텐츠 권한' 때문. 제목·언론사·링크만 보인다.
+ */
+export function showsNewsPhotos(): boolean {
+  return Capacitor.getPlatform() !== 'ios'
+}
+
 /** 기사 주소 → 사진·언론사 (supabase/news-meta.sql). 못 읽으면 빈 칸 — 사진 없이 그린다 */
 export async function fetchNewsMeta(): Promise<Record<string, NewsMeta>> {
   const { data, error } = await supabase.from('news_meta').select('url,image,press').limit(5000)
   if (error) return {}
   const out: Record<string, NewsMeta> = {}
+  const photos = showsNewsPhotos()
   for (const r of data as ({ url: string } & NewsMeta)[])
-    out[r.url] = { image: r.image, press: r.press }
+    out[r.url] = { image: photos ? r.image : null, press: r.press }
   return out
 }
 

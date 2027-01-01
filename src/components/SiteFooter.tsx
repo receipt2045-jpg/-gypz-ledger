@@ -1,4 +1,5 @@
 import { BIZ, CONTACT } from '../lib/business'
+import { showsNewsPhotos } from '../lib/posts'
 
 /**
  * 화면 맨 아래 사업자 정보·안내 (2026-10-06, 재개발뷰 참고).
@@ -13,7 +14,7 @@ export default function SiteFooter({ news = false }: { news?: boolean }) {
       <p className="mt-1.5">
         모아불리는 투자자문·금융상품 판매 업체가 아니에요. 화면의 계산과 정보는 참고 자료이고, 돈에
         관한 판단과 그 결과는 이용하는 분께 있어요.
-        {news && ' 기사 제목·사진의 저작권은 각 언론사에 있어요.'}
+        {news && ` 기사 ${showsNewsPhotos() ? '제목·사진' : '제목'}의 저작권은 각 언론사에 있어요.`}
       </p>
       <p className="mt-2">
         상호 {BIZ.name} · 대표 {BIZ.ceo} · 사업자등록번호 {BIZ.regNo}
