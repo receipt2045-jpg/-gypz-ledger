@@ -26,6 +26,7 @@ import TodayCard from '../components/TodayCard'
 import YearGoalCard from '../components/YearGoalCard'
 import YearReviewCard from '../components/YearReviewCard'
 import StartGuide from '../components/StartGuide'
+import { isStartGuideHidden } from '../lib/startGuide'
 import { useLedgerStore } from '../lib/store'
 import {
   activeYm,
@@ -64,7 +65,16 @@ import {
  */
 export default function Home() {
   const navigate = useNavigate()
-  const { ledgers, snapshots, profile, confessions, categories } = useLedgerStore()
+  const { ledgers, snapshots, profile, confessions, categories, sample } = useLedgerStore()
+  // 처음 쓰는 집 — 아직 비어 있는 카드·연말회고·칼럼은 접어 두고 할 일부터 (2027-01-01 초보자 검수: "화면이 너무 많아요").
+  // 자산을 넣었거나, 지난달부터 가계부를 쓴 집이거나, 시작 가이드를 닫은 집은 예전 그대로 다 보인다.
+  const [showAll, setShowAll] = useState(false)
+  const starter =
+    !showAll &&
+    !sample &&
+    !isStartGuideHidden() &&
+    !snapshots.some((x) => x.items.length > 0) &&
+    !ledgers.some((l) => l.ym < currentYm() && l.items.length > 0)
   // 기간 — 한 달(한 달 시작일 기준) / 그해 1월부터(연간 리포트)
   const [period, setPeriod] = useState<HomePeriod>('month')
   const [periodMenu, setPeriodMenu] = useState(false)
@@ -282,23 +292,25 @@ export default function Home() {
       </p>
 
       {/* 새해 목표 (2026-12-24) · 부부 연말회고 (2026-12-27) — 2027-01-31까지만 */}
-      <YearGoalCard />
-      <YearReviewCard />
+      {!starter && <YearGoalCard />}
+      {!starter && <YearReviewCard />}
 
       {/* 처음 쓰는 집 — 할 일 하나씩 (2026-10-23). 다 끝내거나 닫으면 사라진다 */}
       <StartGuide />
 
       {/* ① 순자산 — 자산 종류별 비율 + 누구 이름으로. 누르면 우리집 자산 (2026-12-21 2안) */}
-      <NetWorthCard
-        title={`${formatMonthKorean(ym)} 순자산`}
-        netWorth={netWorth}
-        prevNetWorth={period === 'year' ? yearStartNet : prev}
-        first={!snapshots.some((x) => x.ym < ym && x.items.length > 0)}
-        compareLabel={period === 'year' ? '연초보다' : '지난달보다'}
-        items={snapshot.items}
-        owners={[profile.member1Name, profile.member2Name, '공동', ...(profile.childNames ?? [])]}
-        onOpen={() => navigate('/assets')}
-      />
+      {!starter && (
+        <NetWorthCard
+          title={`${formatMonthKorean(ym)} 순자산`}
+          netWorth={netWorth}
+          prevNetWorth={period === 'year' ? yearStartNet : prev}
+          first={!snapshots.some((x) => x.ym < ym && x.items.length > 0)}
+          compareLabel={period === 'year' ? '연초보다' : '지난달보다'}
+          items={snapshot.items}
+          owners={[profile.member1Name, profile.member2Name, '공동', ...(profile.childNames ?? [])]}
+          onOpen={() => navigate('/assets')}
+        />
+      )}
 
       {/* ② 수입 · 지출 · 저축·투자 — 예전 홈 링 이름 그대로 */}
       <FlowCards
@@ -331,110 +343,122 @@ export default function Home() {
       )}
 
       {/* 전체 자산 흐름 — 홈에서도 바로 (2026-11-17 의견). 점을 누르면 그 달 표 */}
-      <AssetTrend series={trend.series} onEdit={editAsset} />
+      {!starter && <AssetTrend series={trend.series} onEdit={editAsset} />}
 
       {/* 혼자 쓰는 집이면 배우자 초대 — 정산은 둘 다 해야 끝난다 */}
       <InviteBanner />
 
       {/* PC에서는 두 칸 — 왼쪽: 오늘 할 일, 오른쪽: 이번 달 숫자 (2026-10-06) */}
-      <PcColumns
-        left={
-          <>
-            {/* 오늘 카드 — 매일의 기록이 예산·연말정산으로 이어지는 허브 */}
-            {/* 변동지출 게이지는 위 ③ 카드로 옮겼다 (2026-12-21) */}
-            <TodayCard ym={ym} gauge={false} />
+      {starter ? (
+        <>
+          <TodayCard ym={ym} gauge={false} />
+          <button
+            onClick={() => setShowAll(true)}
+            className="flex w-full items-center justify-center gap-1 rounded-card bg-card px-4 py-3.5 text-[14px] font-bold text-sub shadow-card active:bg-line"
+          >
+            순자산·연말회고·칼럼도 보기 <ChevronDown size={16} />
+          </button>
+        </>
+      ) : (
+        <PcColumns
+          left={
+            <>
+              {/* 오늘 카드 — 매일의 기록이 예산·연말정산으로 이어지는 허브 */}
+              {/* 변동지출 게이지는 위 ③ 카드로 옮겼다 (2026-12-21) */}
+              <TodayCard ym={ym} gauge={false} />
 
-            {/* 이번 달 할 일 — 월초 예산 / 월말 정산 */}
-            {todo && (
-              <button
-                onClick={todo.onClick}
-                className="flex w-full items-center justify-between gap-3 rounded-card bg-brand/10 px-4 py-3 text-left active:bg-brand/15"
-              >
-                <span className="text-[14px] font-bold text-ink">🔔 {todo.text}</span>
-                <span className="flex shrink-0 items-center gap-0.5 text-[13px] font-bold text-brand">
-                  {todo.cta}
-                  <ChevronRight size={16} />
-                </span>
-              </button>
-            )}
-
-            {/* 돈 공부 칼럼 — PC에서는 왼쪽 빈 곳에 (2026-12-12) */}
-            <div className="hidden lg:block">
-              <HomeColumnPicks />
-            </div>
-          </>
-        }
-        right={
-          <>
-            {/* 잉여현금 + 정산 상태 */}
-            <Card onClick={() => navigate('/monthly')}>
-              {ledger.closed ? (
-                <>
-                  <p className="text-[13px] font-medium text-cap">
-                    {formatMonthKorean(ym)} 남는 돈
-                    <InfoTip text={TERM_TIP.surplus} />
-                  </p>
-                  <p
-                    className={`tnum mt-1 text-[24px] font-extrabold ${s.surplus < 0 ? 'text-danger' : 'text-ink'}`}
-                  >
-                    {formatWon(s.surplus)}
-                  </p>
-                  <p className="mt-1.5 text-[14px] font-medium text-sub">
-                    {s.surplus === 0
-                      ? '한 푼도 남김없이 계획됐어요'
-                      : s.surplus > 0
-                        ? `아직 ${formatWon(s.surplus)}이 계획되지 않았어요`
-                        : `${formatWon(-s.surplus)}만큼 초과 지출됐어요`}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <div className="flex items-center justify-between">
-                    <p className="text-[15px] font-bold text-ink">
-                      아직 {formatMonthKorean(ym)} 정산 전이에요
-                    </p>
-                    <ChevronRight size={18} className="shrink-0 text-cap" />
-                  </div>
-                  <p className="mt-1.5 text-[14px] font-medium text-sub">
-                    가계부 탭에서 예산을 세우고 정산해요
-                  </p>
-                </>
+              {/* 이번 달 할 일 — 월초 예산 / 월말 정산 */}
+              {todo && (
+                <button
+                  onClick={todo.onClick}
+                  className="flex w-full items-center justify-between gap-3 rounded-card bg-brand/10 px-4 py-3 text-left active:bg-brand/15"
+                >
+                  <span className="text-[14px] font-bold text-ink">🔔 {todo.text}</span>
+                  <span className="flex shrink-0 items-center gap-0.5 text-[13px] font-bold text-brand">
+                    {todo.cta}
+                    <ChevronRight size={16} />
+                  </span>
+                </button>
               )}
-              {/* 부부 정산 상태 */}
-              <div className="mt-3 flex gap-2 border-t border-line pt-3">
-                {([1, 2] as const).map((m) => {
-                  const done = settledMembers.includes(m)
-                  return (
-                    <span
-                      key={m}
-                      className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold ${
-                        done ? 'bg-brand/10 text-brand' : 'bg-bg text-cap'
-                      }`}
+
+              {/* 돈 공부 칼럼 — PC에서는 왼쪽 빈 곳에 (2026-12-12) */}
+              <div className="hidden lg:block">
+                <HomeColumnPicks />
+              </div>
+            </>
+          }
+          right={
+            <>
+              {/* 잉여현금 + 정산 상태 */}
+              <Card onClick={() => navigate('/monthly')}>
+                {ledger.closed ? (
+                  <>
+                    <p className="text-[13px] font-medium text-cap">
+                      {formatMonthKorean(ym)} 남는 돈
+                      <InfoTip text={TERM_TIP.surplus} />
+                    </p>
+                    <p
+                      className={`tnum mt-1 text-[24px] font-extrabold ${s.surplus < 0 ? 'text-danger' : 'text-ink'}`}
                     >
-                      {done && <Check size={12} />}
-                      {memberNames[m - 1]} {done ? '완료' : '대기'}
-                    </span>
-                  )
-                })}
-              </div>
-            </Card>
+                      {formatWon(s.surplus)}
+                    </p>
+                    <p className="mt-1.5 text-[14px] font-medium text-sub">
+                      {s.surplus === 0
+                        ? '한 푼도 남김없이 계획됐어요'
+                        : s.surplus > 0
+                          ? `아직 ${formatWon(s.surplus)}이 계획되지 않았어요`
+                          : `${formatWon(-s.surplus)}만큼 초과 지출됐어요`}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center justify-between">
+                      <p className="text-[15px] font-bold text-ink">
+                        아직 {formatMonthKorean(ym)} 정산 전이에요
+                      </p>
+                      <ChevronRight size={18} className="shrink-0 text-cap" />
+                    </div>
+                    <p className="mt-1.5 text-[14px] font-medium text-sub">
+                      가계부 탭에서 예산을 세우고 정산해요
+                    </p>
+                  </>
+                )}
+                {/* 부부 정산 상태 */}
+                <div className="mt-3 flex gap-2 border-t border-line pt-3">
+                  {([1, 2] as const).map((m) => {
+                    const done = settledMembers.includes(m)
+                    return (
+                      <span
+                        key={m}
+                        className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold ${
+                          done ? 'bg-brand/10 text-brand' : 'bg-bg text-cap'
+                        }`}
+                      >
+                        {done && <Check size={12} />}
+                        {memberNames[m - 1]} {done ? '완료' : '대기'}
+                      </span>
+                    )
+                  })}
+                </div>
+              </Card>
 
-            {/* 월별 지출·순자산 콤보 차트 */}
-            <Card>
-              <div className="mb-2 flex items-center justify-between">
-                <p className="text-[13px] font-medium text-cap">최근 6개월 지출·순자산</p>
-                <TrendingUp size={16} className="text-brand" />
-              </div>
-              <LazyMonthlyCombo data={combo} />
-            </Card>
+              {/* 월별 지출·순자산 콤보 차트 */}
+              <Card>
+                <div className="mb-2 flex items-center justify-between">
+                  <p className="text-[13px] font-medium text-cap">최근 6개월 지출·순자산</p>
+                  <TrendingUp size={16} className="text-brand" />
+                </div>
+                <LazyMonthlyCombo data={combo} />
+              </Card>
 
-            {/* 폰에서는 맨 아래에 */}
-            <div className="lg:hidden">
-              <HomeColumnPicks count={3} />
-            </div>
-          </>
-        }
-      />
+              {/* 폰에서는 맨 아래에 */}
+              <div className="lg:hidden">
+                <HomeColumnPicks count={3} />
+              </div>
+            </>
+          }
+        />
+      )}
     </div>
   )
 }

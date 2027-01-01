@@ -58,7 +58,7 @@ import { resolveLedger } from '../lib/carryover'
 import { isAutoSpend } from '../lib/monthlySpends'
 import { useLedgerStore } from '../lib/store'
 import { pickReaction, streakOf, type Reaction } from '../lib/reactions'
-import { currentYm, formatComma, formatWon, ymOfDay } from '../lib/format'
+import { currentYm, formatComma, formatWon, periodDays, shiftYm, ymOfDay } from '../lib/format'
 import { useMonthConfessions } from '../lib/useMonthConfessions'
 import { readGuestMe, saveGuestMe } from '../lib/guest'
 import { ymOfIso } from '../lib/confessLedger'
@@ -312,6 +312,10 @@ export default function Confess() {
   const sinceLabel = (() => {
     const d = new Date()
     d.setDate(d.getDate() - days)
+    // 지난달을 채우는 중이면 그 달 첫날부터 보인다
+    const first = new Date(`${periodDays(logYm)[0]}T00:00:00`)
+    if (logYm === shiftYm(currentYm(), -1) && first < d)
+      return `${first.getMonth() + 1}월 ${first.getDate()}일`
     return `${d.getMonth() + 1}월 ${d.getDate()}일`
   })()
   const hasOlder =
@@ -1215,7 +1219,9 @@ export default function Confess() {
             {spender === 'shared'
               ? '공동 지출로 적혀요. 정산할 땐 적은 사람 항목으로 들어가요'
               : spender === memberNo
-                ? '연말정산 카드 공제는 명의자별로 계산해요. 쌓이면 유리한 카드가 나와요'
+                ? confessions.every((c) => !c.shared && c.memberNo === memberNo)
+                  ? '혼자 쓰면 여기는 그대로 두고 적으면 돼요'
+                  : '연말정산 카드 공제는 명의자별로 계산해요. 쌓이면 유리한 카드가 나와요'
                 : `${spenderLabel} 지출로 적혀요. 대신 적어주셔도 괜찮아요`}
           </p>
         </div>
