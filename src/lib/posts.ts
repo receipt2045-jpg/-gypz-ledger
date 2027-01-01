@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { amIStaff } from './qna'
 import { supabase } from './supabase'
 
 /**
@@ -8,8 +9,6 @@ import { supabase } from './supabase'
  * 첫 줄 "[결영이네] 10월 2일"에서 날짜, 둘째 줄 "오늘의 경제 뉴스"에서 제목·종류를 뽑는다.
  * 읽기는 로그인한 사람 모두, 쓰기는 운영자만 (supabase/posts.sql의 RLS).
  */
-
-export const ADMIN_EMAIL = 'receipt2045@gmail.com'
 
 export type PostKind = 'news' | 'market' | 'notice'
 
@@ -375,6 +374,14 @@ export async function deletePost(id: string): Promise<void> {
 
 /** 지금 로그인한 사람이 운영자인지 — 화면에 버튼을 보일지만 정한다(진짜 막는 건 RLS) */
 export async function amIAdmin(): Promise<boolean> {
-  const { data } = await supabase.auth.getUser()
-  return data.user?.email?.toLowerCase() === ADMIN_EMAIL
+  try {
+    const { data: auth } = await supabase.auth.getSession()
+    if (!auth.session) return false
+    const { data, error } = await supabase.rpc('is_admin')
+    if (!error) return data === true
+    // is_admin은 audit-fixes-2027-01-02-security.sql을 실행해야 생긴다 — 그 전엔 답변하는 사람 명단으로
+    return await amIStaff()
+  } catch {
+    return false
+  }
 }

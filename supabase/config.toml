@@ -2,3 +2,35 @@
 # push-dispatch는 pg_cron이 x-push-secret 헤더로만 부른다(JWT 없음). Verify JWT가 켜져 있으면 401이 난다.
 [functions.push-dispatch]
 verify_jwt = false
+
+# 아래도 로그인 토큰 없이 부르는 함수라 꺼 둔다 (2027-01-02, 지금 서버에 올라가 있는 값과 대조했다).
+# 로그인 확인이 필요한 함수는 각자 코드 안에서 한다. 여기 없는 함수는 기본값(켜짐)이다.
+[functions.auto-log]
+verify_jwt = false
+
+[functions.column-notify]
+verify_jwt = false
+
+[functions.coupang-links]
+verify_jwt = false
+
+[functions.coupang-prices]
+verify_jwt = false
+
+[functions.merchant-classify]
+verify_jwt = false
+
+[functions.news-card]
+verify_jwt = false
+
+[functions.notify-staff]
+verify_jwt = false
+
+[functions.spend-capture]
+verify_jwt = false
+
+[functions.stock-capture]
+verify_jwt = false
+
+[functions.telegram-post]
+verify_jwt = false

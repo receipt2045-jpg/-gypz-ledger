@@ -1,3 +1,6 @@
+-- ⛔ 실행 금지 — 한 번 쓰고 끝난 파일이라 보관만 한다 (2027-01-02).
+-- 다시 실행하면 뒤에 고친 내용이 옛것으로 돌아갈 수 있다. 최신은 supabase/schema.sql · security-fix-*.sql · audit-fixes-*.sql
+
 -- 자산 로드맵 '모을 돈' 목표를 저장할 칸.
 --
 -- 부부가 같이 보는 값이라 계정(user_metadata)이 아니라 가구(households)에 둔다.

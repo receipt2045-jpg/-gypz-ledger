@@ -137,6 +137,13 @@ begin
   values (p_token, auth.uid(), p_platform, now())
   on conflict (token) do update
     set user_id = excluded.user_id, platform = excluded.platform, updated_at = now();
+  -- 폰을 여러 번 바꿔도 남는 건 최근 5개 — 한 계정이 토큰을 잔뜩 넣어 다른 사람 알림을 밀어내지 못하게
+  delete from push_tokens
+   where user_id = auth.uid()
+     and token not in (
+       select token from push_tokens where user_id = auth.uid()
+        order by updated_at desc limit 5
+     );
 end;
 $$;
 

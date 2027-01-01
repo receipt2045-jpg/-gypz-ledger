@@ -156,13 +156,22 @@ Deno.serve(async (req) => {
 
       // 전체 가구 저축률 분포 — '우리집 위치'용. 남의 금액은 가져오지 않고
       // 비율만 계산해서 숫자 배열로 만든다.
-      const { data: allLedgers } = await admin
-        .from("ledgers")
-        .select("household_id, items")
-        .eq("closed", true)
-        .limit(3000);
+      // 서버는 한 번에 1,000건까지만 준다 — 나눠서 다 받는다 (2027-01-02)
+      const allLedgers: { household_id: string; items: unknown }[] = [];
+      for (let from = 0; from < 50_000; from += 1000) {
+        const { data: page, error: pageError } = await admin
+          .from("ledgers")
+          .select("household_id, items")
+          .eq("closed", true)
+          .order("household_id")
+          .order("ym")
+          .range(from, from + 999);
+        if (pageError) throw pageError;
+        allLedgers.push(...(page ?? []));
+        if ((page ?? []).length < 1000) break;
+      }
       const byHousehold = new Map<string, { income: number; save: number }>();
-      for (const row of allLedgers ?? []) {
+      for (const row of allLedgers) {
         const acc = byHousehold.get(row.household_id) ?? { income: 0, save: 0 };
         // 한 집의 이상한 모양 데이터로 전체 계산이 멈추지 않게 (2026-12-08 보안 점검 15번)
         const items = Array.isArray(row.items) ? row.items : [];

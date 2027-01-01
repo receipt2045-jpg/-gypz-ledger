@@ -1,3 +1,6 @@
+-- ⛔ 실행 금지 — 한 번 쓰고 끝난 파일이라 보관만 한다 (2027-01-02).
+-- 다시 실행하면 뒤에 고친 내용이 옛것으로 돌아갈 수 있다. 최신은 supabase/schema.sql · security-fix-*.sql · audit-fixes-*.sql
+
 -- 집밥 레시피 재료값 (2026-11-01)
 -- 쿠팡파트너스 검색으로 재료 한 봉지 값을 받아 1g(ml·개)당 값으로 바꿔 둔다.
 -- 채우는 쪽: Edge Function coupang-prices (service role) — 앱은 읽기만.

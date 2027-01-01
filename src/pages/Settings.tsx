@@ -37,14 +37,13 @@ import { deleteMyPushData } from '../lib/pushPrefs'
 import NotificationSettings from '../components/NotificationSettings'
 import { AppInstallButton } from '../components/AppInstall'
 import { installHidden } from '../lib/appInstall'
+import { amIAdmin } from '../lib/posts'
 import AutoLogSettings from '../components/AutoLogSettings'
 import { forgetPushToken } from '../lib/pushNative'
 import { forgetPaymentAlerts } from '../lib/paymentAlerts'
 import { COLOR_STYLE, MEMBER_COLORS, memberColor, type MemberColor } from '../lib/memberColors'
 import { GROUP_LABEL, GROUP_ORDER, visibleCategories } from '../lib/constants'
 import type { AppData, CategoryGroup } from '../types'
-
-const ADMIN_EMAIL = 'receipt2045@gmail.com'
 
 export default function Settings() {
   const {
@@ -79,8 +78,7 @@ export default function Settings() {
   // 아직 손대지 않은 리포트 신청 건수 — 들어온 걸 모르고 지나치지 않게
   const [newRequests, setNewRequests] = useState(0)
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      const admin = data.user?.email?.toLowerCase() === ADMIN_EMAIL
+    amIAdmin().then((admin) => {
       setIsAdmin(admin)
       if (!admin) return
       listRequests()

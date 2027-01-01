@@ -11,8 +11,22 @@ describe('acceptUrlSession — 로그인 바꿔치기 막기', () => {
     expect(acceptUrlSession({})).toBe(false)
   })
 
-  it('아직 로그인 안 된 브라우저면 받는다 (가입 확인 메일 등)', () => {
+  it('로그인 안 된 브라우저면 어느 계정인지 물어보고, 확인을 눌러야 받는다', () => {
+    const body = btoa(JSON.stringify({ email: 'someone@example.com' }))
+    const link = { access_token: `h.${body}.s`, refresh_token: 'y' }
+    const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(true).mockReturnValueOnce(false)
+    expect(acceptUrlSession(link)).toBe(true)
+    expect(ask.mock.calls[0][0]).toContain('someone@example.com')
+    expect(acceptUrlSession(link)).toBe(false)
+    ask.mockRestore()
+  })
+
+  it('이 브라우저에서 방금 시작한 로그인은 묻지 않는다', () => {
+    const ask = vi.spyOn(window, 'confirm')
+    markOAuthStart()
     expect(acceptUrlSession(tokens)).toBe(true)
+    expect(ask).not.toHaveBeenCalled()
+    ask.mockRestore()
   })
 
   it('이미 로그인돼 있고 시작한 적 없는 로그인이면 받지 않는다', () => {

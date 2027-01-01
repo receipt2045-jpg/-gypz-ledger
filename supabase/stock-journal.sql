@@ -64,7 +64,9 @@ create policy "stock_entries_insert" on public.stock_entries
   );
 drop policy if exists "stock_entries_update" on public.stock_entries;
 create policy "stock_entries_update" on public.stock_entries
-  for update using (public.is_member(household_id)) with check (public.is_member(household_id));
+  for update
+  using (public.is_member(household_id) and member_no = public.my_member_no(household_id))
+  with check (public.is_member(household_id) and member_no = public.my_member_no(household_id));
 drop policy if exists "stock_entries_delete" on public.stock_entries;
 create policy "stock_entries_delete" on public.stock_entries
   for delete using (public.is_member(household_id));

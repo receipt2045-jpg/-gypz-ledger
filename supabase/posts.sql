@@ -16,8 +16,9 @@ create index if not exists posts_date_idx on public.posts (post_date desc, creat
 alter table public.posts enable row level security;
 
 drop policy if exists "posts read" on public.posts;
+-- posts-public.sql과 같게 (2027-01-02에 맞춤)
 create policy "posts read" on public.posts
-  for select to authenticated
+  for select to anon, authenticated
   using (true);
 
 drop policy if exists "posts admin write" on public.posts;

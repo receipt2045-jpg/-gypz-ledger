@@ -1,3 +1,6 @@
+-- ⛔ 실행 금지 — 한 번 쓰고 끝난 파일이라 보관만 한다 (2027-01-02).
+-- 다시 실행하면 뒤에 고친 내용이 옛것으로 돌아갈 수 있다. 최신은 supabase/schema.sql · security-fix-*.sql · audit-fixes-*.sql
+
 -- 매달 나가는 돈·할부 (2026-12-22) — 앱의 MonthlySpend 목록. 소비 기록 화면에서 정한다.
 -- 앱을 올리기 전에 먼저 실행한다. 여러 번 실행해도 괜찮다.
 alter table public.households
