@@ -166,7 +166,7 @@ export default function Login({
           </div>
           <h1 className="text-[26px] font-extrabold leading-snug text-ink">모아불리 가계부</h1>
           <p className="mt-2 text-[15px] font-medium leading-relaxed text-sub">
-            매달 한 번, 부부가 함께 순자산을 키우는 가계부입니다 🤍
+            매달 한 번, 부부가 함께 순자산을 키우는 가계부입니다{'\u00A0'}🤍
           </p>
           {members !== null && (
             <p className="mt-2 text-[13.5px] font-bold text-brand">
@@ -204,7 +204,7 @@ export default function Login({
               >
                 {guestBack ? '로그인 없이 쓰던 가계부로 돌아가기' : '로그인 없이 바로 써 보기'}
               </button>
-              <p className="mt-0.5 text-[11.5px] text-cap">로그인해야 저장돼요</p>
+              <p className="mt-0.5 text-[11.5px] text-cap">로그인 전에는 이 기기에만 남아요</p>
             </div>
           )}
 
@@ -285,30 +285,13 @@ export default function Login({
             >
               {busy ? '잠시만요…' : '로그인'}
             </button>
-            <button
-              onClick={signUp}
-              disabled={!canSubmit}
-              className="h-12 w-full rounded-btn bg-white text-[14px] font-semibold text-ink shadow-card active:bg-line disabled:opacity-40"
-            >
-              회원가입
-            </button>
-            {/* 비밀번호를 잊으면 되찾을 길이 없었다 (2026-11-19 점검) — 메일 링크 → 설정에서 새 비밀번호 */}
-            <button
-              type="button"
-              onClick={resetPassword}
-              disabled={busy}
-              className="w-full py-1 text-center text-[13px] font-medium text-sub underline-offset-2 active:underline"
-            >
-              비밀번호를 잊었어요
-            </button>
             {password.length > 0 && password.length < 6 && (
               <p className="text-[13px] text-cap">비밀번호를 6자 이상 입력하면 버튼이 활성화돼요</p>
             )}
             {error && <p className="text-[13px] text-danger">{error}</p>}
             {notice && <p className="text-[13px] text-brand">{notice}</p>}
-
-            {/* 회원가입 동의 */}
-            <label className="flex items-start gap-2 pt-1 text-[12px] leading-relaxed text-sub">
+            {/* 회원가입 동의 — 버튼보다 위에. 누르고 오류를 본 다음에야 찾았다 (2027-01-02) */}
+            <label className="flex items-start gap-2 py-2 text-[12px] leading-relaxed text-sub">
               <input
                 type="checkbox"
                 checked={agreed}
@@ -327,8 +310,23 @@ export default function Login({
                 에 동의합니다. ({[kakao && '카카오', apple && 'Apple', google && '구글'].filter(Boolean).join('·')} 로그인 포함)
               </span>
             </label>
-
-            {/* 마케팅 수신 — 선택. 위 필수 동의와 눈으로도 구분되게 줄을 띄운다.
+            <button
+              onClick={signUp}
+              disabled={!canSubmit}
+              className="h-12 w-full rounded-btn bg-white text-[14px] font-semibold text-ink shadow-card active:bg-line disabled:opacity-40"
+            >
+              회원가입
+            </button>
+            {/* 비밀번호를 잊으면 되찾을 길이 없었다 (2026-11-19 점검) — 메일 링크 → 설정에서 새 비밀번호 */}
+            <button
+              type="button"
+              onClick={resetPassword}
+              disabled={busy}
+              className="w-full py-1 text-center text-[13px] font-medium text-sub underline-offset-2 active:underline"
+            >
+              비밀번호를 잊었어요
+            </button>
+            {/* 마케팅 수신 — 선택. 위 필수 동의와 눈으로도 구분되게 떨어뜨려 둔다.
                 안 해도 가입은 그대로 되고, 설정에서 언제든 끌 수 있다. */}
             <label className="flex items-start gap-2 border-t border-line pt-3 text-[12px] leading-relaxed text-sub">
               <input

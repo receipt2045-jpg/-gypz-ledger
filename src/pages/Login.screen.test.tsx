@@ -155,3 +155,19 @@ describe('카카오 로그인 (2026-12-18)', () => {
     expect(await screen.findByText('카카오 연결 실패')).toBeInTheDocument()
   })
 })
+
+describe('회원가입 동의는 버튼보다 위에 (2027-01-02 점검)', () => {
+  it('필수 동의 → 회원가입 버튼 → 선택 동의 순서다', () => {
+    rpc.mockResolvedValue({ data: null, error: null })
+    render(<Login />)
+    const order = [
+      screen.getByRole('checkbox', { name: /개인정보처리방침/ }),
+      screen.getByRole('button', { name: '회원가입' }),
+      screen.getByRole('checkbox', { name: /선택/ }),
+    ]
+    for (let i = 1; i < order.length; i++)
+      expect(
+        order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+  })
+})
