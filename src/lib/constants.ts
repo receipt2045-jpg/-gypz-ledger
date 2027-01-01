@@ -8,6 +8,17 @@ export const GROUP_LABEL: Record<CategoryGroup, string> = {
   variable: '변동지출',
 }
 
+/** '기타'는 묶음마다 있어서 고르는 목록에선 어느 기타인지 붙여 보여 준다 (2027-01-01 초보자 검수) */
+const ETC_OF: Record<CategoryGroup, string> = {
+  income: '들어온 돈',
+  saving: '저축',
+  investment: '투자',
+  fixed: '고정지출',
+  variable: '변동지출',
+}
+export const catOptionLabel = (group: CategoryGroup, category: string) =>
+  category === '기타' ? `기타 (${ETC_OF[group]})` : category
+
 export const GROUP_ORDER: CategoryGroup[] = ['income', 'saving', 'investment', 'fixed', 'variable']
 
 // 수입은 파랑(양수), 지출 그룹은 빨강 계열 액센트

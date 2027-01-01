@@ -11,7 +11,7 @@ import {
   type FilterState,
 } from './ExcelFilter'
 import { formatWon } from '../lib/format'
-import { GROUP_LABEL } from '../lib/constants'
+import { catOptionLabel, GROUP_LABEL } from '../lib/constants'
 import { memberStyle } from '../lib/memberColors'
 import type { CategoryGroup, Confession, Profile } from '../types'
 
@@ -226,7 +226,12 @@ export default function ConfessTable({
                 (g === c.kind && !categories[g].includes(c.category)
                   ? [c.category, ...categories[g]]
                   : categories[g]
-                ).map((cat) => ({ value: `${g}:${cat}`, label: cat, group: GROUP_LABEL[g] })),
+                ).map((cat) => ({
+                  value: `${g}:${cat}`,
+                  // 지금 고른 것은 짧게 — 칸이 좁아 '기타 (변…'으로 잘린다
+                  label: g === c.kind && cat === c.category ? cat : catOptionLabel(g, cat),
+                  group: GROUP_LABEL[g],
+                })),
               )
               const paid = c.cash ? 'cash' : c.cardOwner ? String(c.cardOwner) : ''
               return (

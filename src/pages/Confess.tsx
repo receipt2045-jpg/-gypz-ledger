@@ -58,10 +58,12 @@ import { resolveLedger } from '../lib/carryover'
 import { isAutoSpend } from '../lib/monthlySpends'
 import { useLedgerStore } from '../lib/store'
 import { pickReaction, streakOf, type Reaction } from '../lib/reactions'
-import { currentYm, formatComma, formatWon } from '../lib/format'
+import { currentYm, formatComma, formatWon, ymOfDay } from '../lib/format'
+import { useMonthConfessions } from '../lib/useMonthConfessions'
 import { readGuestMe, saveGuestMe } from '../lib/guest'
+import { ymOfIso } from '../lib/confessLedger'
 import { parseConfessionText, type ParsedEntry } from '../lib/confessParser'
-import { GROUP_LABEL, NO_SPEND, visibleCategories } from '../lib/constants'
+import { catOptionLabel, GROUP_LABEL, NO_SPEND, visibleCategories } from '../lib/constants'
 import type { CategoryGroup, Confession } from '../types'
 import { NativeSpeech, type SpeechRecognitionLike } from '../lib/nativeSpeech'
 import { isNative } from '../lib/native'
@@ -189,7 +191,8 @@ export default function Confess() {
   /** 확인 화면 아래에 알릴 것 — 환불이라 뺀 것, 금액이 너무 큰 것 */
   const [leftNotes, setLeftNotes] = useState<string[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
-  const savingRef = useRef(false)
+  /** 방금 저장한 확인 목록 — 같은 목록을 두 번 저장하지 않게 */
+  const savedRef = useRef<DraftEntry[] | null>(null)
   const [listening, setListening] = useState(false)
   // 마이크가 막혔거나 음성 인식이 안 될 때 안내 — 예전엔 버튼이 조용히 꺼지기만 했다 (사용성 점검 3순위, 2026-12-08)
   const [micError, setMicError] = useState('')
@@ -209,6 +212,8 @@ export default function Confess() {
     reaction: Reaction
     streak: number
     saved: { category: string; amount: number; note?: string }[]
+    /** 적은 날짜의 달 — 지난달을 채웠으면 그 달 합계를 보여 준다 */
+    ym: string
     /** 맞춤 추천 카드 — 저장하는 순간 한 번만 고른다(보이면 '오늘 봄'이 돼서 다시 고르면 바뀐다) */
     reco: Reco | null
   } | null>(null)
@@ -227,7 +232,11 @@ export default function Confess() {
 
   // 어느 날짜로 적을지 — 며칠 밀렸을 때 지난 날짜로도 적을 수 있게
   const today = new Date().toLocaleDateString('sv-SE')
-  const [logDate, setLogDate] = useState(today)
+  const [logDate, setLogDateState] = useState(today)
+  // 날짜 칸에 연도를 치는 중엔 '0002-12-20' 같은 값이 온다 — 그때는 이번 달로 둔다
+  const logYm = logDate >= '2015-01-01' && logDate <= today ? ymOfDay(logDate) : currentYm()
+  // 지난달을 채우는 중이면 그 달 기록을 다 읽어 온다 — 합계·목록이 모자라지 않게 (2027-01-01)
+  useMonthConfessions(logYm)
 
   const memberNames: [string, string] = [profile.member1Name, profile.member2Name]
 
@@ -293,10 +302,12 @@ export default function Confess() {
       .filter(
         (c) =>
           new Date(c.createdAt) >= since ||
-          new Date(c.createdAt).toLocaleDateString('sv-SE') === logDate,
+          new Date(c.createdAt).toLocaleDateString('sv-SE') === logDate ||
+          // 지난달을 채우는 중이면 그 달은 1일부터 (2027-01-01: 12/18부터만 보였다)
+          (logYm !== currentYm() && ymOfIso(c.createdAt) === logYm),
       )
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
-  }, [confessions, logDate, days])
+  }, [confessions, logDate, logYm, days])
   // 더 볼 게 있는지 — 앱에 더 앞선 기록이 있거나, 서버에서 더 읽을 수 있으면
   const sinceLabel = (() => {
     const d = new Date()
@@ -389,6 +400,13 @@ export default function Confess() {
   }
   const [calYm, setCalYm] = useState(today.slice(0, 7))
   const [calDay, setCalDay] = useState<string | null>(today)
+  // 적을 날짜를 바꾸면 달력도 그날로
+  const setLogDate = (day: string) => {
+    setLogDateState(day)
+    if (day < '2015-01-01' || day > today) return
+    setCalYm(day.slice(0, 7))
+    setCalDay(day)
+  }
   // 지난달로 넘기면 앱에 없는 그 달 기록을 서버에서 읽어 온다
   useEffect(() => {
     if (confView !== 'calendar') return
@@ -463,6 +481,7 @@ export default function Confess() {
     const headline = (spend.length ? spend : entries).reduce((a, b) =>
       b.amount > a.amount ? b : a,
     )
+    const savedYm = ymOfDay(headline.date ?? logDate)
     const reaction = pickReaction(
       {
         category: headline.category,
@@ -470,6 +489,7 @@ export default function Confess() {
         amount: headline.amount,
       },
       all,
+      savedYm,
     )
     // 연속 일수는 '쓴 사람' 기준 — 남편 몫을 적었으면 남편 연속이 이어진다
     const streak = streakOf(all, spenderNo)
@@ -483,6 +503,7 @@ export default function Confess() {
     setResult({
       reaction,
       streak,
+      ym: savedYm,
       saved: entries.map(({ category, amount, note }) => ({
         category,
         amount,
@@ -609,9 +630,9 @@ export default function Confess() {
   const saveDrafts = () => {
     if (!drafts?.length) return
     // 저장 버튼을 두 번 눌러도 한 번만 적는다 (2026-11-30 제보: 캡처 기록이 두 번 들어감)
-    if (savingRef.current) return
-    savingRef.current = true
-    setTimeout(() => (savingRef.current = false), 1500)
+    // 시간(1.5초)으로 막았더니 이어서 적은 다음 건의 첫 번 누름까지 먹었다 (2027-01-01) — 같은 목록일 때만 막는다
+    if (savedRef.current === drafts) return
+    savedRef.current = drafts
     // 카테고리를 고쳤거나 매칭에 실패했던 항목은 별칭으로 학습 (다음부턴 자동)
     const patch: Record<string, string> = {}
     for (const d of drafts) {
@@ -709,7 +730,7 @@ export default function Confess() {
 
           {/* 방금 쓴 것까지 더해서 이번 달 얼마 남았는지 — 소비 조절은 기록한 순간에 */}
           <div className="mb-5">
-            <MonthSpendCard initial={spender} />
+            <MonthSpendCard initial={spender} ym={result.ym} />
           </div>
 
           {/* 캐릭터 말풍선 */}
@@ -840,7 +861,7 @@ export default function Confess() {
                         <optgroup key={g.kind} label={g.label}>
                           {g.cats.map((c) => (
                             <option key={c} value={`${g.kind}:${c}`}>
-                              {c}
+                              {catOptionLabel(g.kind, c)}
                             </option>
                           ))}
                         </optgroup>
@@ -940,6 +961,12 @@ export default function Confess() {
             )
           })}
 
+          {categories.variable.includes('외식') &&
+            drafts.some((d) => ['식비', '외식', '배달', '카페'].includes(d.category)) && (
+              <p className="px-1 text-[12px] leading-relaxed text-cap">
+                식비는 사 와서 먹은 것, 외식은 나가서 먹은 것, 카페는 커피·디저트예요
+              </p>
+            )}
           {dupSkipped.length > 0 && (
             <p className="px-1 text-[12px] text-cap">
               이미 적혀 있어서 뺀 것: {dupSkipped.join(' / ')}
@@ -1093,7 +1120,7 @@ export default function Confess() {
       <Top
         onBack={() => navigate('/')}
         title="오늘 뭐에 썼나요?"
-        subtitle="쓴 것들을 한 번에 적어 주세요. 항목별로 나눠 기록해요"
+        subtitle="쓴 돈도 들어온 돈도 한 번에 적어 주세요. 항목별로 나눠 기록해요"
       />
       <div className="flex-1 space-y-4 px-5 pb-10 pt-1">
         {/* 결제 알림으로 바로 적은 것 (2026-12-20) */}
@@ -1116,7 +1143,7 @@ export default function Confess() {
           </div>
         )}
         <WeeklyCostCard confessions={confessions} />
-        <MonthSpendCard key={memberNo ?? 0} />
+        <MonthSpendCard key={memberNo ?? 0} ym={logYm} />
 
         {/* 언제 쓴 건지 — 며칠 밀렸으면 지난 날짜로 적을 수 있다 */}
         <div className="flex items-center gap-2 rounded-card bg-card px-4 py-3 shadow-card">
@@ -1201,7 +1228,7 @@ export default function Confess() {
               if (parseMsg) setParseMsg(null)
             }}
             rows={4}
-            placeholder={'"점심 9천원, 커피 5,500원"\n이라고 말해 보세요'}
+            placeholder={'"점심 9천원, 커피 5,500원, 월급 300만원"\n이라고 말해 보세요'}
             className="w-full resize-none bg-transparent text-[15px] leading-relaxed text-ink outline-none placeholder:text-cap"
           />
           <div className="mt-1 flex items-center gap-4">
@@ -1389,7 +1416,7 @@ export default function Confess() {
                     rows={recent}
                     filter={recF}
                     onFilter={setRecF}
-                    sumMonth={today.slice(0, 7)}
+                    sumMonth={logDate.slice(0, 7)}
                     today={today}
                     categories={categories}
                     memberNames={memberNames}

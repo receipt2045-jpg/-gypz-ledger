@@ -4,21 +4,30 @@ import { ChevronRight } from 'lucide-react'
 import { useLedgerStore } from '../lib/store'
 import { resolveLedger } from '../lib/carryover'
 import { monthSpend, type SpendWho } from '../lib/confessLedger'
-import { abbreviateKRW, currentYm, daysLeftInYm, formatWon } from '../lib/format'
+import { abbreviateKRW, currentYm, daysLeftInYm, formatMonthKorean, formatWon } from '../lib/format'
 
 /**
  * 이번 달 쓴 돈 · 남은 생활비·용돈 — 기록하는 화면에서 바로 본다.
  * 제보(10/23): "내가 사용한 기록들 총 금액을 볼 수 있는 기능은 없나요?
  * 남은 생활비나 용돈 보면서 소비 조절하고 싶어요". 합계는 월간 탭 깊숙이에만 있었다.
  */
-/** initial: 처음 보여줄 사람 — 기록 직후엔 방금 적은 사람(공동 포함) */
-export default function MonthSpendCard({ initial }: { initial?: SpendWho }) {
+/**
+ * initial: 처음 보여줄 사람 — 기록 직후엔 방금 적은 사람(공동 포함)
+ * ym: 보여줄 달 — 지난 날짜로 적는 중이면 그 달 (2027-01-01: 12월을 채우는데 계속 1월 0원만 보였다)
+ */
+export default function MonthSpendCard({
+  initial,
+  ym = currentYm(),
+}: {
+  initial?: SpendWho
+  ym?: string
+}) {
   const navigate = useNavigate()
   const { confessions, ledgers, memberNo, profile } = useLedgerStore()
   const me: 1 | 2 = memberNo ?? 1
   const [who, setWho] = useState<SpendWho>(initial ?? me)
 
-  const ym = currentYm()
+  const monthName = ym === currentYm() ? '이번 달' : formatMonthKorean(ym)
   const items = resolveLedger(ledgers, ym).items
   const own = monthSpend(confessions, items, ym, who)
   const { spent, count } = own
@@ -37,7 +46,7 @@ export default function MonthSpendCard({ initial }: { initial?: SpendWho }) {
   return (
     <div className="rounded-card bg-card px-4 py-3.5 shadow-card">
       <div className="flex items-center justify-between gap-2">
-        <span className="shrink-0 text-[13px] font-bold text-sub">이번 달 쓴 돈</span>
+        <span className="shrink-0 text-[13px] font-bold text-sub">{monthName} 쓴 돈</span>
         <div className="flex min-w-0 gap-1">
           {([1, 2, 'shared'] as const).map((w) => (
             <button
@@ -99,10 +108,10 @@ export default function MonthSpendCard({ initial }: { initial?: SpendWho }) {
 
       {count > 0 && (
         <button
-          onClick={() => navigate('/monthly')}
+          onClick={() => navigate('/monthly', { state: { ym } })}
           className="mt-2 flex items-center text-[12px] font-bold text-cap active:text-sub"
         >
-          이번 달 기록 전부 보기 <ChevronRight size={14} />
+          {monthName} 기록 전부 보기 <ChevronRight size={14} />
         </button>
       )}
     </div>

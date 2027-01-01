@@ -15,7 +15,7 @@
 import { currentYm } from './format'
 import { ymOfIso } from './confessLedger'
 import type { CategoryGroup, Confession } from '../types'
-import { abbreviateKRW, formatWon } from './format'
+import { abbreviateKRW, formatMonthKorean, formatWon } from './format'
 import { NO_SPEND } from './constants'
 
 // ── 3분법 버킷 ────────────────────────────────
@@ -24,6 +24,7 @@ type ReduceSub =
   | 'sub'
   | 'telecom'
   | 'delivery'
+  | 'dining'
   | 'cafe'
   | 'taxi'
   | 'shopping'
@@ -44,7 +45,8 @@ function reduceSub(kind: CategoryGroup, category: string): ReduceSub | null {
   const c = category
   if (c.includes('구독') || c.includes('OTT') || c.includes('넷플')) return 'sub'
   if (c.includes('통신') || c.includes('폰')) return 'telecom'
-  if (c.includes('배달') || c.includes('외식')) return 'delivery'
+  if (c.includes('배달')) return 'delivery'
+  if (c.includes('외식')) return 'dining'
   if (c.includes('카페') || c.includes('커피')) return 'cafe'
   if (c.includes('택시')) return 'taxi'
   if (
@@ -138,6 +140,14 @@ const ROAST: Record<ReduceSub, string[]> = {
     '이번 달 배달 {n}번, 합계 {월합}이에요',
     '배달이 잦은 요일을 보면 줄일 곳이 보여요',
   ],
+  // 외식은 배달과 나눈다 — 회식을 적었는데 '배달 N번째예요'가 나왔다 (2027-01-01)
+  dining: [
+    '이번 달 외식 {n}번째예요',
+    '외식 {금액} 기록했어요',
+    '이번 달 외식에 {월합} 나갔어요',
+    '외식이 매일이면 금방 커져요',
+    '이번 달 외식 {n}번, 합계 {월합}이에요',
+  ],
   cafe: [
     '이번 달 카페 {n}번째예요',
     '카페 {금액}. 한 잔씩이어도 모이면 커져요',
@@ -172,8 +182,7 @@ const ROAST: Record<ReduceSub, string[]> = {
     '식비 {금액} 기록했어요',
     '이번 달 식비가 {월합}이에요',
     '마지막으로 장 본 날을 확인해 보세요',
-    '한 끼만 집밥으로 바꿔도 차이가 나요',
-    '외식이 매일이면 금방 커져요',
+    '장 보기 전에 냉장고를 한 번 보면 덜 사게 돼요',
   ],
   beauty: [
     '꾸밈비 {금액} 기록했어요',
@@ -230,6 +239,11 @@ const UPSIDE: Record<ReduceSub | 'default', string[]> = {
     '한 달만 반으로 줄여도 꽤 남아요',
     '줄인 만큼은 적금으로 옮겨 두세요',
   ],
+  dining: [
+    '이 페이스면 1년에 {연}이에요',
+    '한 주에 한 끼만 집밥으로 바꿔도 남아요',
+    '줄인 만큼은 적금으로 옮겨 두세요',
+  ],
   cafe: [
     '이 페이스면 1년에 {연}이에요',
     '주 이틀만 집에서 마셔도 차이가 나요',
@@ -252,7 +266,7 @@ const UPSIDE: Record<ReduceSub | 'default', string[]> = {
   ],
   food: [
     '이 페이스면 1년에 {연}이에요',
-    '한 주에 두 끼만 집밥으로 바꿔도 남아요',
+    '살 것을 미리 적어 가면 덜 사게 돼요',
     '장 보는 날을 정해 두면 훨씬 덜 나가요',
   ],
   beauty: [
@@ -296,6 +310,7 @@ const UPSIDE: Record<ReduceSub | 'default', string[]> = {
 const ACTIONS: Record<ReduceSub | 'default', string> = {
   sub: '안 보는 구독 하나 지금 해지하기',
   delivery: '이번 주는 배달 앱 잠깐 지워두기',
+  dining: '외식 한 달 한도 정해두기',
   cafe: '카페 한 달 한도 정해두기',
   taxi: '택시 한 달 한도 정해두기',
   shopping: '장바구니에 하루 재워두기',
@@ -337,7 +352,12 @@ const LEVERAGE_LINE = [
 const INCOME = ['수입 {금액} 들어왔어요', '{금액} 확인했어요. 모으고 불릴 준비가 됐어요']
 
 // ── 중립 ──────────────────────────────────────
-const RECEIPT = ['기록 완료', '접수했어요', '오늘도 기록했어요']
+// '접수했어요'만 나오면 뭘 적었는지 모른다 (2027-01-01)
+const RECEIPT = [
+  '{카테고리} {금액} 기록했어요',
+  '이번 달 {카테고리}에 {월합} 썼어요',
+  '{카테고리} {금액}, 잘 적어 뒀어요',
+]
 const NEUTRAL_MID = ['{카테고리} {금액}이에요', '{카테고리} {금액} 기록했어요']
 const NEUTRAL_HIGH: Line[][] = [
   [
@@ -394,6 +414,8 @@ const asStr = (s: string) => s
 export function pickReaction(
   c: Pick<Confession, 'category' | 'kind' | 'amount'>,
   all: Confession[] = [],
+  /** 적은 날짜의 달 — 지난달을 채우는 중이면 '이번 달' 대신 그 달로 말한다 */
+  ym: string = currentYm(),
 ): Reaction {
   // 무지출은 유일하게 잔소리가 아니라 칭찬을 받는 기록이다.
   if (c.category === NO_SPEND) {
@@ -411,12 +433,14 @@ export function pickReaction(
   }
 
   const bucket = bucketOf(c.kind, c.category)
-  const ym = currentYm()
   const same = all.filter((x) => x.category === c.category && ymOfIso(x.createdAt) === ym)
   const monthCount = Math.max(1, same.length)
   const monthSum = same.reduce((s, x) => s + x.amount, 0) || c.amount
   const vars = makeVars(c, monthCount, monthSum)
-  const f = (t: string) => fill(t, vars)
+  const f = (t: string) => {
+    const text = fill(t, vars)
+    return ym === currentYm() ? text : text.split('이번 달').join(formatMonthKorean(ym))
+  }
 
   if (bucket === 'reduce') {
     const sub = reduceSub(c.kind, c.category)!

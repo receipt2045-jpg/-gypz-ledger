@@ -1,7 +1,7 @@
 import PcColumns from '../components/PcColumns'
 import RecipeLink from '../components/RecipeLink'
 import { useMemo, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, ChevronLeft, ChevronRight, Mic, X } from 'lucide-react'
 import BudgetBars, { budgetCats } from '../components/BudgetBars'
 import MonthCalendar, { type DayMark } from '../components/MonthCalendar'
@@ -58,7 +58,9 @@ export default function Monthly() {
     removeMonth,
   } = useLedgerStore()
   // 처음 보이는 달 — 다음 달 예산을 미리 세웠어도 이번 달부터 (11-01 의견: "로그인하면 12월부터 봐져요")
-  const [ym, setYm] = useState(() => openingYm(ledgers))
+  // 기록 화면에서 '12월 기록 전부 보기'로 오면 그 달로 (2027-01-01)
+  const asked = (useLocation().state as { ym?: string } | null)?.ym
+  const [ym, setYm] = useState(() => asked ?? openingYm(ledgers))
   // 62일보다 앞선 달을 열면 그 달 소비 기록을 서버에서 더 읽어 온다 (2026-11-17)
   useMonthConfessions(ym)
   // 오늘 내가 소비 기록을 했는지 — 탭 바와 같은 기준(로컬 날짜)

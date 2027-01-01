@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { formatComma } from '../lib/format'
-import { GROUP_LABEL } from '../lib/constants'
+import { catOptionLabel, GROUP_LABEL } from '../lib/constants'
 import type { CategoryGroup, Confession } from '../types'
 
 /** 기록 한 건에 붙는 메모 (2026-11-24: 40자 → 100자) */
@@ -85,7 +85,7 @@ export default function EditRow({
                 : categories[g]
               ).map((cat) => (
                 <option key={`${g}:${cat}`} value={`${g}:${cat}`}>
-                  {cat}
+                  {catOptionLabel(g, cat)}
                 </option>
               ))}
             </optgroup>

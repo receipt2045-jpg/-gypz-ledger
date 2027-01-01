@@ -32,7 +32,7 @@ describe('고백 반응 — 같은 말이 반복되지 않는다', () => {
 })
 
 describe('고백 반응 — AI 티가 나는 요소가 없다', () => {
-  const CATEGORIES = ['구독', '통신비', '배달', '카페', '택시', '쇼핑', '식비', '술']
+  const CATEGORIES = ['구독', '통신비', '배달', '외식', '생활용품', '카페', '택시', '쇼핑', '식비', '술']
 
   it('잔소리 대사에 이모지를 쓰지 않는다', () => {
     const emoji = /\p{Extended_Pictographic}/u
@@ -69,5 +69,24 @@ describe('고백 반응 — 숫자를 억지로 부풀리지 않는다', () => {
     for (const t of seen) {
       if (t.includes('1년에')) expect(t).toContain('이 페이스면')
     }
+  })
+})
+
+describe('한마디가 적은 것과 맞는다 (2027-01-01 초보자 검수)', () => {
+  const texts = (category: string, all: Confession[] = [], ym?: string) =>
+    Array.from({ length: 20 }, () => pickReaction(confess(category, 7_000), all, ym)).flatMap((r) =>
+      r.bubbles.map((b) => b.text),
+    )
+  it('마트 장보기(식비)엔 외식 얘기를 안 한다', () => {
+    for (const t of texts('식비')) expect(t).not.toMatch(/외식|집밥/)
+  })
+  it('외식엔 배달 얘기를 안 한다', () => {
+    for (const t of texts('외식')) expect(t).not.toContain('배달')
+  })
+  it('다이소(생활용품)엔 무엇을 적었는지 말한다', () => {
+    for (const t of texts('생활용품')) expect(t).toContain('생활용품')
+  })
+  it('지난달을 채울 땐 이번 달이라고 하지 않는다', () => {
+    for (const t of texts('카페', [], '2026-08')) expect(t).not.toContain('이번 달')
   })
 })
