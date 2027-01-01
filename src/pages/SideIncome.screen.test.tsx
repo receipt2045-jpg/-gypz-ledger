@@ -216,13 +216,20 @@ describe('부수입 쓴 돈 (2026-11-23)', () => {
   })
 })
 
+// 예시 기록은 이번 달·지난달에 있다. 1월이면 지난달이 작년이라 올해 합계에서 빠진다
+const prevInThisYear = shiftYm(currentYm(), -1).slice(0, 4) === currentYm().slice(0, 4)
+const yearSum = (thisMonth: number, lastMonth: number) =>
+  new RegExp(
+    `1건 · 올해 ${(thisMonth + (prevInThisYear ? lastMonth : 0)).toLocaleString('ko-KR')}원`,
+  )
+
 describe('종류 하나만 보기 — 그 종류 합계 (2026-11-23)', () => {
   it('종류를 고르면 그 종류 이번 달 합계·건수·올해 합계, 표에도 그 기록만', async () => {
     const { user } = open()
     await screen.findByText('473,000원')
     // 예시: 이번 달 앱테크 32,000 (1건), 지난달 41,000
     await user.click(screen.getByRole('button', { name: '앱테크', pressed: false }))
-    expect(screen.getByText(/1건 · 올해 73,000원/)).toBeInTheDocument()
+    expect(screen.getByText(yearSum(32_000, 41_000))).toBeInTheDocument()
     expect(screen.getAllByText('32,000원').length).toBeGreaterThan(0)
     // 표엔 앱테크 한 줄 + 새 줄(앱테크로 미리 채움)
     expect(screen.getAllByLabelText(/번째 줄 금액/)).toHaveLength(2)
@@ -243,14 +250,14 @@ describe('종류 하나만 보기 — 그 종류 합계 (2026-11-23)', () => {
       await screen.findByRole('button', { name: '캐시워크', pressed: true }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '앱테크', pressed: false })).toBeNull()
-    expect(screen.getByText(/1건 · 올해 73,000원/)).toBeInTheDocument()
+    expect(screen.getByText(yearSum(32_000, 41_000))).toBeInTheDocument()
   })
 
   it('종류별 칸의 줄을 눌러도 그 종류만 본다', async () => {
     const { user } = open()
     await screen.findByText('473,000원')
     await user.click(screen.getByRole('button', { name: '체험단만 보기' }))
-    expect(screen.getByText(/1건 · 올해 140,000원/)).toBeInTheDocument()
+    expect(screen.getByText(yearSum(50_000, 90_000))).toBeInTheDocument()
   })
 })
 
