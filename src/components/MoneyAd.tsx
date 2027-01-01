@@ -16,7 +16,7 @@ export default function MoneyAd({ variant }: { variant: 'band' | 'box' }) {
   if (ad.id === 'consult' && payHidden()) return null
   const go = () => (ad.to ? openShare(navigate, ad.to) : window.open(ad.href, '_blank', 'noopener'))
   const tag = (
-    <span className="rounded border border-line px-1.5 py-px text-[10.5px] font-bold text-cap">
+    <span className="shrink-0 rounded border border-line px-1.5 py-px text-[10.5px] font-bold text-cap">
       광고
     </span>
   )
@@ -27,8 +27,8 @@ export default function MoneyAd({ variant }: { variant: 'band' | 'box' }) {
         <button onClick={go} className="flex w-full items-center gap-3 text-left active:opacity-70">
           {tag}
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[14px] font-bold text-ink">{ad.title}</span>
-            <span className="block truncate text-[12px] text-sub">{ad.sub}</span>
+            <span className="block text-[14px] font-bold leading-snug text-ink">{ad.title}</span>
+            <span className="mt-0.5 block text-[12px] leading-snug text-sub">{ad.sub}</span>
           </span>
           <span className="flex shrink-0 items-center text-[12.5px] font-bold text-ink">
             {ad.cta}

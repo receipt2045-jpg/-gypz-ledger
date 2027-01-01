@@ -30,20 +30,39 @@ export default function NewsArchive({ basePath }: { basePath: '/news' | '/info' 
   const tab = params.get('tab') === 'market' ? 'market' : 'news'
   const [posts, setPosts] = useState<Post[] | null>(null)
   const [meta, setMeta] = useState<Record<string, NewsMeta>>({})
+  // 못 불러온 것과 글이 없는 것은 다르다 (2027-01-02)
+  const [failed, setFailed] = useState(false)
+  const [tries, setTries] = useState(0)
 
   useEffect(() => {
     let live = true
     fetchPosts(1000)
       .then((p) => live && setPosts(p))
-      .catch(() => live && setPosts([]))
+      .catch(() => live && setFailed(true))
     fetchNewsMeta()
       .then((m) => live && setMeta(m))
       .catch(() => {})
     return () => {
       live = false
     }
-  }, [])
+  }, [tries])
 
+  if (failed) {
+    return (
+      <div className="rounded-card bg-white p-5 text-center shadow-card">
+        <p className="text-[14px] text-sub">글을 불러오지 못했어요. 인터넷 연결을 확인해 주세요</p>
+        <button
+          onClick={() => {
+            setFailed(false)
+            setTries((n) => n + 1)
+          }}
+          className="mt-3 h-11 rounded-btn bg-bg px-5 text-[14px] font-bold text-ink active:bg-line"
+        >
+          다시 불러오기
+        </button>
+      </div>
+    )
+  }
   if (posts === null) {
     return (
       <div className="flex justify-center py-16">

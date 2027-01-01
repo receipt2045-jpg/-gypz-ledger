@@ -82,7 +82,8 @@ export default function Column() {
       }
     >
       {body === undefined && (
-        <div className="flex justify-center py-16">
+        // 글이 올 때까지 화면 높이만큼 비워 둔다 — 아래 공유·상담 칸이 먼저 보였다가 밀려났다 (2027-01-02)
+        <div className="flex min-h-screen items-start justify-center py-16">
           <div className="h-7 w-7 animate-spin rounded-full border-[3px] border-line border-t-brand" />
         </div>
       )}

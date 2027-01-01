@@ -138,7 +138,7 @@ function QnaList() {
       >
         <span>
           <span className="block text-[15px] font-bold">질문하기</span>
-          <span className="block text-[12.5px] text-white/80">
+          <span className="block text-[12.5px] text-white">
             주식 · 내집마련 · SNS 부수입 · 부부 돈 관리
           </span>
         </span>
@@ -536,7 +536,7 @@ function QnaDetail({ id }: { id: string }) {
       >
         <span>
           <span className="block text-[16px] font-bold">나도 질문하기</span>
-          <span className="mt-0.5 block text-[12.5px] text-white/85">
+          <span className="mt-0.5 block text-[12.5px] text-white">
             우리집 상황을 남기면 결영이네가 답해요
           </span>
         </span>
