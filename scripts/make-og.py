@@ -31,6 +31,7 @@ _spec.loader.exec_module(icons)
 FONT_DIRS = [
     Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "Windows" / "Fonts",
     Path("C:/Windows/Fonts"),
+    Path.home() / "Library" / "Fonts",  # 맥
 ]
 
 
@@ -96,6 +97,14 @@ def recipes_card() -> Image.Image:
     return titled_card("일주일 10만원 집밥", "3살 아기 집 식단 · 3일 장보기")
 
 
+def happy_house_card() -> Image.Image:
+    return titled_card("행복주택 계산기", "우리 집 소득으로 될까?")
+
+
+def japan_bag_card() -> Image.Image:
+    return titled_card("일본 쇼핑 계산기", "세금 내면 진짜 얼마 쌀까?")
+
+
 def titled_card(title: str, sub: str) -> Image.Image:
     """동전 아이콘 왼쪽 + 결영이네 / 큰 제목 / 회색 한 줄"""
     img = Image.new("RGB", (W, H), WHITE)
@@ -126,6 +135,8 @@ def main():
     auto_card().save(PUBLIC / "og-auto.png", optimize=True)
     toothpaste_card().save(PUBLIC / "og-toothpaste.png", optimize=True)
     recipes_card().save(PUBLIC / "og-recipes.png", optimize=True)
+    happy_house_card().save(PUBLIC / "og-happy-house.png", optimize=True)
+    japan_bag_card().save(PUBLIC / "og-japan-bag.png", optimize=True)
     print("og images written")
 
 

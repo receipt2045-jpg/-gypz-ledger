@@ -305,6 +305,8 @@ const BY_SLUG: Record<string, ArtKind> = {
   'home-loan': 'key',
   'home-cost': 'house',
   jeonse: 'house',
+  'happy-house': 'key',
+  'japan-bag': 'bag',
   leave: 'bottle',
   auto: 'robot',
 }

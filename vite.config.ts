@@ -69,6 +69,18 @@ const OG_PAGES: OgPage[] = [
     image: 'https://moabuli.com/og-year-review.png?v=1',
   },
   {
+    dir: 'happy-house',
+    title: '모아불리 · 행복주택 소득 계산기',
+    description: '한 달 소득을 넣으면 SH 2026년 3차 모집 소득 기준에 드는지 바로 나와요.',
+    image: 'https://moabuli.com/og-happy-house.png?v=1',
+  },
+  {
+    dir: 'japan-bag',
+    title: '모아불리 · 일본 쇼핑 계산기',
+    description: '환급과 입국 세금까지 넣어서 실제로 아끼는 돈을 계산해요.',
+    image: 'https://moabuli.com/og-japan-bag.png?v=1',
+  },
+  {
     dir: 'jeonse',
     title: '모아불리 · 전세 vs 월세 계산기',
     description: '숫자 네 개만 넣으면 월세가 얼마보다 싸야 이득인지 바로 나와요.',

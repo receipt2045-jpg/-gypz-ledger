@@ -45,6 +45,28 @@ export const parseShareCategory = (v: string | null): ShareCategory | null =>
 
 export const SHARES: ShareItem[] = [
   {
+    slug: 'japan-bag',
+    path: '/japan-bag',
+    title: '일본에서 사면 진짜 얼마나 쌀까?',
+    sub: '한국 가격과 일본 가격을 넣으면 환급과 입국 세금까지 계산해 아끼는 돈이 나와요',
+    category: '짠테크',
+    date: '2027-01-01',
+    minutes: 2,
+    emoji: '👜',
+    tint: 'bg-amber-50',
+  },
+  {
+    slug: 'happy-house',
+    path: '/happy-house',
+    title: 'SH 행복주택, 우리 집 소득으로 될까?',
+    sub: '한 달 소득을 넣으면 2026년 3차 모집 소득 기준에 드는지 바로 나와요',
+    category: '내집마련',
+    date: '2027-01-01',
+    minutes: 2,
+    emoji: '🔑',
+    tint: 'bg-sky-50',
+  },
+  {
     slug: 'jeonse',
     path: '/jeonse',
     title: '전세 vs 월세, 우리 집은 뭐가 나을까?',
@@ -257,7 +279,7 @@ export type ShareFormat = '계산기' | '비교·정리' | '칼럼' | '집밥'
 export const SHARE_FORMATS: ShareFormat[] = ['계산기', '비교·정리', '칼럼', '집밥']
 
 /** 우리집 숫자를 넣으면 답이 나오는 자료 — 새 계산기를 올리면 여기 한 줄 */
-const CALC_SLUGS = new Set(['jeonse', 'cofix', 'child-benefit', 'home-loan', 'home-cost', 'leave', 'values', 'year-review'])
+const CALC_SLUGS = new Set(['happy-house', 'japan-bag', 'jeonse', 'cofix', 'child-benefit', 'home-loan', 'home-cost', 'leave', 'values', 'year-review'])
 
 export function shareFormat(item: ShareItem): ShareFormat {
   if (item.path.startsWith('/column/')) return '칼럼'
