@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { ShareItem } from '../lib/shares'
-import { thumbOf } from '../lib/thumbs'
+import { smallThumbOf, thumbOf } from '../lib/thumbs'
 
 /**
  * 자료 표지 그림 (2026-11-30 결영: "쓸 사진이 없으면 이모티콘이라도 귀엽게").
@@ -382,15 +382,21 @@ export function ShareCover({
   item,
   className = '',
   art = 'w-[42%]',
+  small = false,
   children,
 }: {
   item: Pick<ShareItem, 'slug' | 'emoji' | 'category' | 'tint' | 'cover' | 'coverText'>
   className?: string
   art?: string
+  /** 목록처럼 작은 자리 — 폭 320 그림을 쓴다 */
+  small?: boolean
   children?: ReactNode
 }) {
   const navy = coverTone(item.slug) === 'navy'
-  const thumb = thumbOf(item.slug)
+  // 작은 그림이 아직 없으면 큰 그림으로 한 번 더
+  const [noSmall, setNoSmall] = useState(false)
+  const useSmall = small && !noSmall
+  const thumb = useSmall ? smallThumbOf(item.slug) : thumbOf(item.slug)
   // 그림이 아직 없으면(새 칼럼을 막 올린 때) 예전 표지로
   const [broken, setBroken] = useState(false)
   return (
@@ -410,7 +416,7 @@ export function ShareCover({
           src={thumb}
           alt=""
           loading="lazy"
-          onError={() => setBroken(true)}
+          onError={() => (useSmall ? setNoSmall(true) : setBroken(true))}
           className="absolute inset-0 h-full w-full object-cover"
         />
       ) : item.coverText ? (

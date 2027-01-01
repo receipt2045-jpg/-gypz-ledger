@@ -4,6 +4,7 @@
 // 만드는 그림
 //   칼럼  public/og/column/<번호>.jpg   — 카톡 링크 미리보기 1200x630
 //         public/thumbs/column-<번호>.jpg — 자료 나눔 목록 표지 (가로 3:2)
+//         public/thumbs/s/column-<번호>.webp — 같은 그림, 작은 목록용 폭 320 (2027-01-02)
 //   자료  public/thumbs/<slug>.jpg — thumb-photos.json의 shares
 //
 // 쓰는 법
@@ -25,7 +26,7 @@ const THUMBS = path.join(REPO, 'public/thumbs')
 // 임시 파일·크롬 프로필은 저장소 밖에 — 저장소 안에 두면 개발 서버(vite)가 지켜보다 멈춘다
 const TMP = path.join(require('os').tmpdir(), 'moabuli-og-cards')
 const PHOTO_DIR = path.join(S, '.cache/photos')
-for (const d of [OG, THUMBS, TMP, PHOTO_DIR]) fs.mkdirSync(d, { recursive: true })
+for (const d of [OG, THUMBS, path.join(THUMBS, 's'), TMP, PHOTO_DIR]) fs.mkdirSync(d, { recursive: true })
 
 const FONT = path.join(S, 'fonts/Paperlogy-8ExtraBold.woff2')
 if (!fs.existsSync(FONT)) throw new Error(`글꼴이 없어요: ${FONT}`)
@@ -85,6 +86,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 const SIZES = {
   og: { w: 1200, h: 630, scale: 1 },
   card: { w: 600, h: 400, scale: 1.5 },
+  small: { w: 600, h: 400, scale: 320 / 600 },
 }
 
 const BLUE = '#3d8bff' // 사이트 파란색(#3182F6)보다 살짝 밝게 — 검정 외곽선 위에서 잘 보이게
@@ -156,6 +158,7 @@ async function main() {
       const [lines, key] = tagOf(c)
       shoot(path.join(OG, `${c.id}.jpg`), lines, key, p, 'og')
       shoot(path.join(THUMBS, `column-${c.id}.jpg`), lines, key, p, 'card')
+      shoot(path.join(THUMBS, 's', `column-${c.id}.webp`), lines, key, p, 'small')
       process.stdout.write(c.id + ' ')
     }
   }
@@ -163,6 +166,7 @@ async function main() {
     for (const [slug, s] of Object.entries(CONF.shares)) {
       const p = await photoFile(s.photo)
       shoot(path.join(THUMBS, `${slug}.jpg`), s.lines, s.key, p, 'card')
+      shoot(path.join(THUMBS, 's', `${slug}.webp`), s.lines, s.key, p, 'small')
       process.stdout.write(slug + ' ')
     }
   }

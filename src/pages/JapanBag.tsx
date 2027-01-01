@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import AmountInput from '../components/AmountInput'
 import { Chips, Field, Row } from '../components/CalcFields'
 import ShareArticle, { ShareHero, ShareSection } from '../components/ShareArticle'
-import { formatComma } from '../lib/format'
+import { manAbs as man, formatComma } from '../lib/format'
 import { useFxRates } from '../lib/fx'
 import {
   BAG_BASE_DATE,
@@ -17,7 +17,6 @@ import {
 } from '../lib/japanBag'
 
 const won = (n: number) => `${formatComma(Math.round(n))}원`
-const man = (n: number) => Math.round(Math.abs(n) / 10_000).toLocaleString('ko-KR')
 
 /**
  * 일본에서 사면 얼마 아낄까 (2027-01-01) — 로그인 없이 열리는 공개 자료.

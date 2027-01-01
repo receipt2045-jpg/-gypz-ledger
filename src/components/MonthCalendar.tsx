@@ -10,7 +10,8 @@ export type DayMark = {
 
 /** 칸이 좁아서 짧게 — 32,000 → 3.2만, 4,500 → 4.5천, 1,250,000 → 125만 */
 export function shortWon(n: number): string {
-  const a = Math.round(Math.abs(n))
+  if (n < 0) return `-${shortWon(-n)}`
+  const a = Math.round(n)
   const trim = (v: number) => (v >= 100 ? String(Math.round(v)) : String(Math.round(v * 10) / 10))
   if (a >= 100_000_000) return `${trim(a / 100_000_000)}억`
   if (a >= 10_000) return `${trim(a / 10_000)}만`

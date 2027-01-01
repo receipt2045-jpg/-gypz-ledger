@@ -7,7 +7,7 @@
  * 방향을 잡는 계산이고, 기본값은 화면에서 모두 고칠 수 있다.
  */
 import type { Profile, Roadmap, RoadmapEvent, RoadmapEventKind } from '../types'
-import { shiftYm } from './format'
+import { shiftYm, monthsBetween } from './format'
 import { RULES, govAt, leavePayAt } from './parentalLeave'
 
 export const RETURN_PRESETS = [
@@ -38,12 +38,7 @@ export const EVENT_META: Record<RoadmapEventKind, { emoji: string; label: string
 
 const MILESTONES = [1, 2, 3, 5, 10, 20, 30, 50, 100].map((n) => n * 100_000_000)
 
-/** a에서 b까지 몇 달 (b가 뒤면 양수) */
-export function monthsBetween(a: string, b: string): number {
-  const [ay, am] = a.split('-').map(Number)
-  const [by, bm] = b.split('-').map(Number)
-  return (by - ay) * 12 + (bm - am)
-}
+export { monthsBetween }
 
 export interface RoadmapInput {
   startYm: string

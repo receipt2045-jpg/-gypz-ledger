@@ -4,8 +4,8 @@
 // - 글 맨 끝: 내집마련 → 1:1 상담 / 재테크 → 원팀(원래 있던 원팀 카드) / 그 밖 → 결영이네가 고른 쿠팡 상품
 import { SHARES, type ShareItem } from './shares'
 
-/** components/CalcShell과 같은 주소 (lib에서 컴포넌트를 부르지 않으려고 한 번 더 적는다) */
-export const ONETEAM_URL = 'https://moabuli.com/oneteam/'
+/** 원팀 상세 주소는 lib/groble.ts 한 곳에만 적는다 (2027-01-02) */
+export { ONETEAM_PAGE as ONETEAM_URL } from './groble'
 
 /** 광고·협업 문의 — 메일 (2026-12-02 결영: "receipt2045@naver.com 메일 주소 안내", 전엔 인스타 DM) */
 export const COLLAB_EMAIL = 'receipt2045@naver.com'

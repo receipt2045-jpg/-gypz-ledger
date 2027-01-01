@@ -10,7 +10,7 @@ import SampleReport from '../components/SampleReport'
 const PRICE = '5,000원'
 
 /**
- * 결제 링크 — netlify.toml의 VITE_PAYMENT_URL에 넣으면 버튼이 켜진다.
+ * 결제 링크 — Cloudflare Pages 환경 변수 VITE_PAYMENT_URL에 넣으면 버튼이 켜진다.
  * 아직 비어 있으면 '메일로 안내드려요'로 대신한다(빈 버튼을 보여주지 않는다).
  */
 const PAYMENT_URL = (import.meta.env.VITE_PAYMENT_URL as string | undefined)?.trim() || ''

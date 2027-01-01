@@ -1,3 +1,4 @@
+import { man1 as man } from '../lib/format'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ShareArticle, { ShareHero, ShareSection } from '../components/ShareArticle'
@@ -13,7 +14,6 @@ import {
 } from '../lib/childBenefit'
 
 /** 원 → "10" (만원 단위) */
-const man = (n: number) => (n / 10_000).toLocaleString('ko-KR', { maximumFractionDigits: 1 })
 const SAVE_KEY = 'moabuli.childBenefit.v1'
 
 function loadInput(): BenefitInput {

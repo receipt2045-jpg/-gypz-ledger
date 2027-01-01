@@ -34,7 +34,7 @@ export default function HomeColumnPicks({ count = 4 }: { count?: number }) {
             onClick={() => openShare(navigate, c.path)}
             className="flex w-full items-center gap-3 py-2.5 text-left first:pt-0 last:pb-0 active:opacity-70"
           >
-            <ShareCover item={c} className="aspect-[3/2] w-[84px] shrink-0 rounded-lg" />
+            <ShareCover small item={c} className="aspect-[3/2] w-[84px] shrink-0 rounded-lg" />
             <span className="min-w-0 flex-1">
               <span className="line-clamp-2 block text-[13.5px] font-bold leading-snug text-ink">
                 {c.title}

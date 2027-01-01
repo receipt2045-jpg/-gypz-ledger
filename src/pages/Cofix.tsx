@@ -1,3 +1,4 @@
+import { man1 as man } from '../lib/format'
 import { useMemo, useState, type ReactNode } from 'react'
 import AmountInput from '../components/AmountInput'
 import ShareArticle, { ShareHero, ShareSection } from '../components/ShareArticle'
@@ -14,7 +15,6 @@ import {
 } from '../lib/cofix'
 
 /** 원 → "9.5" (만원 단위, 소수 한 자리) */
-const man = (n: number) => (n / 10_000).toLocaleString('ko-KR', { maximumFractionDigits: 1 })
 const eok = (n: number) => `${n / 100_000_000}억`
 const SAVE_KEY = 'moabuli.cofix.v1'
 

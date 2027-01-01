@@ -1,3 +1,4 @@
+import { man1 as man } from '../lib/format'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ShareArticle, { ShareHero, ShareSection } from '../components/ShareArticle'
@@ -9,7 +10,6 @@ import {
 } from '../lib/childMoney'
 
 /** 원 → "2,047" (만원 단위) */
-const man = (n: number) => (n / 10_000).toLocaleString('ko-KR', { maximumFractionDigits: 1 })
 const UPDATED = '2026년 10월 27일'
 const MONTHLY_OPTIONS = [100_000, 150_000, 195_000, 200_000, 300_000] as const
 const YEAR_OPTIONS = [5, 10] as const

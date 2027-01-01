@@ -14,7 +14,7 @@ export interface CofixMonth {
   change: number
 }
 
-/** 최신이 앞. GitHub Actions(cofix-update.yml)가 매달 scripts/update-cofix.mjs로 고친다 */
+/** 최신이 앞. 매달 15일 발표 뒤 scripts/update-rates.mjs를 돌려 고친다 (자동으로 도는 작업은 없다) */
 export const COFIX_MONTHS: CofixMonth[] = data.months
 
 const month = (d: string) => Number(d.slice(5, 7))

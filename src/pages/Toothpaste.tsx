@@ -1,3 +1,4 @@
+import { COUPANG_DISCLOSURE as DISCLOSURE } from '../lib/shareOffers'
 import type { ReactNode } from "react";
 import { Download, ExternalLink } from "lucide-react";
 import ShareArticle, {
@@ -15,8 +16,6 @@ import ShareArticle, {
 const PDF_URL =
   "https://drive.google.com/uc?id=1vozo9RKG0savgUfq7qnaTfCH1DtMWUbJ&export=download";
 
-const DISCLOSURE =
-  "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.";
 
 interface Paste {
   name: string;

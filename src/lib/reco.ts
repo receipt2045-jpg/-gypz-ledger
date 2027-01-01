@@ -6,10 +6,8 @@ import { supabase } from './supabase'
 import { monthConfessions } from './confessLedger'
 import { abbreviateKRW } from './format'
 import { NO_SPEND } from './constants'
-import { oneteamHidden } from './groble'
+import { ONETEAM_PAGE as ONETEAM_URL, oneteamHidden } from './groble'
 import type { BudgetItem, Confession } from '../types'
-
-const ONETEAM_URL = 'https://moabuli.com/oneteam/' // components/CalcShell과 같은 주소
 
 export type RecoSlot = 'confess' | 'settle'
 

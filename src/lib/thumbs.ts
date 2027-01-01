@@ -27,3 +27,11 @@ const SHARE_THUMBS = new Set([
 export function thumbOf(slug: string): string | null {
   return slug.startsWith('column-') || SHARE_THUMBS.has(slug) ? siteFile(`/thumbs/${slug}.jpg?v=${V}`) : null
 }
+
+/**
+ * 작은 자리(목록 84px)에 쓰는 폭 320 그림 (2027-01-02 점검 — 900px 그림은 최대 156KB였다).
+ * 없으면 화면이 알아서 큰 그림으로 바꾼다(CuteArt의 ShareCover).
+ */
+export function smallThumbOf(slug: string): string | null {
+  return thumbOf(slug)?.replace('/thumbs/', '/thumbs/s/').replace('.jpg', '.webp') ?? null
+}

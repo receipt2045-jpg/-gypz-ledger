@@ -113,7 +113,7 @@ export function Reel({ ep, p }: { ep: ReelEpisode; p: Planner }) {
           }}
           className="mt-8 w-full rounded-btn bg-ink py-4 text-[15px] font-bold text-white"
         >
-          12월 식단 달력 보기
+          4주 식단 달력 보기
         </button>
       </div>
     </>

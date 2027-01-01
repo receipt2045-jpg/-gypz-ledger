@@ -1,9 +1,10 @@
 import { useNavigate } from 'react-router-dom'
 import { ChefHat, ChevronRight } from 'lucide-react'
+import { mealsOver } from '../lib/mealsEnd'
 
 /**
  * 집밥 식단으로 가는 입구 — 2026-11-30부터 12월 식단 달력(/meals)으로 (결영 요청) (2026-11-26 결영 요청: "원래 가계부에서 바로 가기").
- * - card: 가계부 탭 '오늘의 소비 기록' 아래
+ * - card: 가계부 탭 '오늘의 소비 기록' 아래 — 식단이 끝나면 안 보인다 (2027-01-02)
  * - nudge: 오늘의 소비 기록 저장 뒤 — 식비를 적었을 때만
  */
 export default function RecipeLink({ variant = 'card' }: { variant?: 'card' | 'nudge' }) {
@@ -15,11 +16,12 @@ export default function RecipeLink({ variant = 'card' }: { variant?: 'card' | 'n
         className="flex w-full items-center justify-between gap-2 rounded-card bg-emerald-50 px-4 py-3 text-left active:bg-emerald-100"
       >
         <span className="flex items-center gap-2 text-[14px] font-bold text-emerald-700">
-          <ChefHat size={17} className="shrink-0" /> 집밥 식단 보고 식비 아끼기
+          <ChefHat size={17} className="shrink-0" /> 집밥 레시피 보고 식비 아끼기
         </span>
         <ChevronRight size={18} className="shrink-0 text-emerald-500" />
       </button>
     )
+  if (mealsOver()) return null
   return (
     <button
       onClick={() => navigate('/meals')}

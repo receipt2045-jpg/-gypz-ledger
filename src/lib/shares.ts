@@ -102,8 +102,8 @@ export const SHARES: ShareItem[] = [
   {
     slug: 'meals',
     path: '/meals',
-    title: '12월 한 달 제철 집밥 식단 달력',
-    sub: '11/30~12/27 직접 조리 32끼 — 날짜별 식단·레시피와 월·목 장보기 8회차 리스트',
+    title: '겨울 제철 집밥 4주 식단 달력',
+    sub: '직접 조리 32끼 레시피와 월·목 장보기 8회차 리스트 (12월에 쓴 식단이에요)',
     category: '집밥',
     date: '2026-11-30',
     minutes: 5,

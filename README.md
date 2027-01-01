@@ -9,7 +9,7 @@
 - **Vite + React 18 + TypeScript** (strict)
 - **Tailwind CSS v3** — 토스 컬러 시스템
 - **Recharts** — 순자산 추이 / 저축·투자율 차트
-- **zustand + persist** — localStorage 저장 (key: `gypz-ledger-v1`)
+- **zustand + persist** — 앱 상태 (로그인하면 Supabase에 저장, 비로그인은 localStorage)
 - **react-router-dom** — 라우팅
 - **lucide-react** — 아이콘
 - **Pretendard** (CDN) — 폰트
@@ -53,4 +53,4 @@ src/
   seed.ts       시드 데이터
 ```
 
-> 저장 데이터는 브라우저 localStorage에만 보관됩니다. 설정 화면에서 JSON으로 백업/복원할 수 있습니다.
+> 로그인한 집의 기록은 Supabase(서버)에 저장됩니다. 로그인 없이 쓰면 그 기기(localStorage)에만 남습니다. 설정 화면에서 JSON으로 백업/복원할 수 있습니다.

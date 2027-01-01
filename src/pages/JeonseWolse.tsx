@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import AmountInput from '../components/AmountInput'
 import ShareArticle, { ShareHero, ShareSection } from '../components/ShareArticle'
-import { abbreviateKRW, formatComma } from '../lib/format'
+import { manAbs as man, abbreviateKRW, formatComma } from '../lib/format'
 import {
   DEFAULT_JEONSE,
   GAP_STEPS,
@@ -22,7 +22,6 @@ import {
 } from '../lib/jeonseWolse'
 
 /** 원 → "94" (만원 단위, 반올림) */
-const man = (n: number) => Math.round(Math.abs(n) / 10_000).toLocaleString('ko-KR')
 const won = (n: number) => `${formatComma(n)}원`
 /** 보증금 차액 — "2억 5,000만" */
 const eok = (n: number) => abbreviateKRW(n).replace(/원$/, '')

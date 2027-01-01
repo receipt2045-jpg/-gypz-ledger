@@ -213,7 +213,7 @@ function OneTeamCardView({
         onClick={onStory}
         className="mt-3 flex w-full items-center justify-center gap-0.5 text-[13px] font-bold text-white/60 active:text-white"
       >
-        7기 부부들은 이렇게 하고 있어요
+        앞 기수 부부들은 이렇게 했어요
         <ChevronRight size={15} />
       </button>
     </section>

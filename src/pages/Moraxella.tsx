@@ -1,11 +1,10 @@
+import { COUPANG_DISCLOSURE as DISCLOSURE } from '../lib/shareOffers'
 import type { ReactNode } from "react";
 import ShareArticle, {
   ShareHero,
   ShareSection,
 } from "../components/ShareArticle";
 
-const DISCLOSURE =
-  "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.";
 
 /**
  * 모락셀라균 세탁세제 6종 가격·성분 비교 (2026-11-27) — 로그인 없이 열리는 공개 페이지.

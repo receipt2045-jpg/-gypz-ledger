@@ -5,15 +5,11 @@
 // 기록 id가 (규칙, 달)로 정해져 부부가 둘 다 앱을 열어도 두 번 생기지 않고,
 // doneYm 덕분에 적힌 기록을 지워도 되살아나지 않는다.
 import type { Confession, MonthlySpend } from '../types'
+import { monthsBetween } from './format'
 import { addMonths, lastDueYm, payDate, recurringId } from './childRecurring'
 
 export type { MonthlySpend }
 
-const monthsBetween = (a: string, b: string) => {
-  const [ay, am] = a.split('-').map(Number)
-  const [by, bm] = b.split('-').map(Number)
-  return (by - ay) * 12 + (bm - am)
-}
 
 /** 할부면 그달이 몇 번째인지(1부터). 매달 같은 돈이면 0 */
 export function installmentNo(rule: MonthlySpend, ym: string): number {

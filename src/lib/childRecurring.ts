@@ -4,6 +4,7 @@
 // 기록 id는 (규칙, 달)로 정해진다 — 부부가 둘 다 앱을 열어도 같은 기록이 두 번 생기지 않는다.
 // 아이 생일을 알면 부모급여는 돌 지나 금액이 바뀌고 두 돌에 끝나며, 아동수당은 받는 나이가 끝나면 멈춘다.
 import type { ChildRecurring } from '../types'
+import { monthsBetween } from './format'
 import { BENEFIT_RULES, allowanceEligible } from './childBenefit'
 
 export type { ChildRecurring }
@@ -28,11 +29,6 @@ export function addMonths(ym: string, n: number): string {
 }
 
 const ymOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-const monthsBetween = (a: string, b: string) => {
-  const [ay, am] = a.split('-').map(Number)
-  const [by, bm] = b.split('-').map(Number)
-  return (by - ay) * 12 + (bm - am)
-}
 
 /** 그달 들어오는 날 (말일보다 크면 말일) */
 export function payDate(ym: string, day: number): Date {

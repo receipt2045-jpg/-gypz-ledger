@@ -1,3 +1,4 @@
+import { COUPANG_DISCLOSURE as DISCLOSURE } from '../lib/shareOffers'
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ChevronDown, ChevronRight, ChevronUp, Minus, Plus, ShoppingCart, X } from 'lucide-react'
@@ -5,6 +6,7 @@ import ShareArticle, { ShareHero, ShareSection } from '../components/ShareArticl
 import data from '../lib/mealCalendar-2026-12.json'
 import { EXCLUDE_CHIPS, portionsOf, type MealSettings } from '../lib/mealPlan'
 import { BASE_PORTIONS, excludedIn, scalePrice, scaleQty } from '../lib/mealScale'
+import { mealsOver } from '../lib/mealsEnd'
 import { useMealSettings } from './recipes/useMealSettings'
 
 /**
@@ -30,8 +32,6 @@ type Day = (typeof data.days)[number]
 type Meal = Day['meals'][number]
 type Shop = (typeof data.shopping)[number]
 
-const DISCLOSURE =
-  '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.'
 // 달력은 일요일부터 (2026-11-30 결영 요청)
 const WEEK = ['일', '월', '화', '수', '목', '금', '토']
 const won = (n: number) => `${n.toLocaleString('ko-KR')}원`
@@ -129,6 +129,12 @@ export default function MealCalendar() {
         </>
       }
     >
+      {mealsOver(Date.now()) && (
+        <p className="rounded-2xl bg-bg px-4 py-3 text-[13.5px] leading-relaxed text-sub">
+          이 식단은 <b className="text-ink">12월 27일에 끝났어요.</b> 레시피와 장보기 목록은 그대로
+          볼 수 있어요.
+        </p>
+      )}
       {editing ? (
         <HouseEditor
           initial={settings}

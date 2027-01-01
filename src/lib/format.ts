@@ -156,3 +156,17 @@ export function daysLeftInYm(ym: string, now: Date = new Date()): number {
 export function currentYm(): string {
   return ymOfDate(new Date())
 }
+
+/** a에서 b까지 몇 달 (b가 뒤면 양수) */
+export function monthsBetween(a: string, b: string): number {
+  const [ay, am] = a.split('-').map(Number)
+  const [by, bm] = b.split('-').map(Number)
+  return (by - ay) * 12 + (bm - am)
+}
+
+/** 원 → "160" (만원 단위, 반올림). 부호는 붙이지 않는다 */
+export const manAbs = (n: number): string => Math.round(Math.abs(n) / 10_000).toLocaleString('ko-KR')
+
+/** 원 → "41.6" (만원 단위, 소수 한 자리까지) */
+export const man1 = (n: number): string =>
+  (n / 10_000).toLocaleString('ko-KR', { maximumFractionDigits: 1 })

@@ -1,4 +1,4 @@
-# 보안 헤더 — netlify.toml의 [[headers]]와 같은 내용을 Cloudflare Pages 형식으로.
+# 보안 헤더 (Cloudflare Pages)
 # frame-ancestors/X-Frame-Options: 다른 사이트가 앱을 투명 iframe으로 덮어
 #   '회원 탈퇴' 같은 버튼을 대신 누르게 하는 클릭재킹을 막는다.
 # connect-src: 실제로 호출하는 곳만 허용 (Supabase, 환율 API).

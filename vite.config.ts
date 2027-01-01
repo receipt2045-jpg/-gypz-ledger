@@ -106,8 +106,8 @@ const OG_PAGES: OgPage[] = [
   },
   {
     dir: 'meals',
-    title: '모아불리 · 12월 한 달 제철 집밥 식단 달력',
-    description: '11/30~12/27 4주, 직접 조리 32끼. 날짜를 누르면 그날 식단·레시피, 월·목 장보기 8회차 리스트까지.',
+    title: '모아불리 · 겨울 제철 집밥 4주 식단 달력',
+    description: '12월에 쓴 4주 식단, 직접 조리 32끼. 날짜를 누르면 그날 식단·레시피, 월·목 장보기 8회차 리스트까지.',
     image: 'https://moabuli.com/og-image.png?v=1',
   },
   {

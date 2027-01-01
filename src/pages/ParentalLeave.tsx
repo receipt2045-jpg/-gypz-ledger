@@ -27,15 +27,11 @@ import { leaveNumbersFromLedgers, type LedgerNumbers } from '../lib/leaveFromLed
 import { useLedgerStore } from '../lib/store'
 import { supabase } from '../lib/supabase'
 import { isNative, shareFile } from '../lib/native'
-import { oneteamHidden } from '../lib/groble'
+import { ONETEAM_PAGE as ONETEAM_URL, oneteamHidden } from '../lib/groble'
 import { fetchHouseholdData, getMyMembership } from '../lib/db'
-import { formatMonthKorean } from '../lib/format'
+import { manAbs as man, formatMonthKorean } from '../lib/format'
 import type { MonthlyLedger } from '../types'
 
-const ONETEAM_URL = 'https://moabuli.com/oneteam/'
-
-/** 원 → "160" (만원 단위, 반올림). 부호는 붙이지 않는다 */
-const man = (n: number) => Math.round(Math.abs(n) / 10_000).toLocaleString('ko-KR')
 
 /**
  * 육아휴직 하면 우리 집은 어떻게 될까 — 로그인 없이 열리는 공개 계산기.

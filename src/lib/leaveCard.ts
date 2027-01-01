@@ -1,3 +1,4 @@
+import { manAbs as man } from './format'
 import { palette } from './theme'
 import type { LeaveMonth, LeaveResult, LeaveRun } from './parentalLeave'
 
@@ -20,7 +21,6 @@ const BG = '#F2F4F6'
 const FONT = `-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard Variable", Pretendard, "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif`
 
 const font = (weight: number, px: number) => `${weight} ${px}px ${FONT}`
-const man = (n: number) => Math.round(Math.abs(n) / 10_000).toLocaleString('ko-KR')
 
 function roundRect(
   ctx: CanvasRenderingContext2D,
