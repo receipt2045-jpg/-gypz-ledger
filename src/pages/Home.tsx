@@ -40,9 +40,11 @@ import {
 import {
   abbreviateKRW,
   currentYm,
+  daysLeftInYm,
   formatMonthKorean,
   formatWon,
   formatYmKorean,
+  periodDays,
   periodLabel,
   shiftYm,
 } from '../lib/format'
@@ -50,6 +52,8 @@ import { TERM_TIP } from '../lib/constants'
 import { NO_CONTRIBUTIONS, totalLeft } from '../lib/budgetPlan'
 import PushAskSheet from '../components/PushAskSheet'
 import { AppInstallStrip } from '../components/AppInstall'
+import OlderRecordsNotice from '../components/OlderRecordsNotice'
+import { unsettledStart, useConfessionsSince } from '../lib/useConfessionsSince'
 import {
   homeCatRows,
   periodNumbers,
@@ -118,6 +122,10 @@ export default function Home() {
       ),
     [ledgers, confessions, ym, period],
   )
+  // 정산 전인 옛 달은 소비 기록으로 채운다. 62일보다 앞선 기록이면 읽어 온 뒤에 보여 준다 (2027-01-02)
+  const older = useConfessionsSince(
+    unsettledStart(periodYms(ym, period).map((m) => ledgers.find((l) => l.ym === m))),
+  )
   const homeCats = pickHomeCats(categories.variable, nums.variableCats, profile.homeCats)
   const catRows = homeCatRows(homeCats, nums.variableCats)
   const periodTitle = period === 'year' ? `${ym.slice(0, 4)}년 연간 리포트` : formatYmKorean(ym)
@@ -133,10 +141,11 @@ export default function Home() {
   const settledMembers = ledger.settledMembers ?? []
   const memberNames: [string, string] = [profile.member1Name, profile.member2Name]
 
-  // 이번 달 할 일 — 월초엔 예산, 월말엔 정산 (이번 달 기준)
-  const today = new Date()
-  const day = today.getDate()
+  // 이번 달 할 일 — 시작하고 10일 안엔 예산, 끝나기 7일 전부터 정산.
+  // 달력 날짜가 아니라 우리집 한 달로 센다 (2027-01-02: 17일에 시작하는 집은 9일째에 정산하라고 떴다)
   const thisYm = currentYm()
+  const leftDays = daysLeftInYm(thisYm) // 오늘 포함
+  const day = periodDays(thisYm).length - leftDays + 1
   const thisLedger = resolveLedger(ledgers, thisYm)
   const thisPlanned = thisLedger.items.some((it) => it.planned > 0)
   // 예산 표의 '아직 정하지 않은 돈' (2026-10-07) — 월초에 남아 있으면 마저 정하자고
@@ -154,7 +163,7 @@ export default function Home() {
             cta: '마저 정하기',
             onClick: () => navigate('/budget', { state: { ym: thisYm } }),
           }
-        : day >= 25 && !thisLedger.closed
+        : leftDays <= 7 && !thisLedger.closed
           ? {
               text: '이번 달 정산할 때예요',
               cta: '정산하기',
@@ -313,19 +322,22 @@ export default function Home() {
       )}
 
       {/* ② 수입 · 지출 · 저축·투자 — 예전 홈 링 이름 그대로 */}
-      <FlowCards
-        income={nums.summary.income}
-        incomeByMember={nums.incomeByMember}
-        memberNames={memberNames}
-        expense={nums.summary.expense}
-        budget={nums.budget}
-        savingInvest={nums.summary.saving + nums.summary.investment}
-        savingInvestRate={nums.summary.savingInvestRate}
-        onOpen={() => navigate('/monthly')}
-      />
+      <OlderRecordsNotice state={older.state} onRetry={older.retry} />
+      {older.state === 'ready' && (
+        <FlowCards
+          income={nums.summary.income}
+          incomeByMember={nums.incomeByMember}
+          memberNames={memberNames}
+          expense={nums.summary.expense}
+          budget={nums.budget}
+          savingInvest={nums.summary.saving + nums.summary.investment}
+          savingInvestRate={nums.summary.savingInvestRate}
+          onOpen={() => navigate('/monthly')}
+        />
+      )}
 
       {/* ③ 이번 달 변동지출 — 설정에서 고른 종류(없으면 예산 큰 5개). 소비 기록을 저장하면 바로 다시 센다 */}
-      {homeCats.length > 0 && (
+      {older.state === 'ready' && homeCats.length > 0 && (
         <VariableGaugeCard
           title={
             period === 'year'

@@ -10,6 +10,7 @@ import {
   readYearEndInput,
   recommendCard,
 } from '../lib/yearEndTax'
+import { useConfessionsSince } from '../lib/useConfessionsSince'
 import { currentYm, formatYmKorean, wonOrShort as won } from '../lib/format'
 
 const dayKey = (d: Date) => d.toLocaleDateString('sv-SE')
@@ -29,7 +30,7 @@ export default function TodayCard({
   gauge?: boolean
 } = {}) {
   const navigate = useNavigate()
-  const { confessions, memberNo, ledgers, profile } = useLedgerStore()
+  const { confessions, confessionsFrom, memberNo, ledgers, profile } = useLedgerStore()
 
   const me = memberNo ?? 1
   // 홈에서 다른 달을 고르면 그 달 변동지출로 (2026-11-19 점검: 어느 달을 봐도 이번 달 숫자였다)
@@ -40,6 +41,14 @@ export default function TodayCard({
 
   // ① 고백 줄
   const streak = streakOf(confessions, me)
+  // 최근 62일만 읽어 두므로, 끊긴 날이 읽은 범위 밖이면 더 길 수도 있다 — 틀린 숫자 대신 '60일 넘게' (2027-01-02)
+  const brokeAt = new Date()
+  brokeAt.setHours(0, 0, 0, 0)
+  brokeAt.setDate(brokeAt.getDate() - streak)
+  const streakText =
+    streak >= 60 && confessionsFrom && brokeAt < new Date(confessionsFrom)
+      ? `${Math.floor(streak / 10) * 10}일 넘게 연속`
+      : `${streak}일 연속`
   const confessedToday = confessions.some(
     (c) => c.memberNo === me && dayKey(new Date(c.createdAt)) === today,
   )
@@ -62,10 +71,15 @@ export default function TodayCard({
   const over = budget > 0 && confessed > budget
 
   // ③ 카드 줄 — 연말정산 입력이 있으면 오늘 유리한 카드
-  const yearEnd = readYearEndInput()
+  const thisYear = new Date().getFullYear()
+  const yearEnd = readYearEndInput(String(thisYear))
   // 직접 넣은 사용액이 없으면 고백에 카드 주인을 남긴 만큼으로 본다
-  const cardFromApp = cardSpentFromConfessions(confessions)
+  const cardFromApp = cardSpentFromConfessions(confessions, String(thisYear))
   const hasSalary = yearEnd.gross1 > 0 && yearEnd.gross2 > 0
+  // 기록으로 채울 칸이 있으면 올해 1월 1일 것부터 다 있어야 한다 (2027-01-02: 3월부터 1월 카드값이 빠졌다)
+  const cardLog = useConfessionsSince(
+    hasSalary && !(yearEnd.spent1 > 0 && yearEnd.spent2 > 0) ? new Date(thisYear, 0, 1) : null,
+  )
   const advice = hasSalary
     ? recommendCard(
         {
@@ -98,7 +112,7 @@ export default function TodayCard({
         className="flex w-full items-center justify-between px-4 py-3 text-left active:bg-bg"
       >
         <span className="text-[14px] font-bold text-ink">
-          {streak > 0 ? `🔥 ${streak}일 연속` : '🎙️ 오늘의 소비 기록'}
+          {streak > 0 ? `🔥 ${streakText}` : '🎙️ 오늘의 소비 기록'}
           <span className={`ml-1.5 font-semibold ${confessedToday ? 'text-brand' : 'text-sub'}`}>
             {confessedToday
               ? '· 오늘 기록 끝'
@@ -159,16 +173,26 @@ export default function TodayCard({
 
       {/* ③ 오늘 쓸 카드 */}
       <button
-        onClick={() => navigate('/year-end-tax')}
+        onClick={() =>
+          navigate('/year-end-tax', hasSalary ? { state: { year: thisYear } } : undefined)
+        }
         className="flex w-full items-center justify-between border-t border-line px-4 py-3 text-left active:bg-bg"
       >
         {cardLabel ? (
           <>
             <span className="text-[14px] text-ink">
-              💳 오늘 긁을 땐 <b className="font-bold text-brand">{cardLabel}</b>
+              {cardLog.state === 'ready' ? (
+                <>
+                  💳 오늘 긁을 땐 <b className="font-bold text-brand">{cardLabel}</b>
+                </>
+              ) : cardLog.state === 'loading' ? (
+                '💳 올해 카드값을 불러오는 중이에요'
+              ) : (
+                '💳 올해 카드값을 못 불러왔어요'
+              )}
             </span>
             <span className="flex shrink-0 items-center text-[12.5px] font-medium text-cap">
-              왜? <ChevronRight size={15} />
+              {cardLog.state === 'ready' ? '왜?' : '보기'} <ChevronRight size={15} />
             </span>
           </>
         ) : (

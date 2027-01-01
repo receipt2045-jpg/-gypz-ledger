@@ -252,6 +252,10 @@ interface LedgerState extends AppData {
   confessionsFrom: string | null
   /** until까지 앞선 소비 기록을 더 읽어 온다 (지난달 보기·지난 기록 더 보기). 새로 읽은 건수, 못 읽었으면 null */
   loadOlderConfessions: (until: Date) => Promise<number | null>
+  /** 지난 소비 기록을 읽는 중인 건수 */
+  olderLoading: number
+  /** 지난 소비 기록을 마지막에 못 읽었나 (useConfessionsSince가 '다시 불러오기'를 띄운다) */
+  olderFailed: boolean
   pendingSync: number // 아직 서버에 못 보낸 저장 건수 (연결되면 자동 재전송)
   rejectedSync: number // 서버가 거절해 따로 빼 둔 저장 건수 (지우지 않고 이 기기에 둔다)
   syncFailed: boolean // 재시도할 수 없는 저장 실패 (전체 초기화·가져오기)
@@ -346,6 +350,8 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
   guest: false,
   confessions: [],
   confessionsFrom: null,
+  olderLoading: 0,
+  olderFailed: false,
   aliases: {},
   pendingSync: 0,
   rejectedSync: 0,
@@ -402,6 +408,10 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
       })
     } catch (err) {
       console.error('[sync] 고백 로그 동기화 실패:', err)
+      // 경계를 내일로 둔다. 아무것도 못 읽었다는 뜻이라, 기록이 필요한 화면이 오늘 것부터 다시 읽는다
+      const tomorrow = new Date(Date.now() + 86_400_000).toISOString()
+      if (get().householdId === householdId && !get().confessionsFrom)
+        set({ confessionsFrom: tomorrow })
     } finally {
       stopWatch()
     }
@@ -475,9 +485,14 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
     const from = new Date(confessionsFrom)
     if (until >= from) return 0
     // 같은 기간을 두 번 읽지 않게 먼저 경계를 옮긴다 (실패하면 되돌린다)
-    set({ confessionsFrom: until.toISOString() })
+    set((s) => ({
+      confessionsFrom: until.toISOString(),
+      olderLoading: s.olderLoading + 1,
+      olderFailed: false,
+    }))
     try {
       const older = await db.fetchConfessionsBetween(householdId, until, from)
+      if (get().householdId !== householdId) return null // 그사이 로그아웃했다
       let added = 0
       set((s) => {
         const have = new Set(s.confessions.map((c) => c.id))
@@ -488,8 +503,18 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
       return added
     } catch (err) {
       console.error('[sync] 지난 소비 기록 읽기 실패:', err)
-      set({ confessionsFrom: from.toISOString() })
+      // 겹쳐 읽던 다른 요청이 먼저 실패했으면 그 경계가 더 뒤다 — 더 뒤쪽으로 되돌려야 빈 구간이 안 생긴다
+      if (get().householdId === householdId)
+        set((s) => ({
+          confessionsFrom:
+            s.confessionsFrom && s.confessionsFrom > confessionsFrom
+              ? s.confessionsFrom
+              : confessionsFrom,
+          olderFailed: true,
+        }))
       return null
+    } finally {
+      set((s) => ({ olderLoading: Math.max(0, s.olderLoading - 1) }))
     }
   },
 

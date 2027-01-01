@@ -5,18 +5,19 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import Card from '../components/Card'
 import { LazySavingRateBars } from '../components/LazyCharts'
 import OccasionSection from '../components/OccasionSection'
+import OlderRecordsNotice from '../components/OlderRecordsNotice'
 import { useLedgerStore } from '../lib/store'
+import { isOldMonth, unsettledStart, useConfessionsSince } from '../lib/useConfessionsSince'
 import { summarize } from '../lib/carryover'
 import { confessSums } from '../lib/confessLedger'
-import { currentYm, formatComma } from '../lib/format'
+import { currentYm, formatComma, ymOfDay } from '../lib/format'
 import { GROUP_LABEL, GROUP_ORDER } from '../lib/constants'
 import type { CategoryGroup } from '../types'
 
 export default function Yearly() {
   const navigate = useNavigate()
-  const { ledgers, occasions, removeOccasion, updateOccasion, profile, confessions } =
-    useLedgerStore()
-  const [year, setYear] = useState(profile.startYear || new Date().getFullYear())
+  const { ledgers, occasions, removeOccasion, updateOccasion, confessions } = useLedgerStore()
+  const [year, setYear] = useState(() => Number(currentYm().slice(0, 4)))
 
   const yms = useMemo(
     () => Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`),
@@ -28,6 +29,9 @@ export default function Yearly() {
     ledgers.filter((l) => l.ym.startsWith(String(year))).forEach((l) => m.set(l.ym, l))
     return m
   }, [ledgers, year])
+
+  // 정산 전인 옛 달이 있으면 그 달 기록까지 읽어 온다 (2027-01-02: 62일 지난 달의 변동지출이 비었다)
+  const older = useConfessionsSince(unsettledStart([...ledgerByYm.values()]))
 
   // 정산 전인 달의 변동지출은 아직 실제값이 없어 빈칸이었다 — 가계부 탭처럼 소비 기록 합계로 채운다 (2026-11-19 점검)
   const logOf = (ym: string, category: string, member: 1 | 2) => {
@@ -88,7 +92,7 @@ export default function Yearly() {
     return { label: `${Number(ym.split('-')[1])}월`, rate, has: !!l }
   })
 
-  const yearOccasions = occasions.filter((o) => o.date.startsWith(String(year)))
+  const yearOccasions = occasions.filter((o) => ymOfDay(o.date).startsWith(String(year)))
   const occasionTotal = yearOccasions.reduce((a, o) => a + o.amount, 0)
   const hasData = ledgerByYm.size > 0
 
@@ -161,6 +165,7 @@ export default function Yearly() {
                 <h2 className="text-[15px] font-bold text-ink">연간 결산</h2>
                 <span className="text-[12px] text-cap">단위: 만원</span>
               </div>
+              <OlderRecordsNotice state={older.state} onRetry={older.retry} />
               {hasData ? (
                 <div ref={scrollToNow} className="thin-scroll overflow-x-auto">
                   <table className="tnum w-full border-collapse text-right text-[12px]">
@@ -191,6 +196,9 @@ export default function Yearly() {
                           groupTotalOf={groupTotalOf}
                           toMan={toMan}
                           hasMonth={(ym) => ledgerByYm.has(ym)}
+                          waiting={(ym) =>
+                            older.state !== 'ready' && fromLog(ym, g) && isOldMonth(ym)
+                          }
                         />
                       ))}
                     </tbody>
@@ -237,7 +245,10 @@ function FragmentGroup({
   groupTotalOf,
   toMan,
   hasMonth,
+  waiting,
 }: {
+  /** 아직 다 못 읽은 기록으로 채우는 칸인가 — 모자란 숫자 대신 '…' */
+  waiting: (ym: string) => boolean
   /** 그 달 가계부가 있나 — 없으면 0이 아니라 '–' (2026-11-19 점검) */
   hasMonth: (ym: string) => boolean
   group: CategoryGroup
@@ -256,7 +267,7 @@ function FragmentGroup({
         </td>
         {yms.map((ym) => (
           <td key={ym} className="px-1.5 py-1.5">
-            {hasMonth(ym) ? toMan(groupTotalOf(ym, group)) : '–'}
+            {!hasMonth(ym) ? '–' : waiting(ym) ? '…' : toMan(groupTotalOf(ym, group))}
           </td>
         ))}
       </tr>
@@ -267,7 +278,7 @@ function FragmentGroup({
           </td>
           {yms.map((ym) => (
             <td key={ym} className="px-1.5 py-1.5">
-              {hasMonth(ym) ? toMan(actualOf(ym, group, cat)) : '–'}
+              {!hasMonth(ym) ? '–' : waiting(ym) ? '…' : toMan(actualOf(ym, group, cat))}
             </td>
           ))}
         </tr>

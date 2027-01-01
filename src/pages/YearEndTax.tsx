@@ -1,23 +1,26 @@
 import PcColumns from '../components/PcColumns'
 import PcShell from '../components/PcShell'
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronLeft, Info } from 'lucide-react'
 import AmountInput from '../components/AmountInput'
 import YearEndGuide from '../components/YearEndGuide'
 import AssetPreview from '../components/AssetPreview'
+import OlderRecordsNotice from '../components/OlderRecordsNotice'
 import { useMemberCount } from '../lib/memberCount'
 import { useLedgerStore } from '../lib/store'
+import { useConfessionsSince } from '../lib/useConfessionsSince'
 import { markStartSeen } from '../lib/startGuide'
 import { START_LEDGER_EVENT } from '../components/PreviewBar'
 import { memberStyle } from '../lib/memberColors'
 import { abbreviateKRW, formatComma, formatWon } from '../lib/format'
 import {
-  YEAREND_SAVE_KEY,
   cardSpentFromConfessions,
   cardSpentTotal,
+  isYearEndSeason,
   readYearEndInput,
   recommendCard,
+  saveYearEndInput,
   type MemberStatus,
   type YearEndInput as Saved,
 } from '../lib/yearEndTax'
@@ -32,21 +35,36 @@ export default function YearEndTax() {
   const navigate = useNavigate()
   const { profile, confessions, sample } = useLedgerStore()
   const memberCount = useMemberCount()
-  const [v, setV] = useState<Saved>(readYearEndInput)
-
-  const names: [string, string] = [profile.member1Name, profile.member2Name]
-  const set = (patch: Partial<Saved>) => {
-    const next = { ...v, ...patch, year: String(new Date().getFullYear()) }
-    setV(next)
-    localStorage.setItem(YEAREND_SAVE_KEY, JSON.stringify(next))
+  // 1~2월은 작년 연말정산을 하는 때라 작년 것을 먼저 (2027-01-02). 홈 '오늘 긁을 땐'에서 오면 올해 것
+  const thisYear = new Date().getFullYear()
+  const season = isYearEndSeason()
+  const asked = (useLocation().state as { year?: number } | null)?.year
+  const [year, setYear] = useState(season && asked !== thisYear ? thisYear - 1 : thisYear)
+  const past = year < thisYear
+  const [v, setV] = useState<Saved>(() => readYearEndInput(String(year)))
+  const switchYear = () => {
+    const y = past ? thisYear : thisYear - 1
+    setYear(y)
+    setV(readYearEndInput(String(y)))
   }
 
+  const names: [string, string] = [profile.member1Name, profile.member2Name]
+  const set = (patch: Partial<Saved>) => setV(saveYearEndInput(String(year), patch))
+
   // 고백에 카드 주인을 남긴 만큼은 자동으로 더해진다 (직접 입력분과 합산)
-  const [fromApp1, fromApp2] = useMemo(() => cardSpentFromConfessions(confessions), [confessions])
+  const [fromApp1, fromApp2] = useMemo(
+    () => cardSpentFromConfessions(confessions, String(year)),
+    [confessions, year],
+  )
   const spent1 = cardSpentTotal(v.spent1, fromApp1)
   const spent2 = cardSpentTotal(v.spent2, fromApp2)
 
   const ready = v.gross1 > 0 && v.gross2 > 0
+  // 비운 칸은 소비 기록으로 채우니 그해 1월 1일 기록부터 다 있어야 한다
+  const cardLog = useConfessionsSince(
+    ready && !(v.spent1 > 0 && v.spent2 > 0) ? new Date(year, 0, 1) : null,
+  )
+  const counted = ready && cardLog.state === 'ready'
   // 2026년 사용분부터 자녀를 기본공제로 올린 사람은 카드 공제 한도가 늘어난다 (2026-12-01)
   const kidCount = Math.min(2, (profile.childNames ?? []).length)
   const advice = useMemo(
@@ -58,6 +76,7 @@ export default function YearEndTax() {
     [v.gross1, v.gross2, spent1, spent2, v.kidsTo, kidCount],
   )
 
+  const savedTax = Math.round((advice.a.taxSaved + advice.b.taxSaved) / 1000) * 1000
   const winnerName = advice.winner === 1 ? names[0] : advice.winner === 2 ? names[1] : null
 
   return (
@@ -86,9 +105,25 @@ export default function YearEndTax() {
                     계산되기 때문에, 누구 카드로 쓰는지에 따라 줄어드는 세금이 달라져요.
                   </p>
 
+                  {season && (
+                    <div className="flex items-center justify-between gap-3 rounded-card bg-card px-5 py-3.5 shadow-card">
+                      <span className="text-[14px] font-bold text-ink">
+                        {past ? `${year}년 연말정산이에요` : `${year}년에 쓰는 카드예요`}
+                      </span>
+                      <button
+                        onClick={switchYear}
+                        className="shrink-0 rounded-full border border-line bg-white px-3 py-1.5 text-[12.5px] font-bold text-sub active:bg-line"
+                      >
+                        {past ? '올해 것 보기' : '지난해 것 보기'}
+                      </button>
+                    </div>
+                  )}
+
                   {/* 입력 */}
                   <div className="space-y-3 rounded-card bg-card px-5 py-4 shadow-card">
-                    <h2 className="text-[15px] font-bold text-ink">두 분의 연봉</h2>
+                    <h2 className="text-[15px] font-bold text-ink">
+                      {past ? `${year}년 두 분의 연봉` : '두 분의 연봉'}
+                    </h2>
                     <p className="-mt-1.5 text-[12px] text-cap">
                       세전 총급여예요. 대략이어도 괜찮아요.
                     </p>
@@ -143,7 +178,9 @@ export default function YearEndTax() {
                     <>
                       {/* 올해 쓴 금액 (선택) */}
                       <div className="space-y-3 rounded-card bg-card px-5 py-4 shadow-card">
-                        <h2 className="text-[15px] font-bold text-ink">올해 각자 카드로 쓴 돈</h2>
+                        <h2 className="text-[15px] font-bold text-ink">
+                          {past ? `${year}년에` : '올해'} 각자 카드로 쓴 돈
+                        </h2>
                         <p className="-mt-1.5 text-[12px] text-cap">
                           아직 모르면 비워 두세요. 넣으면 더 정확해져요.
                         </p>
@@ -164,7 +201,7 @@ export default function YearEndTax() {
                             />
                           </div>
                         ))}
-                        {fromApp1 + fromApp2 > 0 && (
+                        {counted && fromApp1 + fromApp2 > 0 && (
                           <p className="px-1 text-[12px] leading-relaxed text-cap">
                             비워 두면 소비 기록으로 쌓인 카드값으로 계산해요 ·{' '}
                             <span className="tnum font-semibold text-sub">
@@ -175,18 +212,34 @@ export default function YearEndTax() {
                         )}
                       </div>
 
+                      <OlderRecordsNotice state={cardLog.state} onRetry={cardLog.retry} />
+                    </>
+                  )}
+
+                  {counted && (
+                    <>
                       {/* 결론 */}
                       <div className="rounded-card bg-brand px-5 py-5 text-white shadow-cta">
-                        <p className="text-[13px] font-semibold text-white/80">지금은</p>
+                        <p className="text-[13px] font-semibold text-white/80">
+                          {past ? `${year}년에 쓴 카드로` : '지금은'}
+                        </p>
                         <p className="mt-1 text-[22px] font-extrabold leading-snug">
-                          {advice.winner === 'none'
-                            ? '카드 혜택 좋은 쪽으로'
-                            : advice.winner === 'either'
-                              ? '어느 쪽이든 비슷해요'
-                              : `${winnerName} 카드로 쓰는 게 유리해요`}
+                          {past
+                            ? savedTax > 0
+                              ? `세금이 약 ${formatWon(savedTax)} 줄어요`
+                              : '줄어드는 세금이 없어요'
+                            : advice.winner === 'none'
+                              ? '카드 혜택 좋은 쪽으로'
+                              : advice.winner === 'either'
+                                ? '어느 쪽이든 비슷해요'
+                                : `${winnerName} 카드로 쓰는 게 유리해요`}
                         </p>
                         <p className="mt-2 text-[13.5px] leading-relaxed text-white/85">
-                          {advice.reason}
+                          {past
+                            ? savedTax > 0
+                              ? '두 분 몫을 더한 금액이에요.'
+                              : '쓴 돈이 문턱을 넘지 않았어요. 카드사 앱에서 본 금액을 넣으면 더 정확해져요.'
+                            : advice.reason}
                         </p>
                       </div>
 
@@ -230,15 +283,16 @@ export default function YearEndTax() {
                                 />
                                 {s.limitReached && (
                                   <p className="text-[12.5px] font-medium text-amber-600">
-                                    공제 한도({abbreviateKRW(s.limit)})를 채웠어요. 더 써도 공제는
-                                    안 늘어요.
+                                    공제 한도({abbreviateKRW(s.limit)})를 채웠어요.
+                                    {!past && ' 더 써도 공제는 안 늘어요.'}
                                   </p>
                                 )}
                               </>
                             ) : (
                               <p className="mt-2 text-[13.5px] text-sub">
-                                <b className="tnum text-ink">{abbreviateKRW(s.remaining)}</b> 더
-                                쓰면 공제가 시작돼요
+                                {past ? '문턱까지 ' : ''}
+                                <b className="tnum text-ink">{abbreviateKRW(s.remaining)}</b>{' '}
+                                {past ? '모자랐어요' : '더 쓰면 공제가 시작돼요'}
                               </p>
                             )}
                           </div>

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { act, screen } from '@testing-library/react'
 import Checkup from './Checkup'
 import Yearly from './Yearly'
@@ -150,7 +150,10 @@ describe('정산 점검 2 (2026-12-03)', () => {
         },
       ],
     })
+    // 연간 화면은 올해로 열린다 — 2026년에 연 것으로
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 8, 20) })
     renderScreen(<Yearly />)
+    vi.useRealTimers()
     // 표는 만원 단위 — 식비 줄 8월 칸이 15 (예전엔 남편 10만만 잡혀 10)
     const food = screen.getByText('식비').closest('tr')!
     expect(food.querySelectorAll('td')[8].textContent).toBe('15')
