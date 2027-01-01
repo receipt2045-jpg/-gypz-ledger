@@ -52,6 +52,7 @@ export function seedStore({ ledgers = [], snapshots = [], confessions = [], memb
     confessions,
     aliases: {},
     pendingSync: 0,
+    rejectedSync: 0,
     syncFailed: false,
   })
 }

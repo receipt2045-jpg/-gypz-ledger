@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { CloudOff, RefreshCw } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { CloudOff, RefreshCw, X } from 'lucide-react'
 import { flushPendingSync, useLedgerStore } from '../lib/store'
 
 /**
@@ -9,6 +9,9 @@ import { flushPendingSync, useLedgerStore } from '../lib/store'
 export default function SyncBanner() {
   const pending = useLedgerStore((s) => s.pendingSync)
   const failed = useLedgerStore((s) => s.syncFailed)
+  const rejected = useLedgerStore((s) => s.rejectedSync)
+  // 서버가 거절한 건 다시 눌러도 안 될 수 있다 — 화면을 계속 가리지 않게 접을 수 있다 (건수가 바뀌면 다시 뜬다)
+  const [hidden, setHidden] = useState(0)
 
   // 연결이 돌아오거나 앱으로 되돌아오면 자동으로 다시 시도
   useEffect(() => {
@@ -23,7 +26,7 @@ export default function SyncBanner() {
     }
   }, [])
 
-  if (!pending && !failed) return null
+  if (!pending && !failed && (!rejected || rejected === hidden)) return null
 
   return (
     <div className="fixed left-1/2 top-0 z-50 w-full max-w-app -translate-x-1/2 px-3 pt-2">
@@ -32,7 +35,9 @@ export default function SyncBanner() {
           <CloudOff size={15} className="shrink-0" />
           {pending > 0
             ? `저장 대기 ${pending}건 · 연결되면 자동으로 저장돼요`
-            : '저장하지 못했어요. 다시 시도해 주세요'}
+            : rejected > 0
+              ? `저장 안 된 내용이 ${rejected}건 있어요. 이 기기에는 남아 있어요`
+              : '저장하지 못했어요. 다시 시도해 주세요'}
         </span>
         <button
           onClick={() => void flushPendingSync()}
@@ -41,6 +46,11 @@ export default function SyncBanner() {
           <RefreshCw size={13} />
           다시 시도
         </button>
+        {!pending && !failed && (
+          <button aria-label="닫기" onClick={() => setHidden(rejected)} className="shrink-0 p-1.5">
+            <X size={15} />
+          </button>
+        )}
       </div>
     </div>
   )

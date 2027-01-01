@@ -18,13 +18,15 @@ import type { CategoryChange } from './categoryChanges'
  * 어느 가계부에서 실패한 저장인지 (2026-12-08 보안 점검 확인 필요 5번).
  * 예전엔 이 표시가 없어서, 같은 기기에서 로그아웃하고 다른 계정으로 들어가면
  * 앞 사람의 못 보낸 기록이 뒷사람 가계부로 보내졌다. 표시가 다르면 보내지 않고 버린다.
+ * rejected: 서버가 거절한 저장. 뒤에 선 저장을 막지 않게 건너뛰되, 지우지 않고 남겨 둔다 (2027-01-02)
  */
-export type PendingOp = { hid?: string } & (
+export type PendingOp = { hid?: string; rejected?: boolean } & (
   | { kind: 'ledger'; key: string; payload: MonthlyLedger }
   | { kind: 'snapshot'; key: string; payload: AssetSnapshot }
   | { kind: 'occasion'; key: string; payload: OccasionEntry }
   | { kind: 'occasionDelete'; key: string; payload: { id: string } }
-  | { kind: 'profile'; key: string; payload: Profile }
+  // 바뀐 칸만 한 칸씩 (key는 `profile:칸 이름`) — 배우자가 고친 다른 칸을 덮지 않게 (2027-01-02)
+  | { kind: 'profile'; key: string; payload: Partial<Profile> }
   // 예전(2026-10-07 전) 큐에 남아 있을 수 있는 '목록 통째' 저장 — 보낼 때 빠진 것만 더한다
   | { kind: 'categories'; key: string; payload: Categories }
   | { kind: 'categoryChange'; key: string; payload: CategoryChange }
@@ -41,14 +43,13 @@ const LEGACY_CONFESS_KEY = 'gypz-confess-queue'
  * 큐에 op를 넣는다 (순수 함수 — 테스트 대상).
  * - 같은 key는 최신 것으로 교체한다. 오래된 상태를 나중에 replay 해서
  *   최신 저장을 되돌리는 사고를 막기 위함.
- * - 아직 못 보낸 경조사를 지우면 둘 다 무의미하므로 서로 상쇄시킨다.
+ * - 지우기는 못 보낸 추가·고치기를 버리고 늘 남긴다. 대기 중인 게 '이미 저장된 기록을 고친 것'일 수 있어
+ *   상쇄하면 서버에 삭제가 안 갔다 (2027-01-02). 서버에 없는 기록을 지우는 건 아무 일도 안 일어난다.
  */
 export function mergeOp(list: PendingOp[], op: PendingOp): PendingOp[] {
   if (op.kind === 'occasionDelete' || op.kind === 'confessionDelete') {
     const addKey = `${op.kind === 'occasionDelete' ? 'occasion' : 'confession'}:${op.payload.id}`
-    const pendingAdd = list.some((o) => o.key === addKey)
-    const without = list.filter((o) => o.key !== addKey)
-    return pendingAdd ? without : [...without, op]
+    return [...list.filter((o) => o.key !== addKey && o.key !== op.key), op]
   }
   const idx = list.findIndex((o) => o.key === op.key)
   if (idx === -1) return [...list, op]
@@ -72,8 +73,20 @@ function write(list: PendingOp[]) {
   notify()
 }
 
-/** 예전 고백 전용 큐를 새 큐로 옮긴다 (한 번만) */
+function splitProfile(op: PendingOp): PendingOp[] {
+  if (op.kind !== 'profile' || op.key !== 'profile') return [op]
+  return Object.entries(op.payload).map(([field, value]) => ({
+    ...op,
+    key: `profile:${field}`,
+    payload: { [field]: value },
+  }))
+}
+
+/** 예전 모양으로 남은 큐를 새 모양으로 옮긴다 (한 번만) */
 export function migrateLegacyQueue() {
+  // 프로필 통째 저장 → 한 칸씩 (2027-01-02)
+  const queued = read()
+  if (queued.some((o) => o.key === 'profile')) write(queued.flatMap(splitProfile))
   try {
     const raw = localStorage.getItem(LEGACY_CONFESS_KEY)
     if (!raw) return
@@ -114,8 +127,35 @@ export function clearQueue() {
   notify()
 }
 
+/** 연결되면 보낼 저장 건수 (서버가 거절한 건 빼고) */
 export function pendingCount(): number {
-  return read().length
+  return read().filter((o) => !o.rejected).length
+}
+
+/** 서버가 거절해서 따로 빼 둔 저장 건수 */
+export function rejectedCount(): number {
+  return read().filter((o) => o.rejected).length
+}
+
+/**
+ * 연결 문제(나중에 다시 보내면 되는 것)가 아니라 서버가 내용을 거절한 것인지.
+ * 서버까지 갔으면 오류 코드가 온다: 값이 잘못됨(22·23), 권한·칸 없음(42), 서버 규칙(P0001), 요청이 잘못됨(PGRST1·2).
+ * 로그인 만료(PGRST3)·서버가 바쁨(53·57 등)·코드 없음(연결 끊김)은 기다렸다 다시 보낸다.
+ */
+export function isRejected(err: unknown): boolean {
+  const code = (err as { code?: unknown } | null)?.code
+  return typeof code === 'string' && /^((22|23|42)\w{3}|P0001|PGRST[12]\d\d)$/.test(code)
+}
+
+/** 아직 서버에 없는 소비 기록(추가·고치기·지우기)을 읽어 온 목록에 얹는다 */
+export function overlayQueued(list: Confession[], householdId: string): Confession[] {
+  const out = new Map(list.map((c) => [c.id, c]))
+  for (const op of read()) {
+    if (op.hid && op.hid !== householdId) continue
+    if (op.kind === 'confession') out.set(op.payload.id, op.payload)
+    if (op.kind === 'confessionDelete') out.delete(op.payload.id)
+  }
+  return [...out.values()]
 }
 
 // ── 상태 구독 (UI 배너용) ──────────────────────
@@ -132,8 +172,9 @@ export function subscribeSync(l: Listener): () => void {
 }
 
 /**
- * 큐를 순서대로 다시 보낸다. 하나라도 실패하면(=아직 연결 안 됨) 거기서 멈추고
- * 나머지는 남겨둔다. 반환값은 남은 건수.
+ * 큐를 순서대로 다시 보낸다. 연결이 안 되면 거기서 멈추고 나머지는 남겨둔다. 반환값은 남은 건수.
+ * 서버가 거절한 저장은 표시만 해 두고 다음 것으로 넘어간다. 하나가 막히면 뒤가 전부 멈췄다 (2027-01-02).
+ * 표시해 둔 것도 부를 때마다 맨 뒤에 한 번씩은 다시 보내 본다(서버 쪽이 고쳐졌을 수 있다).
  *
  * 2026-11-19 점검: 보내는 동안에도 앱은 쓸 수 있다. 처음 읽은 목록 복사본으로 큐를 덮어쓰면
  * - 그사이 바로 저장에 성공해 지운 옛 실패분(dropQueued)이 되살아나 최신을 되돌리고
@@ -144,9 +185,11 @@ export async function flushQueue(
   householdId: string,
   send: (op: PendingOp, hid: string) => Promise<void>,
 ): Promise<number> {
+  const tried = new Set<string>()
   for (;;) {
-    const op = read()[0]
-    if (!op) return 0
+    const list = read()
+    const op = list.find((o) => !o.rejected) ?? list.find((o) => !tried.has(o.key))
+    if (!op) return pendingCount()
     const sent = JSON.stringify(op)
     // 다른 가계부(앞 계정)에서 실패한 저장은 보내지 않고 버린다.
     // 표시가 없는 옛 저장(이 기능 전)은 지금 가계부로 — 이제 로그아웃 때 큐를 비우니 같은 사람 것이다
@@ -158,8 +201,12 @@ export async function flushQueue(
     }
     try {
       await send(op, householdId)
-    } catch {
-      return read().length // 연결이 아직 안 돌아옴 — 다음 기회에
+    } catch (err) {
+      if (!isRejected(err)) return pendingCount() // 연결이 아직 안 돌아옴 — 다음 기회에
+      console.error('[sync] 서버가 거절한 저장, 따로 빼 둠:', op.kind, err)
+      tried.add(op.key)
+      write(read().map((o) => (JSON.stringify(o) === sent ? { ...o, rejected: true } : o)))
+      continue
     }
     const now = read()
     const i = now.findIndex((o) => JSON.stringify(o) === sent)
