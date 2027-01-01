@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { isValidElement, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useNumberText } from '../lib/useNumberText'
@@ -65,7 +65,10 @@ export default function CalcShell({
   )
 }
 
-/** 계산기 입력 한 줄 — 이름 왼쪽, 칸 오른쪽. auto면 '가계부에서' 표시 */
+/**
+ * 계산기 입력 한 줄 — 이름 왼쪽, 칸 오른쪽. auto면 '가계부에서' 표시.
+ * 금액이 다 보일 자리가 모자라면 칸이 다음 줄로 내려간다 (2027-01-02: 폭 320에서 150이 '1'로 보였다)
+ */
 export function CalcRow({
   label,
   auto,
@@ -75,9 +78,11 @@ export function CalcRow({
   auto?: string
   children: ReactNode
 }) {
+  // 나이·% 칸은 140이면 되고, 금액 칸은 500,000,000원이 다 보일 만큼
+  const room = isValidElement(children) && children.type === NumField ? 'min-w-[140px]' : 'min-w-[184px]'
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-bg py-2.5 last:border-b-0">
-      <span className="shrink-0 text-[13.5px] text-sub">
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-bg py-2.5 last:border-b-0">
+      <span className="max-w-full shrink-0 text-[13.5px] text-sub">
         {label}
         {auto && (
           <span className="ml-1.5 rounded bg-brand/10 px-1.5 py-px text-[10.5px] font-bold text-brand">
@@ -85,7 +90,7 @@ export function CalcRow({
           </span>
         )}
       </span>
-      <span className="min-w-0 flex-1">{children}</span>
+      <span className={`${room} flex-1`}>{children}</span>
     </div>
   )
 }

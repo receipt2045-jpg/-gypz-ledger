@@ -154,3 +154,14 @@ describe('육아휴직 계산기 화면', () => {
     expect(screen.getByRole('button', { name: '남편' })).toHaveAttribute('aria-pressed', 'true')
   })
 })
+
+describe('금액 네 칸은 만원 단위 (2027-01-02 점검: 폰에서 끝자리가 잘려 보였다)', () => {
+  beforeEach(() => localStorage.clear())
+  it('250으로 보이고, 300을 적으면 3,000,000원으로 계산한다', () => {
+    render(<ParentalLeave />)
+    const wife = screen.getByDisplayValue('250')
+    expect(screen.getAllByDisplayValue('180')).toHaveLength(2)
+    fireEvent.change(wife, { target: { value: '300' } })
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('매달 210만원')
+  })
+})

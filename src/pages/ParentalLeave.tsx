@@ -117,26 +117,23 @@ export default function ParentalLeave() {
                       ? '공유받은 숫자로 계산했어요. 바꾸면 위 결과가 바로 달라져요.'
                       : '바꾸면 위 결과가 바로 달라져요.'}
                 </p>
-                <div className="mt-4 grid grid-cols-2 gap-3">
+                {/* 만원 단위로 받는다 — 2,500,000원은 폰에서 끝자리가 잘려 보였다 (2027-01-02) */}
+                <div className="mt-4 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
                   <Field label="아내 월 실수령">
-                    <AmountInput
-                      value={v.payWife}
-                      onChange={(n) => set({ payWife: n })}
-                      askBelow={10_000}
-                    />
+                    <AmountInput man value={v.payWife} onChange={(n) => set({ payWife: n })} />
                   </Field>
                   <Field label="남편 월 실수령">
                     <AmountInput
+                      man
                       value={v.payHusband}
                       onChange={(n) => set({ payHusband: n })}
-                      askBelow={10_000}
                     />
                   </Field>
                   <Field label="월 고정비">
-                    <AmountInput value={v.fixed} onChange={(n) => set({ fixed: n })} />
+                    <AmountInput man value={v.fixed} onChange={(n) => set({ fixed: n })} />
                   </Field>
                   <Field label="월 변동비">
-                    <AmountInput value={v.variable} onChange={(n) => set({ variable: n })} />
+                    <AmountInput man value={v.variable} onChange={(n) => set({ variable: n })} />
                   </Field>
                 </div>
 
