@@ -1,15 +1,17 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { MonthlySpend } from '../types'
 import {
   dropSpend,
   dueSpendMonths,
   isAutoSpend,
   markDone,
+  monthlyTotal,
   nextSpend,
   putSpend,
   spendAmount,
   spendRecord,
 } from './monthlySpends'
+import { setMonthStartDay } from './format'
 import { swapSpend } from './memberSwap'
 import { useLedgerStore } from './store'
 import { seedStore } from '../test/renderScreen'
@@ -107,5 +109,17 @@ describe('스토어 — 소비 기록에 적기', () => {
     st.changeMonthlySpends(putSpend(rule()))
     st.resetData()
     expect(useLedgerStore.getState().profile.monthlySpends).toEqual([])
+  })
+})
+
+describe('한 달 시작일이 17일인 집의 합계 (2027-01-02 점검)', () => {
+  afterEach(() => setMonthStartDay(1))
+  it('12월 합계에는 12월 17일부터 1월 16일 사이에 나가는 것만 들어간다', () => {
+    const last = rule({ id: 'a', day: 5, amount: 30_000, count: 3, startYm: '2026-10' }) // 12월 5일에 끝
+    const keep = rule({ id: 'b', day: 20, amount: 17_000 })
+    expect(monthlyTotal([last, keep], '2026-12')).toBe(27_000) // 1일 시작이면 12월 5일 1만원도
+    setMonthStartDay(17)
+    expect(monthlyTotal([last, keep], '2026-11')).toBe(27_000) // 12월 5일은 11월 몫
+    expect(monthlyTotal([last, keep], '2026-12')).toBe(17_000)
   })
 })

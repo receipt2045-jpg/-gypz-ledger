@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ymOfDay } from '../lib/format'
 
 /** 날짜 칸에 적을 금액 — plus는 들어온 돈(초록), minus는 나간 돈 */
 export type DayMark = {
@@ -82,7 +83,7 @@ export default function MonthCalendar({
           <button
             onClick={() => onMonth(shift(-1))}
             aria-label="지난달 달력"
-            className="rounded-full p-1 text-sub active:bg-bg"
+            className="tap rounded-full p-1 text-sub active:bg-bg"
           >
             <ChevronLeft size={18} />
           </button>
@@ -91,9 +92,9 @@ export default function MonthCalendar({
           </p>
           <button
             onClick={() => onMonth(shift(1))}
-            disabled={shift(1) > today.slice(0, 7)}
+            disabled={shift(1) > (days ? ymOfDay(today) : today.slice(0, 7))}
             aria-label="다음 달 달력"
-            className="rounded-full p-1 text-sub active:bg-bg disabled:opacity-30"
+            className="tap rounded-full p-1 text-sub active:bg-bg disabled:opacity-30"
           >
             <ChevronRight size={18} />
           </button>

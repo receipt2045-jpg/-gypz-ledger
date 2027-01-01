@@ -6,6 +6,7 @@
 // doneYm 덕분에 적힌 기록을 지워도 되살아나지 않는다.
 import type { Confession, MonthlySpend } from '../types'
 import { addMonths, lastDueYm, payDate, recurringId } from './childRecurring'
+import { ymOfDate } from './format'
 
 export type { MonthlySpend }
 
@@ -103,9 +104,14 @@ export function alreadyLogged(
   )
 }
 
+/** 가계부 달(시작일~)에 나가는 돈 — 17일에 시작하는 집의 12월에는 1월 5일 것이 들어간다 (2027-01-02) */
+export function spendInMonth(rule: MonthlySpend, ym: string): number {
+  return spendAmount(rule, ymOfDate(payDate(ym, rule.day)) === ym ? ym : addMonths(ym, 1))
+}
+
 /** 이번 달 나가는 돈 합계 */
 export function monthlyTotal(rules: MonthlySpend[], ym: string): number {
-  return rules.reduce((s, r) => s + spendAmount(r, ym), 0)
+  return rules.reduce((s, r) => s + spendInMonth(r, ym), 0)
 }
 
 // ── 목록 바꾸기 ──
