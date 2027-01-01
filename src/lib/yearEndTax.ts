@@ -18,7 +18,7 @@ export interface YearEndInput {
   gross2: number
   spent1: number
   spent2: number
-  /** 사용액을 넣은 해 — 해가 바뀌면 지난해 사용액은 버린다 (2026-11-19 점검) */
+  /** 사용액을 넣은 해 */
   year?: string
   /** 아이를 기본공제로 올리는 사람 (1·2) — 그 사람만 카드 공제 한도가 늘어난다 (2026 사용분부터) */
   kidsTo?: 0 | 1 | 2
@@ -57,7 +57,8 @@ export function cardSpentFromConfessions(
     if (c.cardOwner !== 1 && c.cardOwner !== 2) continue
     if (c.kind !== 'variable' && c.kind !== 'fixed') continue
     if (c.category && NOT_DEDUCTIBLE.has(c.category)) continue
-    if (!c.createdAt.startsWith(year)) continue
+    // 저장된 시각은 UTC라 글자로 자르면 1월 1일 아침 9시 전 기록이 작년이 된다
+    if (String(new Date(c.createdAt).getFullYear()) !== year) continue
     if (c.cardOwner === 1) a += c.amount
     else b += c.amount
   }
@@ -72,21 +73,45 @@ export function yearEndYear(now = new Date()): number {
   return now.getMonth() < 2 ? now.getFullYear() - 1 : now.getFullYear()
 }
 
-export function readYearEndInput(year = yearEndYear()): YearEndInput {
+/** 저장 모양: 겉에는 마지막에 고친 해의 값(예전 모양 그대로), byYear에 해마다 따로 */
+type StoredYearEnd = YearEndInput & { byYear?: Record<string, YearEndInput> }
+
+function readStored(): StoredYearEnd {
+  const zero = { gross1: 0, gross2: 0, spent1: 0, spent2: 0 }
   try {
-    const v: YearEndInput = {
-      gross1: 0,
-      gross2: 0,
-      spent1: 0,
-      spent2: 0,
-      ...JSON.parse(localStorage.getItem(YEAREND_SAVE_KEY) ?? '{}'),
-    }
-    // 연봉은 그대로 두고, 다른 해에 넣은 카드 사용액만 비운다
-    if (v.year && v.year !== String(year)) return { ...v, spent1: 0, spent2: 0 }
-    return v
+    return { ...zero, ...JSON.parse(localStorage.getItem(YEAREND_SAVE_KEY) ?? '{}') }
   } catch {
-    return { gross1: 0, gross2: 0, spent1: 0, spent2: 0 }
+    return zero
   }
+}
+
+const thisYear = () => String(new Date().getFullYear())
+
+/**
+ * 그해에 넣은 연봉·카드 사용액.
+ * 그해에 넣은 게 없으면 연봉은 마지막 값으로 채우고 카드 사용액은 비운다 (2026-11-19 점검: 작년 사용액이 올해로 섞였다).
+ * 2027-01-02: 작년에 넣은 값도 지우지 않고 해마다 따로 둔다. 작년 연말정산은 1~2월에 한다.
+ */
+export function readYearEndInput(year = thisYear()): YearEndInput {
+  const { byYear, ...last } = readStored()
+  const own = byYear?.[year]
+  if (own) return { ...last, ...own, year }
+  // 해를 안 적던 때(2026-11-19 전)의 값은 2026년 것
+  return (last.year ?? '2026') === year
+    ? { ...last, year }
+    : { ...last, spent1: 0, spent2: 0, year }
+}
+
+export function saveYearEndInput(year: string, patch: Partial<YearEndInput>): YearEndInput {
+  const { byYear, ...last } = readStored()
+  const next = { ...readYearEndInput(year), ...patch, year }
+  const lastYear = last.year ?? '2026'
+  const kept = last.gross1 || last.gross2 || last.spent1 || last.spent2 ? { [lastYear]: last } : {}
+  localStorage.setItem(
+    YEAREND_SAVE_KEY,
+    JSON.stringify({ ...next, byYear: { ...kept, ...byYear, [year]: next } }),
+  )
+  return next
 }
 
 /** 신용카드 등 사용액 소득공제가 시작되는 지점 (총급여의 25%) */
@@ -151,8 +176,8 @@ export function laborIncomeDeduction(gross: number): number {
  * 부양가족·개인연금 등은 사람마다 달라 여기서 다루지 않는다.
  * 세율 구간을 가늠하는 용도로만 쓴다.
  */
-export function estimatedTaxBase(gross: number): number {
-  return Math.max(0, gross - laborIncomeDeduction(gross) - 1_500_000 - socialInsurance(gross))
+export function estimatedTaxBase(gross: number, year = yearEndYear()): number {
+  return Math.max(0, gross - laborIncomeDeduction(gross) - 1_500_000 - socialInsurance(gross, year))
 }
 
 const BRACKETS: { upTo: number; rate: number }[] = [
@@ -178,6 +203,8 @@ export interface MemberInput {
   spent: number
   /** 이 사람이 기본공제로 올리는 자녀 수 — 카드 공제 한도가 늘어난다 */
   kids?: number
+  /** 돈을 쓴 해 — 4대보험 요율이 해마다 다르다. 안 넣으면 지금 정산하는 해 */
+  year?: number
 }
 
 /** 과세표준에 매기는 산출세액 (지방소득세 제외) */
@@ -215,17 +242,17 @@ const STANDARD_CREDIT = 130_000
  * 올해 최종으로 내는 세금(지방소득세 포함) 대략 — 카드 공제 extraDeduction을 넣었을 때.
  * 부양가족·연금·특별세액공제는 집마다 달라 넣지 않는다.
  */
-export function finalTaxEstimate(gross: number, extraDeduction = 0): number {
-  const base = Math.max(0, estimatedTaxBase(gross) - extraDeduction)
+export function finalTaxEstimate(gross: number, extraDeduction = 0, year = yearEndYear()): number {
+  const base = Math.max(0, estimatedTaxBase(gross, year) - extraDeduction)
   const calc = incomeTax(base)
   const tax = Math.max(0, calc - laborTaxCredit(gross, calc) - STANDARD_CREDIT)
   return Math.round(tax * 1.1)
 }
 
 /** 소득공제 deduction이 실제로 줄여 주는 세금 (지방소득세 포함) */
-export function taxSavedBy(gross: number, deduction: number): number {
+export function taxSavedBy(gross: number, deduction: number, year = yearEndYear()): number {
   if (gross <= 0 || deduction <= 0) return 0
-  return Math.max(0, finalTaxEstimate(gross) - finalTaxEstimate(gross, deduction))
+  return Math.max(0, finalTaxEstimate(gross, 0, year) - finalTaxEstimate(gross, deduction, year))
 }
 
 export interface MemberStatus {
@@ -252,13 +279,13 @@ export interface MemberStatus {
 /** 둘 다 문턱을 넘었을 때 '다음 100만 원'을 누구 카드로 쓸지 비교하는 금액 */
 const NEXT_SPEND = 1_000_000
 
-export function statusOf({ gross, spent, kids = 0 }: MemberInput): MemberStatus {
+export function statusOf({ gross, spent, kids = 0, year = yearEndYear() }: MemberInput): MemberStatus {
   const threshold = cardThreshold(gross)
   const over = Math.max(0, spent - threshold)
   const limit = cardDeductionLimit(gross, kids)
   const raw = Math.round(over * CARD_RATE.credit)
   const estimatedDeduction = Math.min(raw, limit)
-  const rate = marginalRate(estimatedTaxBase(gross))
+  const rate = marginalRate(estimatedTaxBase(gross, year))
   return {
     gross,
     spent,
@@ -268,10 +295,10 @@ export function statusOf({ gross, spent, kids = 0 }: MemberInput): MemberStatus 
     rate,
     limit,
     estimatedDeduction,
-    taxSaved: taxSavedBy(gross, estimatedDeduction),
+    taxSaved: taxSavedBy(gross, estimatedDeduction, year),
     nextSaved:
-      taxSavedBy(gross, Math.min(limit, estimatedDeduction + NEXT_SPEND * CARD_RATE.credit)) -
-      taxSavedBy(gross, estimatedDeduction),
+      taxSavedBy(gross, Math.min(limit, estimatedDeduction + NEXT_SPEND * CARD_RATE.credit), year) -
+      taxSavedBy(gross, estimatedDeduction, year),
     limitReached: raw >= limit && limit > 0,
   }
 }
@@ -315,7 +342,10 @@ export function recommendCard(m1: MemberInput, m2: MemberInput): CardAdvice {
       return pick(1, '두 분 다 문턱을 넘었어요. 같은 돈을 써도 이쪽 세금이 더 많이 줄어요.')
     if (gap < -2_000)
       return pick(2, '두 분 다 문턱을 넘었어요. 같은 돈을 써도 이쪽 세금이 더 많이 줄어요.')
-    return pick('either', '두 분 다 문턱을 넘었고 줄어드는 세금도 비슷해요. 어느 쪽으로 쓰셔도 돼요.')
+    return pick(
+      'either',
+      '두 분 다 문턱을 넘었고 줄어드는 세금도 비슷해요. 어느 쪽으로 쓰셔도 돼요.',
+    )
   }
 
   // 4) 둘 다 못 넘었으면 문턱이 가까운 쪽부터 넘기는 게 빠르다

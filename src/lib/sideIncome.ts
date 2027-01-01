@@ -8,7 +8,7 @@
 //   '남은 돈'을 보여 주고, 정산 때 보낼 수 있는 돈도 남은 돈까지. 매달 나가는 건 repeat로 다음 달에 저절로.
 import { genId } from './carryover'
 import { recurringId } from './childRecurring'
-import { shiftYm } from './format'
+import { shiftYm, ymOfDay } from './format'
 import type { AssetItem, BudgetItem, MonthlyLedger } from '../types'
 
 export type SideKind = 'cash' | 'saved' | 'spent'
@@ -113,7 +113,8 @@ export interface SideSettlement {
 /** 아낀 돈 = 원래 값 − 내가 낸 돈 (음수면 0) */
 export const savedAmount = (price: number, paid: number) => Math.max(0, price - paid)
 
-export const ymOfDate = (d: string) => d.slice(0, 7)
+/** 기록이 들어갈 가계부 달. 살림 가계부와 같은 한 달 시작일을 쓴다 (2027-01-02, 예전엔 1일~말일로 셌다) */
+export const ymOfDate = ymOfDay
 
 export interface SideSummary {
   cash: number
@@ -292,16 +293,22 @@ export interface PastedRow {
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
-/** '2026-11-03' · '2026.11.3' · '11/3' · '11월 3일' → 'YYYY-MM-DD' (연도 없으면 year) */
-export function parseDateCell(cell: string, year: string): string | null {
+/**
+ * '2026-11-03' · '2026.11.3' · '11/3' · '11월 3일' → 'YYYY-MM-DD' (연도 없으면 year).
+ * ym을 넘기면 그 가계부 달에 맞는 해로 — 17일에 시작하는 집의 2026년 12월에서 '1/5'는 2027년이다.
+ */
+export function parseDateCell(cell: string, year: string, ym?: string): string | null {
   const s = cell.trim()
   let m = s.match(/^(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*일?$/)
   if (m) return `${m[1]}-${pad2(+m[2])}-${pad2(+m[3])}`
   m = s.match(/^(\d{2})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})$/)
   if (m) return `20${m[1]}-${pad2(+m[2])}-${pad2(+m[3])}`
   m = s.match(/^(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*일?$/)
-  if (m && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31)
-    return `${year}-${pad2(+m[1])}-${pad2(+m[2])}`
+  if (m && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31) {
+    const md = `${pad2(+m[1])}-${pad2(+m[2])}`
+    const next = `${Number(year) + 1}-${md}`
+    return ym && ymOfDate(next) === ym ? next : `${year}-${md}`
+  }
   return null
 }
 
@@ -323,7 +330,7 @@ export function parseAmountCell(cell: string): number | null {
  */
 export function parsePastedRows(
   text: string,
-  opts: { year: string; names: [string, string]; me: 1 | 2 },
+  opts: { year: string; names: [string, string]; me: 1 | 2; ym?: string },
 ): { rows: PastedRow[]; skipped: number } {
   const rows: PastedRow[] = []
   let skipped = 0
@@ -343,7 +350,7 @@ export function parsePastedRows(
     for (const c of cells) {
       if (!c) continue
       if (!earnedOn) {
-        const d = parseDateCell(c, opts.year)
+        const d = parseDateCell(c, opts.year, opts.ym)
         if (d) {
           earnedOn = d
           continue
@@ -441,7 +448,7 @@ export function dueRepeats(entries: SideIncome[], today: string): SideIncome[] {
   for (const [series, e] of latest) {
     if (!e.repeat) continue
     const day = Number(e.earnedOn.slice(8, 10))
-    let ym = ymOfDate(e.earnedOn)
+    let ym = e.earnedOn.slice(0, 7) // 여기는 가계부 달이 아니라 날짜의 달 — 다음 달 같은 날을 찾는다
     for (let guard = 0; guard < 24; guard++) {
       ym = shiftYm(ym, 1)
       const date = `${ym}-${String(Math.min(day, daysIn(ym))).padStart(2, '0')}`

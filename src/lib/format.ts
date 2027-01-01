@@ -135,6 +135,15 @@ export function ymOfDay(day: string): string {
   return ymOfDate(new Date(y, (m || 1) - 1, d || 1))
 }
 
+/**
+ * 그 달에 새로 적을 때 채워 둘 날짜: 오늘이 그 달 안이면 오늘, 아니면 그 달 첫날.
+ * (2027-01-02: 17일에 시작하는 집의 12월에 '12월 1일'을 채우면 11월로 들어가 적자마자 사라졌다)
+ */
+export function defaultDayOf(ym: string): string {
+  const today = new Date().toLocaleDateString('sv-SE')
+  return ymOfDay(today) === ym ? today : periodDays(ym)[0]
+}
+
 /** 이 달의 기간 글자 — 시작일이 1일이면 null (예전과 같아 따로 안 보여준다) */
 export function periodLabel(ym: string): string {
   const [y, m] = ym.split('-').map(Number)

@@ -262,33 +262,37 @@ export async function deleteOccasion(id: string) {
   if (error) throw error
 }
 
-export async function pushProfile(householdId: string, profile: Profile) {
-  const { error } = await supabase
-    .from('households')
-    .update({
-      member1_name: profile.member1Name,
-      member2_name: profile.member2Name,
-      member1_color: profile.member1Color ?? null,
-      member2_color: profile.member2Color ?? null,
-      child_names: profile.childNames ?? [],
-      target_net_worth: profile.targetNetWorth,
-      start_year: profile.startYear,
-      // goal 칸은 household-goal.sql을 실행해야 생긴다. 칸이 없는 DB에 goal을 보내면
-      // 이름·색·목표 순자산 저장까지 통째로 실패하므로, 목표를 세운 집만 보낸다.
-      ...(profile.goal !== undefined ? { goal: profile.goal } : {}),
-      // roadmap 칸도 같은 이유로 — household-roadmap.sql을 실행한 DB에서 로드맵을 만진 집만 보낸다
-      ...(profile.roadmap !== undefined ? { roadmap: profile.roadmap } : {}),
-      // 한 달 시작일 — month-start-day.sql을 실행한 DB에서, 바꾼 집만 보낸다 (없는 칸에 보내면 저장 전체가 실패)
-      ...(profile.monthStartDay !== undefined ? { month_start_day: profile.monthStartDay } : {}),
-      // 아이 생일·매달 들어오는 돈 — 정한 집만 보낸다
-      ...(profile.childBirths !== undefined ? { child_births: profile.childBirths } : {}),
-      ...(profile.childRecurring !== undefined ? { child_recurring: profile.childRecurring } : {}),
-      // 홈에 보여줄 변동지출 — household-home-cats.sql을 실행한 DB에서, 고른 집만 보낸다
-      ...(profile.homeCats !== undefined ? { home_cats: profile.homeCats } : {}),
-      // 새해 목표 — household-year-goals.sql을 실행한 DB에서, 세운 집만 보낸다
-      ...(profile.yearGoals !== undefined ? { year_goals: profile.yearGoals } : {}),
-    })
-    .eq('id', householdId)
+/** 프로필 칸 → 서버 칸. monthlySpends는 pushMonthlySpends로만 저장한다 */
+const PROFILE_COLUMNS: Partial<Record<keyof Profile, string>> = {
+  member1Name: 'member1_name',
+  member2Name: 'member2_name',
+  member1Color: 'member1_color',
+  member2Color: 'member2_color',
+  childNames: 'child_names',
+  targetNetWorth: 'target_net_worth',
+  startYear: 'start_year',
+  goal: 'goal', // household-goal.sql
+  roadmap: 'roadmap', // household-roadmap.sql
+  monthStartDay: 'month_start_day', // month-start-day.sql
+  childBirths: 'child_births', // household-child-recurring.sql
+  childRecurring: 'child_recurring',
+  homeCats: 'home_cats', // household-home-cats.sql
+  yearGoals: 'year_goals', // household-year-goals.sql
+}
+
+/** 받은 칸만 저장한다 — 안 바뀐 칸까지 보내면 배우자가 방금 고친 것을 옛 값으로 되돌린다 (2027-01-02) */
+export async function pushProfile(householdId: string, patch: Partial<Profile>) {
+  const row: Record<string, unknown> = {}
+  for (const [field, value] of Object.entries(patch) as [keyof Profile, unknown][]) {
+    const column = PROFILE_COLUMNS[field]
+    if (!column) continue
+    // 색은 비울 수 있다. 나머지는 값이 없으면 보내지 않는다(칸이 없는 옛 DB에서 저장 전체가 실패한다)
+    if (value !== undefined) row[column] = value
+    else if (field === 'member1Color' || field === 'member2Color') row[column] = null
+    else if (field === 'childNames') row[column] = []
+  }
+  if (Object.keys(row).length === 0) return
+  const { error } = await supabase.from('households').update(row).eq('id', householdId)
   if (error) throw error
 }
 
@@ -341,13 +345,17 @@ export async function pushCategories(householdId: string, categories: Categories
 
 /** 아이 앞으로 들어온 돈 전부 (2026-10-27) — 62일 밖까지. 자산 탭 아이 카드(올해 합계·10년 증여)용 */
 export async function fetchChildRecords(householdId: string): Promise<ChildRecord[]> {
-  const { data, error } = await supabase
-    .from('confessions')
-    .select('id, child, category, amount, child_keep, gift, created_at')
-    .eq('household_id', householdId)
-    .not('child', 'is', null)
-  if (error) throw error
-  return (data ?? []).map((r) => ({
+  const rows = await readAll<any>((from, to) =>
+    supabase
+      .from('confessions')
+      .select('id, child, category, amount, child_keep, gift, created_at')
+      .eq('household_id', householdId)
+      .not('child', 'is', null)
+      .order('created_at')
+      .order('id')
+      .range(from, to),
+  )
+  return rows.map((r) => ({
     id: r.id as string | undefined,
     child: r.child,
     category: r.category,
@@ -401,6 +409,24 @@ export async function deleteGiftReport(id: string): Promise<void> {
   if (error) throw error
 }
 
+/**
+ * 끝까지 읽기. 서버는 한 번에 1,000건까지만 주고, 넘는 건 말없이 자른다 (2027-01-02).
+ * 쪽 사이에 빠지거나 겹치지 않게 부르는 쪽에서 순서를 끝까지(같은 시각이면 id로) 정해 둔다.
+ */
+async function readAll<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>,
+): Promise<T[]> {
+  const size = 1000
+  const out: T[] = []
+  for (let from = 0; ; from += size) {
+    const { data, error } = await page(from, from + size - 1)
+    if (error) throw error
+    const rows = (data ?? []) as T[]
+    out.push(...rows)
+    if (rows.length < size) return out
+  }
+}
+
 /** 앱을 열 때 읽는 소비 기록 기간 — 그 앞은 필요할 때 fetchConfessionsBetween으로 */
 export const CONFESSION_WINDOW_DAYS = 62
 
@@ -415,14 +441,17 @@ export async function fetchConfessions(
   householdId: string,
   since: Date = confessionWindowStart(),
 ): Promise<Confession[]> {
-  const { data, error } = await supabase
-    .from('confessions')
-    .select('*')
-    .eq('household_id', householdId)
-    .gte('created_at', since.toISOString())
-    .order('created_at', { ascending: false })
-  if (error) throw error
-  return (data ?? []).map(rowToConfession)
+  const rows = await readAll((from, to) =>
+    supabase
+      .from('confessions')
+      .select('*')
+      .eq('household_id', householdId)
+      .gte('created_at', since.toISOString())
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  )
+  return rows.map(rowToConfession)
 }
 
 /**
@@ -434,32 +463,32 @@ export async function fetchConfessionsBetween(
   from: Date,
   to: Date,
 ): Promise<Confession[]> {
-  const { data, error } = await supabase
-    .from('confessions')
-    .select('*')
-    .eq('household_id', householdId)
-    .gte('created_at', from.toISOString())
-    .lt('created_at', to.toISOString())
-    .order('created_at', { ascending: false })
-  if (error) throw error
-  return (data ?? []).map(rowToConfession)
+  const rows = await readAll((lo, hi) =>
+    supabase
+      .from('confessions')
+      .select('*')
+      .eq('household_id', householdId)
+      .gte('created_at', from.toISOString())
+      .lt('created_at', to.toISOString())
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(lo, hi),
+  )
+  return rows.map(rowToConfession)
 }
 
 /** 소비 기록 전부 — 백업용. 서버는 한 번에 1,000건까지라 나눠 읽는다 (2026-11-19) */
 export async function fetchAllConfessions(householdId: string): Promise<Confession[]> {
-  const out: Confession[] = []
-  const page = 1000
-  for (let from = 0; ; from += page) {
-    const { data, error } = await supabase
+  const rows = await readAll((from, to) =>
+    supabase
       .from('confessions')
       .select('*')
       .eq('household_id', householdId)
       .order('created_at', { ascending: true })
-      .range(from, from + page - 1)
-    if (error) throw error
-    out.push(...(data ?? []).map(rowToConfession))
-    if (!data || data.length < page) return out
-  }
+      .order('id')
+      .range(from, to),
+  )
+  return rows.map(rowToConfession)
 }
 
 function rowToConfession(r: any): Confession {
@@ -480,33 +509,113 @@ function rowToConfession(r: any): Confession {
   }
 }
 
+// ── 구성원 1·2 자리 바꾸기 ─────────────────────
+
+const SWAP_KEY = 'moabuli.memberSwap.v1'
+type SwapRow = { id: string; member_no: number; card_owner: number | null }
+/**
+ * 끝을 못 본 자리 바꾸기. 다시 눌렀을 때 이미 바뀐 기록을 도로 바꾸지 않으려고 적어 둔다.
+ * - probe: 서버 함수를 부르기 전 기록 하나의 번호. 답을 못 받았을 때 바뀌었는지 이걸로 안다
+ * - plan: 서버 함수가 없을 때 기록마다 바꿀 번호
+ */
+type SwapState = { hid: string; probe?: SwapRow; plan?: SwapRow[] }
+
+function readSwap(householdId: string): SwapState | null {
+  try {
+    const st = JSON.parse(localStorage.getItem(SWAP_KEY) ?? 'null') as SwapState | null
+    return st?.hid === householdId ? st : null
+  } catch {
+    return null
+  }
+}
+
+const flip = (n: number) => (n === 1 ? 2 : 1)
+const flipRow = (r: SwapRow): SwapRow => ({
+  id: r.id,
+  member_no: flip(r.member_no),
+  card_owner: r.card_owner ? flip(r.card_owner) : null,
+})
+
 /**
  * 구성원 1·2 자리 바꾸기 — 이 가구의 모든 소비 기록(62일 밖까지)의 번호를 맞바꾼다 (lib/memberSwap).
- * 번호는 1·2만 허용이라 한 번에 바꿀 수 없어, 행마다 새 번호로 고친다.
+ * 서버 함수 하나로 전부 바뀌거나 전부 안 바뀐다 (2027-01-02, supabase/audit-fixes-2027-01-02-calc.sql).
+ * 그 SQL을 아직 안 돌린 서버면 나눠서 바꾸되, 중간에 끊기면 다음에 남은 것만 이어서 바꾼다.
  */
 export async function swapConfessionMembers(householdId: string) {
+  const left = readSwap(householdId)
+  if (left?.plan) return swapByPlan(householdId, left.plan)
+
   const { data, error } = await supabase
     .from('confessions')
     .select('id, member_no, card_owner')
     .eq('household_id', householdId)
+    .order('created_at', { ascending: false })
+    .limit(1)
   if (error) throw error
-  const rows = data ?? []
-  for (let i = 0; i < rows.length; i += 20) {
-    const chunk = rows.slice(i, i + 20)
-    const results = await Promise.all(
-      chunk.map((r) =>
-        supabase
-          .from('confessions')
-          .update({
-            member_no: r.member_no === 1 ? 2 : 1,
-            ...(r.card_owner ? { card_owner: r.card_owner === 1 ? 2 : 1 } : {}),
-          })
-          .eq('id', r.id),
-      ),
-    )
-    const failed = results.find((r) => r.error)
-    if (failed?.error) throw failed.error
+  const first = (data ?? [])[0] as SwapRow | undefined
+  if (!first) return // 바꿀 기록이 없다
+
+  if (left?.probe) {
+    // 지난번에 답을 못 받았다 — 그때 이미 바뀌었으면 또 바꾸지 않는다
+    const { data: now, error: probeError } = await supabase
+      .from('confessions')
+      .select('id, member_no, card_owner')
+      .eq('id', left.probe.id)
+      .maybeSingle()
+    if (probeError) throw probeError
+    if (now && now.member_no !== left.probe.member_no) {
+      localStorage.removeItem(SWAP_KEY)
+      return
+    }
   }
+
+  localStorage.setItem(SWAP_KEY, JSON.stringify({ hid: householdId, probe: first }))
+  const { error: rpcError } = await supabase.rpc('swap_confession_members', { hid: householdId })
+  if (rpcError && isMissingRpc(rpcError)) return swapByPlan(householdId, [])
+  // 연결이 끊겨 답을 못 받은 것만 적어 둔 채로 둔다. 서버가 거절했으면 하나도 안 바뀐 것이다
+  if (!rpcError || rpcError.code) localStorage.removeItem(SWAP_KEY)
+  if (rpcError) throw rpcError
+}
+
+const isMissingRpc = (e: { code?: string }) => e.code === 'PGRST202' || e.code === '42883'
+
+/** 서버 함수가 없을 때 — 바꿀 번호를 먼저 다 정해 적어 두고, 아직 안 맞는 기록만 고친다 */
+async function swapByPlan(householdId: string, saved: SwapRow[]) {
+  const rows = await readAll<SwapRow>((from, to) =>
+    supabase
+      .from('confessions')
+      .select('id, member_no, card_owner')
+      .eq('household_id', householdId)
+      .order('id')
+      .range(from, to),
+  )
+  const target = new Map(saved.map((r) => [r.id, r]))
+  // 끊긴 뒤에 새로 적은 기록은 아직 옛 번호다
+  for (const r of rows) if (!target.has(r.id)) target.set(r.id, flipRow(r))
+  localStorage.setItem(
+    SWAP_KEY,
+    JSON.stringify({ hid: householdId, plan: [...target.values()] } satisfies SwapState),
+  )
+  // 같은 번호로 바꿀 기록끼리 100건씩 묶어 한 번에
+  const groups = new Map<string, SwapRow[]>()
+  for (const r of rows) {
+    const t = target.get(r.id)!
+    if (t.member_no === r.member_no && t.card_owner === r.card_owner) continue
+    const key = `${t.member_no}:${t.card_owner}`
+    groups.set(key, [...(groups.get(key) ?? []), t])
+  }
+  for (const list of groups.values())
+    for (let i = 0; i < list.length; i += 100) {
+      const { error } = await supabase
+        .from('confessions')
+        .update({ member_no: list[0].member_no, card_owner: list[0].card_owner })
+        .in(
+          'id',
+          list.slice(i, i + 100).map((r) => r.id),
+        )
+      if (error) throw error
+    }
+  localStorage.removeItem(SWAP_KEY)
 }
 
 /** 고백 삭제 — RLS가 '내가 쓴 것'만 허용한다 (배우자 것은 서버가 거부) */
@@ -677,7 +786,13 @@ export async function replaceAllData(householdId: string, data: AppData) {
   for (let i = 0; i < confessions.length; i += 200)
     await Promise.all(confessions.slice(i, i + 200).map((c) => insertConfession(householdId, c)))
   await Promise.all([
-    pushProfile(householdId, data.profile),
+    // 백업에 색·아이가 없으면 비운다 (예전과 같게)
+    pushProfile(householdId, {
+      member1Color: undefined,
+      member2Color: undefined,
+      childNames: undefined,
+      ...data.profile,
+    }),
     // 매달 나가는 돈이 든 백업만 — 없는 옛 백업이면 지금 것을 남긴다
     ...(data.profile.monthlySpends
       ? [pushMonthlySpends(householdId, data.profile.monthlySpends)]

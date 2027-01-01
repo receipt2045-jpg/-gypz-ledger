@@ -18,7 +18,17 @@ import SideTrend from '../components/SideTrend'
 import { useLedgerStore } from '../lib/store'
 import { useSideIncome } from '../lib/useSideIncome'
 import { displayYm, resolveSnapshot } from '../lib/carryover'
-import { abbreviateKRW, currentYm, formatWon, formatYmKorean, shiftYm } from '../lib/format'
+import {
+  abbreviateKRW,
+  currentYm,
+  defaultDayOf,
+  formatWon,
+  formatYmKorean,
+  getMonthStartDay,
+  periodDays,
+  periodLabel,
+  shiftYm,
+} from '../lib/format'
 import {
   allocatedTotal,
   livingSplit,
@@ -184,7 +194,7 @@ export default function SideIncome() {
     }
     return m
   }, [month])
-  const calDayIn = calDay && calDay.startsWith(ym) ? calDay : null
+  const calDayIn = calDay && ymOfDate(calDay) === ym ? calDay : null
   const shown =
     view === 'calendar' ? (calDayIn ? month.filter((e) => e.earnedOn === calDayIn) : []) : month
 
@@ -227,6 +237,12 @@ export default function SideIncome() {
         ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
   const settled = side.settles.find((x) => x.ym === ym)
+  // 마감한 뒤에 들어온 돈. 마감 금액에 안 들어 있다는 걸 알려 준다 (2027-01-02)
+  const lateCash = settled
+    ? monthAll
+        .filter((e) => e.kind !== 'saved' && new Date(e.createdAt) > new Date(settled.closedAt))
+        .reduce((a, e) => a + (e.kind === 'spent' ? -e.amount : e.amount), 0)
+    : 0
   const label = formatYmKorean(ym).split(' ')[1]
   const whoLabel = (e: SideEntry) => (e.shared ? '공동' : names[e.memberNo - 1])
 
@@ -307,6 +323,7 @@ export default function SideIncome() {
     <SettledCard
       ym={ym}
       settle={settled}
+      late={lateCash}
       onUndo={async () => {
         if (
           !window.confirm(`${label} 부수입 마감을 취소할까요? 보낸 돈을 자산·가계부에서 다시 빼요.`)
@@ -370,7 +387,9 @@ export default function SideIncome() {
   const fileRef = useRef<HTMLInputElement>(null)
   const exportXlsx = async (range: 'month' | 'year') => {
     const list = side.entries.filter((e) =>
-      range === 'month' ? ymOfDate(e.earnedOn) === ym : e.earnedOn.startsWith(ym.slice(0, 4)),
+      range === 'month'
+        ? ymOfDate(e.earnedOn) === ym
+        : ymOfDate(e.earnedOn).startsWith(ym.slice(0, 4)),
     )
     if (list.length === 0) {
       setFileMsg({ text: '받을 기록이 없어요', ok: false })
@@ -398,7 +417,12 @@ export default function SideIncome() {
       const bytes = new Uint8Array(await file.arrayBuffer())
       const table = /\.xlsx$/i.test(file.name) ? readXlsx(bytes) : readCsv(bytes)
       const text = table.map((row) => row.join('\t')).join('\n')
-      const { rows, skipped } = parsePastedRows(text, { year: ym.slice(0, 4), names, me: side.me })
+      const { rows, skipped } = parsePastedRows(text, {
+        year: ym.slice(0, 4),
+        names,
+        me: side.me,
+        ym,
+      })
       const fresh = rows.filter((r) => !side.entries.some((e) => isSameSideRow(r, e)))
       const dup = rows.length - fresh.length
       if (fresh.length === 0) {
@@ -694,6 +718,7 @@ export default function SideIncome() {
             <div className="mb-2">
               <MonthCalendar
                 ym={ym}
+                days={periodDays(ym)}
                 marks={dayMarks}
                 selected={calDayIn}
                 onPick={setCalDay}
@@ -837,9 +862,12 @@ export default function SideIncome() {
         >
           <ChevronLeft size={22} />
         </button>
-        <h1 className="min-w-[128px] text-center text-[18px] font-bold text-ink">
-          {formatYmKorean(ym)}
-        </h1>
+        <div className="min-w-[128px] text-center">
+          <h1 className="text-[18px] font-bold text-ink">{formatYmKorean(ym)}</h1>
+          {getMonthStartDay() !== 1 && (
+            <p className="tnum text-[11.5px] font-medium text-cap">{periodLabel(ym)}</p>
+          )}
+        </div>
         <button
           onClick={() => setYm(shiftYm(ym, 1))}
           disabled={ym >= currentYm()}
@@ -925,7 +953,7 @@ function SideForm({
   const [who, setWho] = useState<1 | 2 | 'shared'>(
     initial ? (initial.shared ? 'shared' : initial.memberNo) : me,
   )
-  const [date, setDate] = useState(initial?.earnedOn ?? (today.startsWith(ym) ? today : `${ym}-01`))
+  const [date, setDate] = useState(initial?.earnedOn ?? defaultDayOf(ym))
   const [note, setNote] = useState(initial?.note ?? '')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -1242,10 +1270,13 @@ function SettleCard({
 function SettledCard({
   ym,
   settle,
+  late,
   onUndo,
 }: {
   ym: string
   settle: SideSettlement
+  /** 마감한 뒤에 적은 부수입 − 지출 */
+  late: number
   onUndo: () => void
 }) {
   const label = formatYmKorean(ym).split(' ')[1]
@@ -1270,6 +1301,12 @@ function SettledCard({
             <span className="tnum">{formatWon(total)}</span>
           </div>
         </div>
+      )}
+      {late > 0 && (
+        <p className="tnum mt-1.5 rounded-btn bg-bg px-3 py-2 text-[12.5px] leading-relaxed text-sub">
+          마감한 뒤에 적은 부수입 {formatWon(late)}은 아직 안 보냈어요. 마감을 풀고 다시 정산하면
+          같이 보낼 수 있어요
+        </p>
       )}
       <button
         onClick={onUndo}

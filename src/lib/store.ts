@@ -28,8 +28,11 @@ import {
   dropQueued,
   enqueue,
   flushQueue,
+  isRejected,
   migrateLegacyQueue,
+  overlayQueued,
   pendingCount,
+  rejectedCount,
   type PendingOp,
 } from './syncQueue'
 
@@ -44,8 +47,11 @@ async function sendOp(op: PendingOp, hid: string): Promise<void> {
       return db.pushOccasion(hid, op.payload)
     case 'occasionDelete':
       return db.deleteOccasion(op.payload.id)
-    case 'profile':
-      return db.pushProfile(hid, op.payload)
+    case 'profile': {
+      // 색을 비운 것처럼 값이 없는 칸은 큐에 담길 때 사라진다 — key로 어느 칸인지 되살린다
+      const field = op.key.slice('profile:'.length) as keyof Profile
+      return db.pushProfile(hid, { [field]: op.payload[field] })
+    }
     case 'categories':
       await db.changeCategories(hid, changesFromSnapshot(op.payload))
       return
@@ -68,6 +74,8 @@ async function sendOp(op: PendingOp, hid: string): Promise<void> {
   }
 }
 
+const syncCounts = () => ({ pendingSync: pendingCount(), rejectedSync: rejectedCount() })
+
 /**
  * 저장 실패 처리 — 콘솔에만 남기지 않고 큐에 넣어 나중에 재전송한다.
  * 화면은 이미 낙관적으로 바뀐 상태라, 큐가 없으면 사용자는 저장된 줄 알고 앱을 닫는다.
@@ -77,8 +85,8 @@ function onSaveFailed(op: PendingOp) {
     console.error('[sync] 저장 실패, 재시도 큐에 넣음:', op.kind, err)
     // 어느 가계부의 저장인지 같이 적는다 — 다른 계정으로 바뀌면 보내지 않게 (보안 점검 5번, 2026-12-08)
     const hid = useLedgerStore.getState().householdId
-    enqueue(hid ? { ...op, hid } : op)
-    useLedgerStore.setState({ pendingSync: pendingCount() })
+    enqueue({ ...op, ...(hid ? { hid } : {}), ...(isRejected(err) ? { rejected: true } : {}) })
+    useLedgerStore.setState(syncCounts())
   }
 }
 
@@ -87,21 +95,52 @@ function onSaveFailed(op: PendingOp) {
  * 같은 key는 마지막에 보낸 것만 의미가 있다:
  * - 성공하면 큐에 남은 옛 실패분을 버린다(나중에 다시 보내 최신을 되돌리지 않게)
  * - 더 새 저장이 이미 나간 뒤 옛 저장이 실패하면 큐에 넣지 않는다
+ * 소비 기록·경조사도 한 건 안에서는 같다 (2027-01-02: 고친 금액이 옛 금액으로 돌아가고 지운 게 되살아났다).
+ * keys는 같은 것을 가리키는 큐 key들 — 추가·고치기와 지우기를 한 묶음으로 센다.
  */
 const lastPush = new Map<string, number>()
 let pushSeq = 0
-function pushLatest(op: PendingOp, run: () => Promise<void>) {
+function pushLatest(op: PendingOp, run: () => Promise<void>, keys: string[] = [op.key]) {
   const n = ++pushSeq
-  lastPush.set(op.key, n)
+  lastPush.set(keys[0], n)
   run()
     .then(() => {
-      if (lastPush.get(op.key) !== n) return
-      dropQueued(op.key)
-      useLedgerStore.setState({ pendingSync: pendingCount() })
+      if (lastPush.get(keys[0]) !== n) return
+      keys.forEach(dropQueued)
+      useLedgerStore.setState(syncCounts())
     })
     .catch((err) => {
-      if (lastPush.get(op.key) !== n) return
+      if (lastPush.get(keys[0]) !== n) return
       onSaveFailed(op)(err)
+    })
+}
+
+const recordKeys = (kind: 'confession' | 'occasion', id: string) => [
+  `${kind}:${id}`,
+  `${kind}Delete:${id}`,
+]
+
+/**
+ * 프로필 저장 — 바뀐 칸만 보낸다 (2027-01-02). 통째로 보내면 배우자가 방금 고친 다른 칸이 옛 값으로 돌아갔다.
+ * 실패하면 칸마다 따로 큐에 넣는다. 그 사이 더 새로 고친 칸은 빼고.
+ */
+function saveProfile(hid: string, prev: Profile, next: Profile) {
+  const fields = (Object.keys(next) as (keyof Profile)[]).filter(
+    (f) => JSON.stringify(prev[f]) !== JSON.stringify(next[f]),
+  )
+  if (!fields.length) return
+  const n = ++pushSeq
+  const key = (f: keyof Profile) => `profile:${f}`
+  const latest = () => fields.filter((f) => lastPush.get(key(f)) === n)
+  for (const f of fields) lastPush.set(key(f), n)
+  db.pushProfile(hid, Object.fromEntries(fields.map((f) => [f, next[f]])))
+    .then(() => {
+      latest().forEach((f) => dropQueued(key(f)))
+      useLedgerStore.setState(syncCounts())
+    })
+    .catch((err) => {
+      for (const f of latest())
+        onSaveFailed({ kind: 'profile', key: key(f), payload: { [f]: next[f] } })(err)
     })
 }
 
@@ -121,6 +160,12 @@ function saveCategoryChange(hid: string | null, change: CategoryChange) {
   }
   db.changeCategories(hid, [change])
     .then((merged) => {
+      // 같은 이름을 넣고 뺀 옛 실패분이 나중에 나가 방금 것을 되돌리지 않게
+      if (change.action === 'order') dropQueued(op.key)
+      else
+        for (const action of ['add', 'remove'])
+          dropQueued(`categoryChange:${action}:${change.group}:${change.name}`)
+      useLedgerStore.setState(syncCounts())
       if (useLedgerStore.getState().householdId === hid)
         useLedgerStore.setState({ categories: merged })
     })
@@ -145,7 +190,7 @@ function saveMonthlySpends(hid: string, change: (list: MonthlySpend[]) => Monthl
       if (n === spendSeq && mine())
         useLedgerStore.setState((s) => ({
           profile: { ...s.profile, monthlySpends: merged },
-          pendingSync: pendingCount(),
+          ...syncCounts(),
         }))
     } catch (err) {
       if (!mine()) return
@@ -169,8 +214,8 @@ function reportSyncError(err: unknown) {
 export async function flushPendingSync(): Promise<void> {
   const hid = useLedgerStore.getState().householdId
   if (!hid) return
-  const left = await flushQueue(hid, sendOp)
-  useLedgerStore.setState({ pendingSync: left })
+  await flushQueue(hid, sendOp)
+  useLedgerStore.setState(syncCounts())
 }
 
 const EMPTY: AppData = {
@@ -207,7 +252,12 @@ interface LedgerState extends AppData {
   confessionsFrom: string | null
   /** until까지 앞선 소비 기록을 더 읽어 온다 (지난달 보기·지난 기록 더 보기). 새로 읽은 건수, 못 읽었으면 null */
   loadOlderConfessions: (until: Date) => Promise<number | null>
+  /** 지난 소비 기록을 읽는 중인 건수 */
+  olderLoading: number
+  /** 지난 소비 기록을 마지막에 못 읽었나 (useConfessionsSince가 '다시 불러오기'를 띄운다) */
+  olderFailed: boolean
   pendingSync: number // 아직 서버에 못 보낸 저장 건수 (연결되면 자동 재전송)
+  rejectedSync: number // 서버가 거절해 따로 빼 둔 저장 건수 (지우지 않고 이 기기에 둔다)
   syncFailed: boolean // 재시도할 수 없는 저장 실패 (전체 초기화·가져오기)
   init: (membership: db.Membership) => Promise<void>
   loadSample: () => void
@@ -300,12 +350,23 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
   guest: false,
   confessions: [],
   confessionsFrom: null,
+  olderLoading: 0,
+  olderFailed: false,
   aliases: {},
   pendingSync: 0,
+  rejectedSync: 0,
   syncFailed: false,
 
   init: async ({ householdId, memberNo }) => {
-    set({ status: 'loading', householdId, memberNo, sample: false, guest: false })
+    set((s) => ({
+      status: 'loading',
+      householdId,
+      memberNo,
+      sample: false,
+      guest: false,
+      // 둘러보기·다른 가계부의 기록이 우리집 목록에 섞이지 않게
+      ...(s.householdId === householdId ? {} : { confessions: [], confessionsFrom: null }),
+    }))
     try {
       const { inviteCode, ...data } = await db.fetchHouseholdData(householdId)
       set({ ...data, inviteCode, status: 'ready' })
@@ -314,6 +375,15 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
       set({ status: 'error' })
       return
     }
+    // 소비 기록을 읽는 1~2초 사이에도 적고 고치고 지울 수 있다 — 그사이 바뀐 것을 기억해 뒀다가
+    // 읽어 온 목록에 얹는다 (2027-01-02: 켜자마자 적은 기록이 화면에서 사라졌다)
+    const before = new Map(get().confessions.map((c) => [c.id, c]))
+    const removed = new Set<string>()
+    const stopWatch = useLedgerStore.subscribe((st, prev) => {
+      if (st.confessions === prev.confessions) return
+      const ids = new Set(st.confessions.map((c) => c.id))
+      for (const c of prev.confessions) if (!ids.has(c.id)) removed.add(c.id)
+    })
     // 못 보낸 저장분 재전송 → 최근 고백 로그 로드 (실패해도 앱 사용엔 지장 없음)
     migrateLegacyQueue()
     await flushPendingSync()
@@ -323,12 +393,27 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
     get().ensureIncomeCategories()
     try {
       const since = db.confessionWindowStart()
-      set({
-        confessions: await db.fetchConfessions(householdId, since),
-        confessionsFrom: since.toISOString(),
+      const loaded = await db.fetchConfessions(householdId, since)
+      if (get().householdId !== householdId) return // 그사이 로그아웃했다
+      set((s) => {
+        const list = new Map(overlayQueued(loaded, householdId).map((c) => [c.id, c]))
+        for (const id of removed) list.delete(id)
+        for (const c of s.confessions) if (before.get(c.id) !== c) list.set(c.id, c)
+        return {
+          confessions: [...list.values()].sort(
+            (a, b) => +new Date(b.createdAt) - +new Date(a.createdAt),
+          ),
+          confessionsFrom: since.toISOString(),
+        }
       })
     } catch (err) {
       console.error('[sync] 고백 로그 동기화 실패:', err)
+      // 경계를 내일로 둔다. 아무것도 못 읽었다는 뜻이라, 기록이 필요한 화면이 오늘 것부터 다시 읽는다
+      const tomorrow = new Date(Date.now() + 86_400_000).toISOString()
+      if (get().householdId === householdId && !get().confessionsFrom)
+        set({ confessionsFrom: tomorrow })
+    } finally {
+      stopWatch()
     }
     get().runChildRecurring()
     get().runMonthlySpends()
@@ -390,6 +475,7 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
       confessionsFrom: null,
       aliases: {},
       pendingSync: 0,
+      rejectedSync: 0,
       syncFailed: false,
     }),
 
@@ -399,9 +485,14 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
     const from = new Date(confessionsFrom)
     if (until >= from) return 0
     // 같은 기간을 두 번 읽지 않게 먼저 경계를 옮긴다 (실패하면 되돌린다)
-    set({ confessionsFrom: until.toISOString() })
+    set((s) => ({
+      confessionsFrom: until.toISOString(),
+      olderLoading: s.olderLoading + 1,
+      olderFailed: false,
+    }))
     try {
       const older = await db.fetchConfessionsBetween(householdId, until, from)
+      if (get().householdId !== householdId) return null // 그사이 로그아웃했다
       let added = 0
       set((s) => {
         const have = new Set(s.confessions.map((c) => c.id))
@@ -412,8 +503,18 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
       return added
     } catch (err) {
       console.error('[sync] 지난 소비 기록 읽기 실패:', err)
-      set({ confessionsFrom: from.toISOString() })
+      // 겹쳐 읽던 다른 요청이 먼저 실패했으면 그 경계가 더 뒤다 — 더 뒤쪽으로 되돌려야 빈 구간이 안 생긴다
+      if (get().householdId === householdId)
+        set((s) => ({
+          confessionsFrom:
+            s.confessionsFrom && s.confessionsFrom > confessionsFrom
+              ? s.confessionsFrom
+              : confessionsFrom,
+          olderFailed: true,
+        }))
       return null
+    } finally {
+      set((s) => ({ olderLoading: Math.max(0, s.olderLoading - 1) }))
     }
   },
 
@@ -423,7 +524,7 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
     const hid = get().householdId
     if (hid) {
       const op: PendingOp = { kind: 'aliases', key: 'aliases', payload: merged }
-      db.pushAliases(hid, merged).catch(onSaveFailed(op))
+      pushLatest(op, () => db.pushAliases(hid, merged))
     }
   },
 
@@ -439,9 +540,10 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
     set({ confessions: [full, ...s.confessions] })
     // 2) 백그라운드 전송, 실패 시 오프라인 큐
     //    내 구성원 번호를 모르면 서버가 거부하므로(작성자 위조 방지 정책) 보내지 않는다
-    if (s.householdId && s.memberNo) {
+    const hid = s.householdId
+    if (hid && s.memberNo) {
       const op: PendingOp = { kind: 'confession', key: `confession:${full.id}`, payload: full }
-      db.insertConfession(s.householdId, full).catch(onSaveFailed(op))
+      pushLatest(op, () => db.insertConfession(hid, full), recordKeys('confession', full.id))
     }
     return full
   },
@@ -454,9 +556,10 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
     // 누가 썼는지·어떻게 냈는지도 (2026-10-27 의견: "공동 생활비인데 아내로 눌러서 썼어요")
     const next: Confession = { ...target, ...patch }
     set({ confessions: s.confessions.map((c) => (c.id === id ? next : c)) })
-    if (s.householdId && s.memberNo) {
+    const hid = s.householdId
+    if (hid && s.memberNo) {
       const op: PendingOp = { kind: 'confession', key: `confession:${id}`, payload: next }
-      db.insertConfession(s.householdId, next).catch(onSaveFailed(op))
+      pushLatest(op, () => db.insertConfession(hid, next), recordKeys('confession', id))
     }
   },
 
@@ -473,7 +576,7 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
         key: `confessionDelete:${id}`,
         payload: { id },
       }
-      db.deleteConfession(id).catch(onSaveFailed(op))
+      pushLatest(op, () => db.deleteConfession(id), recordKeys('confession', id))
     }
   },
 
@@ -497,22 +600,21 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
       }
     }
     const hid = get().householdId
-    if (hid) {
-      const op: PendingOp = { kind: 'profile', key: 'profile', payload: profile }
-      pushLatest(op, () => db.pushProfile(hid, profile))
-    }
+    if (hid) saveProfile(hid, prev, profile)
   },
 
   swapMembers: async () => {
     const hid = get().householdId
+    // 못 보낸 기록은 옛 번호라, 자리를 바꾼 뒤에 나가면 그 기록만 거꾸로 남는다 — 먼저 보낸다
+    await flushPendingSync()
+    if (hid && pendingCount()) throw new Error('아직 못 보낸 기록이 있어요')
     // 소비 기록은 서버에 62일 밖까지 있다 — 그것부터 바꾸고, 실패하면 멈춘다(반만 바뀌지 않게)
     if (hid) await db.swapConfessionMembers(hid)
     const s = get()
     const profile = swapProfile(s.profile)
     set({ profile, confessions: s.confessions.map(swapConfession) })
     if (hid) {
-      const op: PendingOp = { kind: 'profile', key: 'profile', payload: profile }
-      pushLatest(op, () => db.pushProfile(hid, profile))
+      saveProfile(hid, s.profile, profile)
       if (profile.monthlySpends?.length) saveMonthlySpends(hid, (list) => list.map(swapSpend))
     }
     for (const l of s.ledgers) get().saveLedger(swapLedger(l))
@@ -559,7 +661,7 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
       dropQueued(key)
       lastPush.set(key, ++pushSeq) // 보내는 중이던 옛 저장이 실패해도 큐에 다시 안 넣는다
     }
-    set({ pendingSync: pendingCount() })
+    set(syncCounts())
     if (hid) db.deleteMonth(hid, ym).catch(reportSyncError)
   },
 
@@ -571,7 +673,7 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
     const hid = get().householdId
     if (hid) {
       const op: PendingOp = { kind: 'occasion', key: `occasion:${full.id}`, payload: full }
-      db.pushOccasion(hid, full).catch(onSaveFailed(op))
+      pushLatest(op, () => db.pushOccasion(hid, full), recordKeys('occasion', full.id))
     }
   },
 
@@ -587,7 +689,7 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
     const hid = get().householdId
     if (hid) {
       const op: PendingOp = { kind: 'occasion', key: `occasion:${id}`, payload: full }
-      db.pushOccasion(hid, full).catch(onSaveFailed(op))
+      pushLatest(op, () => db.pushOccasion(hid, full), recordKeys('occasion', id))
     }
   },
 
@@ -595,7 +697,7 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
     set((s) => ({ occasions: s.occasions.filter((o) => o.id !== id) }))
     if (get().householdId) {
       const op: PendingOp = { kind: 'occasionDelete', key: `occasionDelete:${id}`, payload: { id } }
-      db.deleteOccasion(id).catch(onSaveFailed(op))
+      pushLatest(op, () => db.deleteOccasion(id), recordKeys('occasion', id))
     }
   },
 
@@ -744,7 +846,7 @@ export const useLedgerStore = create<LedgerState>()((set, get) => ({
     localStorage.removeItem(YEAREND_SAVE_KEY)
     // 못 보낸 저장도 버린다 — 남겨 두면 다음에 보내져 지운 기록이 되살아났다 (보안 점검 5번)
     clearQueue()
-    set({ pendingSync: 0 })
+    set(syncCounts())
     if (hid) db.clearHouseholdRecords(hid).catch(reportSyncError)
     // 매달 나가는 돈도 지운다 — 남겨 두면 처음부터 다시 쓰려는 집에 다음 달부터 또 적힌다
     if (get().profile.monthlySpends?.length) get().changeMonthlySpends(() => [])

@@ -50,7 +50,8 @@ export function summarizeChild(
   for (const r of records) {
     if (r.child !== child || r.amount <= 0) continue
     const at = new Date(r.createdAt)
-    if (r.createdAt.slice(0, 4) === year) {
+    // 저장된 시각은 UTC라 글자로 자르면 1월 1일 아침 기록이 작년이 된다
+    if (String(at.getFullYear()) === year) {
       out.yearTotal += r.amount
       if (r.category === SUPPORT_INCOME) out.yearSupport += r.amount
       else out.yearGift += r.amount

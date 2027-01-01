@@ -23,6 +23,7 @@ function openReport() {
 
 describe('맞춤 리포트 신청 — 데이터 공유 동의', () => {
   beforeEach(() => {
+    vi.clearAllMocks()
     fetchReportRequests.mockResolvedValue([])
     insertReportRequest.mockResolvedValue(undefined)
     revokeReportConsent.mockResolvedValue(undefined)
@@ -86,12 +87,48 @@ describe('맞춤 리포트 신청 — 데이터 공유 동의', () => {
       },
     ])
     const { user } = openReport()
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
 
     await waitFor(() => expect(screen.getByText('작성 중')).toBeInTheDocument())
     expect(screen.queryByRole('button', { name: '신청하기' })).not.toBeInTheDocument()
 
+    // 묻지 않고 바로 취소되던 것 (2027-01-02)
+    await user.click(screen.getByRole('button', { name: /철회하기/ }))
+    expect(confirm).toHaveBeenCalled()
+    expect(revokeReportConsent).not.toHaveBeenCalled()
+
+    confirm.mockReturnValue(true)
     await user.click(screen.getByRole('button', { name: /철회하기/ }))
     await waitFor(() => expect(revokeReportConsent).toHaveBeenCalledWith('r1'))
+    confirm.mockRestore()
+  })
+
+  it('못 불러오면 빈 양식 대신 다시 불러오기를 보여 준다', async () => {
+    fetchReportRequests.mockRejectedValueOnce(new Error('offline'))
+    const { user } = openReport()
+    expect(await screen.findByText('신청 내역을 못 불러왔어요')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '신청하기' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '다시 불러오기' }))
+    expect(await screen.findByRole('button', { name: '신청하기' })).toBeInTheDocument()
+  })
+
+  it('이미 받은 리포트는 진행 중으로 보지 않는다. 새로 신청하거나 동의를 철회할 수 있다', async () => {
+    fetchReportRequests.mockResolvedValue([
+      {
+        id: 'r2',
+        email: 'gyeol@example.com',
+        consentAt: '2026-08-04T00:00:00.000Z',
+        revokedAt: null,
+        paidAt: '2026-08-05T00:00:00.000Z',
+        status: 'done',
+        createdAt: '2026-08-04T00:00:00.000Z',
+      },
+    ])
+    openReport()
+    expect(await screen.findByRole('button', { name: '신청하기' })).toBeInTheDocument()
+    expect(screen.getByText('지난 리포트는 전달했어요')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '열람 동의 철회하기' })).toBeInTheDocument()
   })
 
   it('철회한 신청은 없는 것으로 보고 다시 신청할 수 있다', async () => {

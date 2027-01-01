@@ -5,8 +5,11 @@ import {
   dropQueued,
   enqueue,
   flushQueue,
+  isRejected,
   mergeOp,
+  migrateLegacyQueue,
   pendingCount,
+  rejectedCount,
   type PendingOp,
 } from './syncQueue'
 import type { MonthlyLedger, OccasionEntry } from '../types'
@@ -68,13 +71,14 @@ describe('mergeOp — 재시도 큐 병합', () => {
     expect(list.map((o) => o.key)).toEqual(['ledger:2026-08', 'ledger:2026-09'])
   })
 
-  it('아직 못 보낸 경조사를 지우면 둘 다 사라진다', () => {
+  // 대기 중인 게 '이미 저장된 기록을 고친 것'이면 상쇄할 때 삭제가 서버에 안 갔다 (2027-01-02 점검)
+  it('못 보낸 경조사를 지우면 추가는 버리고 지우기만 남는다', () => {
     let list = mergeOp([], occasion('x1'))
     list = mergeOp(list, occasionDelete('x1'))
-    expect(list).toEqual([])
+    expect(list).toEqual([occasionDelete('x1')])
   })
 
-  it('아직 못 보낸 고백을 지우면 둘 다 사라진다', () => {
+  it('못 보낸 고백을 지우면 추가·고치기는 버리고 지우기만 남는다', () => {
     const add: PendingOp = {
       kind: 'confession',
       key: 'confession:c1',
@@ -87,7 +91,9 @@ describe('mergeOp — 재시도 큐 병합', () => {
     }
     let list = mergeOp([], add)
     list = mergeOp(list, del)
-    expect(list).toEqual([])
+    expect(list).toEqual([del])
+    // 두 번 지워도 한 건
+    expect(mergeOp(list, del)).toEqual([del])
     // 이미 보낸 고백을 지우면 삭제 요청만 남는다
     expect(mergeOp([], del)).toEqual([del])
   })
@@ -102,7 +108,7 @@ describe('mergeOp — 재시도 큐 병합', () => {
     let list = mergeOp([], occasion('keep'))
     list = mergeOp(list, occasion('drop'))
     list = mergeOp(list, occasionDelete('drop'))
-    expect(list.map((o) => o.key)).toEqual(['occasion:keep'])
+    expect(list.map((o) => o.key)).toEqual(['occasion:keep', 'occasionDelete:drop'])
   })
 
   it('프로필·카테고리는 종류당 한 건만 쌓인다', () => {
@@ -188,6 +194,74 @@ describe('flushQueue — 보내는 사이 바뀐 큐를 덮어쓰지 않는다 (
     })
     expect(amounts).toEqual([100, 999])
     expect(pendingCount()).toBe(0)
+  })
+})
+
+describe('서버가 거절한 저장은 따로 빼 두고 나머지를 보낸다 (2027-01-02 점검)', () => {
+  const rejected = Object.assign(new Error('check violation'), { code: '23514' })
+
+  it('거절된 것 뒤에 선 저장도 나가고, 거절된 건 지우지 않고 남긴다', async () => {
+    localStorage.removeItem(QUEUE_KEY)
+    enqueue(ledger('2026-10', 100))
+    enqueue(ledger('2026-11', 200))
+    const sent: string[] = []
+    const send = async (op: PendingOp) => {
+      if (op.key === 'ledger:2026-10') throw rejected
+      sent.push(op.key)
+    }
+    expect(await flushQueue('h1', send)).toBe(0)
+    expect(sent).toEqual(['ledger:2026-11'])
+    expect(rejectedCount()).toBe(1)
+    expect(JSON.parse(localStorage.getItem(QUEUE_KEY)!)[0].payload.ym).toBe('2026-10')
+
+    // 서버 쪽이 고쳐지면 다음 차례에 나간다
+    await flushQueue('h1', async () => {})
+    expect(rejectedCount()).toBe(0)
+  })
+
+  it('연결이 끊긴 거면 멈추고 순서 그대로 남긴다', async () => {
+    localStorage.removeItem(QUEUE_KEY)
+    enqueue(ledger('2026-10', 100))
+    enqueue(ledger('2026-11', 200))
+    let calls = 0
+    const left = await flushQueue('h1', async () => {
+      calls++
+      throw { message: 'TypeError: Failed to fetch', code: '' }
+    })
+    expect([left, calls, rejectedCount()]).toEqual([2, 1, 0])
+  })
+
+  it('거절과 연결 문제를 나눈다', () => {
+    for (const code of ['23514', '22P02', '42501', 'P0001', 'PGRST204'])
+      expect(isRejected({ code })).toBe(true)
+    // 연결 끊김·로그인 만료·서버가 바쁨은 기다렸다 다시
+    for (const code of ['', undefined, 'PGRST301', 'PGRST002', '57014', '53300', '40001'])
+      expect(isRejected({ code })).toBe(false)
+    expect(isRejected(new TypeError('Failed to fetch'))).toBe(false)
+  })
+
+  it('같은 기록을 다시 저장하면 거절 표시 없이 새 내용으로 바뀐다', () => {
+    const list = mergeOp([{ ...ledger('2026-10', 1), rejected: true }], ledger('2026-10', 2))
+    expect(list[0].rejected).toBeUndefined()
+  })
+})
+
+describe('예전 모양으로 남은 프로필 통째 저장 (2027-01-02)', () => {
+  it('한 칸씩 나눠서, 새로 고친 칸만 골라 버릴 수 있게 한다', () => {
+    localStorage.removeItem(QUEUE_KEY)
+    enqueue({
+      kind: 'profile',
+      key: 'profile',
+      hid: 'h1',
+      payload: { member1Name: '가', startYear: 2026 },
+    })
+    migrateLegacyQueue()
+    const list = JSON.parse(localStorage.getItem(QUEUE_KEY)!) as PendingOp[]
+    expect(list.map((o) => [o.key, o.payload, o.hid])).toEqual([
+      ['profile:member1Name', { member1Name: '가' }, 'h1'],
+      ['profile:startYear', { startYear: 2026 }, 'h1'],
+    ])
+    localStorage.removeItem(QUEUE_KEY)
   })
 })
 

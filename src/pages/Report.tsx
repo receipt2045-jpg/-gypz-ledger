@@ -52,6 +52,8 @@ export default function Report() {
   const { householdId } = useLedgerStore()
 
   const [requests, setRequests] = useState<db.ReportRequest[] | null>(null)
+  // 못 읽었는데 빈 양식을 보여 주면 이미 신청한 집이 또 신청한다 (2027-01-02)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [email, setEmail] = useState('')
   const [contact, setContact] = useState('')
   const [note, setNote] = useState('')
@@ -64,14 +66,18 @@ export default function Report() {
       setRequests([])
       return
     }
+    setLoadFailed(false)
     db.fetchReportRequests(householdId)
       .then(setRequests)
-      .catch(() => setRequests([]))
+      .catch(() => setLoadFailed(true))
   }
   useEffect(load, [householdId])
 
-  // 살아있는 신청 = 아직 철회하지 않았고 취소되지 않은 것
-  const active = requests?.find((r) => !r.revokedAt && r.status !== 'canceled') ?? null
+  // 진행 중인 신청 = 철회·취소하지 않았고 아직 못 받은 것
+  const live = requests?.filter((r) => !r.revokedAt && r.status !== 'canceled') ?? []
+  const active = live.find((r) => r.status !== 'done') ?? null
+  // 리포트를 받은 신청 — 새로 신청할 수 있고, 가계부 열람 동의는 따로 철회한다
+  const finished = live.find((r) => r.status === 'done') ?? null
 
   const canSubmit = !!householdId && agreed && isEmailLike(email) && !busy
 
@@ -96,10 +102,18 @@ export default function Report() {
     setBusy(false)
   }
 
-  const revoke = async (id: string) => {
+  const revoke = async (r: db.ReportRequest) => {
+    const ask =
+      r.status === 'done'
+        ? '가계부 열람 동의를 철회할까요?'
+        : r.status === 'requested' && !r.paidAt
+          ? '신청을 취소할까요? 가계부 열람 동의도 함께 철회돼요.'
+          : '가계부 열람 동의를 철회할까요? 철회하면 리포트를 더 쓸 수 없어요.'
+    if (!window.confirm(ask)) return
     setBusy(true)
+    setError('')
     try {
-      await db.revokeReportConsent(id)
+      await db.revokeReportConsent(r.id)
       load()
     } catch {
       setError('철회에 실패했어요. 잠시 후 다시 시도해 주세요')
@@ -157,7 +171,21 @@ export default function Report() {
               }
               right={
                 <>
-                  {active ? (
+                  {loadFailed ? (
+                    <div className="rounded-card bg-card px-5 py-5 text-center shadow-card">
+                      <p className="text-[14px] font-bold text-ink">신청 내역을 못 불러왔어요</p>
+                      <button
+                        onClick={load}
+                        className="mt-3 h-11 w-full rounded-btn bg-bg text-[13.5px] font-bold text-sub active:bg-line"
+                      >
+                        다시 불러오기
+                      </button>
+                    </div>
+                  ) : requests === null ? (
+                    <p className="py-6 text-center text-[13px] text-cap">
+                      신청 내역을 불러오는 중이에요
+                    </p>
+                  ) : active ? (
                     /* 이미 신청함 — 상태와 철회 */
                     <div className="rounded-card bg-card px-5 py-4 shadow-card">
                       <h2 className="text-[15px] font-bold text-ink">신청하셨어요</h2>
@@ -171,7 +199,6 @@ export default function Report() {
 
                       {/* 결제 — 링크가 준비되면 버튼이 켜진다 */}
                       {!active.paidAt &&
-                        active.status !== 'done' &&
                         (PAYMENT_URL ? (
                           <a
                             href={PAYMENT_URL}
@@ -188,18 +215,37 @@ export default function Report() {
                         ))}
 
                       <button
-                        onClick={() => revoke(active.id)}
+                        onClick={() => revoke(active)}
                         disabled={busy}
                         className="mt-3 h-11 w-full rounded-btn bg-bg text-[13.5px] font-bold text-sub active:bg-line disabled:opacity-50"
                       >
-                        신청 취소하고 열람 동의 철회하기
+                        {active.status === 'requested' && !active.paidAt
+                          ? '신청 취소하고 열람 동의 철회하기'
+                          : '열람 동의 철회하기'}
                       </button>
                       <p className="mt-2 text-[12px] leading-relaxed text-cap">
                         철회하시면 저희는 더 이상 가계부를 열어보지 않아요.
                       </p>
+                      {error && <p className="mt-2 text-[13px] font-bold text-danger">{error}</p>}
                     </div>
                   ) : (
                     <>
+                      {finished && (
+                        <div className="rounded-card bg-card px-5 py-4 shadow-card">
+                          <h2 className="text-[15px] font-bold text-ink">
+                            지난 리포트는 전달했어요
+                          </h2>
+                          <p className="mt-1 text-[12.5px] text-cap">받으신 곳: {finished.email}</p>
+                          <button
+                            onClick={() => revoke(finished)}
+                            disabled={busy}
+                            className="mt-3 h-11 w-full rounded-btn bg-bg text-[13.5px] font-bold text-sub active:bg-line disabled:opacity-50"
+                          >
+                            열람 동의 철회하기
+                          </button>
+                        </div>
+                      )}
+
                       {/* 데이터 열람 동의 */}
                       <div className="rounded-card bg-card px-5 py-4 shadow-card">
                         <h2 className="text-[15px] font-bold text-ink">데이터 공유 동의</h2>
