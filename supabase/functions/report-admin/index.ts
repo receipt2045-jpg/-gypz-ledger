@@ -213,6 +213,15 @@ Deno.serve(async (req) => {
     if (action === "save") {
       const { requestId, draft } = body as { requestId: string; draft: string };
       if (!requestId) return json({ error: "requestId가 필요해요" }, 400);
+      // 동의를 거두면 초안도 지운다 — 열어 둔 화면에서 저장해 되살아나지 않게 (2027-01-02)
+      const { data: reqRow, error: reqErr } = await admin
+        .from("report_requests")
+        .select("revoked_at")
+        .eq("id", requestId)
+        .maybeSingle();
+      if (reqErr) throw reqErr;
+      if (!reqRow) return json({ error: "신청을 찾을 수 없어요" }, 404);
+      if (reqRow.revoked_at) return json({ error: "열람 동의가 철회된 신청이에요" }, 409);
       const { error } = await admin
         .from("report_drafts")
         .upsert({ request_id: requestId, body: draft ?? "", updated_at: new Date().toISOString() });
