@@ -5,7 +5,7 @@ import ShareArticle, { ShareHero, ShareSection } from '../components/ShareArticl
 import { abbreviateKRW, formatComma } from '../lib/format'
 import {
   DEFAULT_HAPPY,
-  HAPPY_CLOSE,
+  happyClosed,
   HAPPY_NOTICE_URL,
   HAPPY_SAVE_KEY,
   computeHappy,
@@ -47,7 +47,7 @@ export default function HappyHouse() {
     }
   }
   const r = useMemo(() => computeHappy(v), [v])
-  const closed = Date.now() > HAPPY_CLOSE.getTime()
+  const closed = happyClosed()
   const single = v.who === 'youth' && v.alone
   const people = familySize(v)
   const min = v.who === 'newly' ? 2 : 1
@@ -69,7 +69,15 @@ export default function HappyHouse() {
             <>
               한 달 소득을 넣으면
               <br />
-              <b>2026년 3차 모집 소득 기준</b>에 드는지 바로 나와요.
+              {closed ? (
+                <>
+                  <b>지난 모집(2026년 3차) 기준</b>으로 미리 가늠해 봐요.
+                </>
+              ) : (
+                <>
+                  <b>2026년 3차 모집 소득 기준</b>에 드는지 바로 나와요.
+                </>
+              )}
             </>
           }
         />
@@ -79,7 +87,7 @@ export default function HappyHouse() {
           <div className="space-y-5">
             {closed && (
               <p role="alert" className="rounded-xl bg-bg px-4 py-3 text-[13.5px] font-bold leading-relaxed text-danger">
-                이번 접수는 1월 13일에 끝났어요. 다음 모집은 기준이 달라질 수 있어요.
+                접수는 2027년 1월 13일에 끝났어요. 다음 모집은 기준이 달라질 수 있어요.
               </p>
             )}
             <Chips<Who>
@@ -233,7 +241,7 @@ export default function HappyHouse() {
         </p>
       </ShareSection>
 
-      <ShareSection no={4} title="신청 날짜">
+      <ShareSection no={4} title={closed ? '지난 모집 날짜' : '신청 날짜'}>
         <div className="space-y-3 rounded-2xl bg-bg p-4">
           <Row label="인터넷 접수 시작">1월 11일(월) 오전 10시</Row>
           <Row label="인터넷 접수 마감">1월 13일(수) 오후 5시</Row>

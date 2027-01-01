@@ -119,17 +119,21 @@ describe('최신 기준 (2026-10-20 확인)', () => {
 
   it('신생아 특례 — 맞벌이는 합산 2억까지 (강의 57쪽)', () => {
     expect(
-      loan({ ...base, baby: true, income1: 1.4 * EOK, income2: 0.5 * EOK }, 'baby').blockers,
+      loan({ ...base, baby: true, income1: 1.2 * EOK, income2: 0.7 * EOK }, 'baby').blockers,
     ).toHaveLength(0)
+    // 합쳐서 2억이 안 돼도 한 사람이 1.3억을 넘으면 안 된다
+    expect(
+      loan({ ...base, baby: true, income1: 1.4 * EOK, income2: 0.5 * EOK }, 'baby').blockers,
+    ).toContain('한 사람 소득 1.3억 이하')
     expect(
       loan({ ...base, baby: true, income1: 1.4 * EOK, income2: 0.7 * EOK }, 'baby').blockers,
     ).toContain('부부 소득 2억 이하')
   })
 
-  it('보금자리론 금리 — 10월 아낌e 만기별, 규제지역 +0.2%p', () => {
-    expect(loan(base, 'bogeum').rate).toBe(5.15) // 체증식 40년
-    near(loan({ ...base, regulated: true }, 'bogeum').rate, 5.35, 1e-9)
-    expect(loan({ ...base, age: '50' }, 'bogeum').rate).toBe(5.1) // 30년
+  it('보금자리론 금리 — 1월 아낌e 만기별, 규제지역 +0.2%p', () => {
+    expect(loan(base, 'bogeum').rate).toBe(5.25) // 체증식 40년
+    near(loan({ ...base, regulated: true }, 'bogeum').rate, 5.45, 1e-9)
+    expect(loan({ ...base, age: '50' }, 'bogeum').rate).toBe(5.2) // 30년
   })
 
   it('보금자리론 체증식 — 만 40세 미만만, 최대 40년 · 50년 대상이면 안내', () => {

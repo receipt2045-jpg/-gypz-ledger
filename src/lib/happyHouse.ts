@@ -10,6 +10,8 @@ export const HAPPY_NOTICE_URL =
   'https://www.i-sh.co.kr/main/lay2/program/S1T294C297/www/brd/m_247/view.do?multi_itm_seq=2&seq=315316'
 /** 인터넷 접수 마감 2027-01-13(수) 17:00 */
 export const HAPPY_CLOSE = new Date('2027-01-13T17:00:00+09:00')
+/** 접수가 끝났는지 — 끝나면 '지난 모집 기준'으로 말을 바꾼다 (2027-01-02 점검) */
+export const happyClosed = (now = Date.now()) => now > HAPPY_CLOSE.getTime()
 export const HAPPY_SAVE_KEY = 'moabuli-happy-house'
 
 export type Who = 'youth' | 'newly' | 'student' | 'senior'

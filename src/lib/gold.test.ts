@@ -12,8 +12,8 @@ describe('수수료 비교 — 100만 원', () => {
     expect(brokerCost(mirae, 1_000_000, 3)).toBe(5_709)
     expect(brokerCost(mirae, 1_000_000, 1.5)).toBeGreaterThan(4_400)
   })
-  it('금방은 사고 바로 팔면 약 13.9만 원 덜 받는다 (12-01 시세)', () => {
-    expect(shopCost(1_000_000)).toBe(139_053)
+  it('금방은 사고 바로 팔면 약 10.7만 원 덜 받는다 (2027-01-01 시세)', () => {
+    expect(shopCost(1_000_000)).toBe(106_667)
   })
 })
 
@@ -22,14 +22,14 @@ describe('금 사는 곳 비교', () => {
     expect(computeGold(DEFAULT_GOLD).grams).toBe(48.75)
   })
 
-  it('금방 살 때 879만, 팔 때 757만, 앱으로 사면 758만 (12-01 시세)', () => {
+  it('금방 살 때 878만, 팔 때 784만, 앱으로 사면 751만 (2027-01-01 시세)', () => {
     const r = computeGold(DEFAULT_GOLD)
-    expect(r.shopBuy).toBe(8_788_000)
-    expect(r.shopSell).toBe(7_566_000)
-    // 48.75g × 155,060 = 7,559,175 ± 수수료 0.22%
-    expect(r.krxBuy).toBe(7_575_805)
-    expect(r.krxSell).toBe(7_542_545)
-    expect(r.buySaving).toBe(1_212_195)
+    expect(r.shopBuy).toBe(8_775_000)
+    expect(r.shopSell).toBe(7_839_000)
+    // 48.75g × 153,790 = 7,497,263 ± 수수료 0.22%
+    expect(r.krxBuy).toBe(7_513_756)
+    expect(r.krxSell).toBe(7_480_769)
+    expect(r.buySaving).toBe(1_261_244)
   })
 
   it('1돈도 같은 무게로 비교 — 앱이 더 비싸 보이지 않는다', () => {

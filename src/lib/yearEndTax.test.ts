@@ -9,6 +9,8 @@ import {
   medicalThreshold,
   recommendCard,
   statusOf,
+  socialInsurance,
+  yearEndYear,
 } from './yearEndTax'
 
 describe('문턱·한도', () => {
@@ -158,5 +160,20 @@ describe('2026-12-01 점검', () => {
 
   it('낼 세금이 없으면 줄어드는 세금도 0', () => {
     expect(taxSavedBy(12_000_000, 1_000_000)).toBe(0)
+  })
+})
+
+describe('2027-01-02 점검 — 1·2월은 지난해에 쓴 돈', () => {
+  it('2월까지는 지난해, 3월부터 올해', () => {
+    expect(yearEndYear(new Date(2027, 0, 2))).toBe(2026)
+    expect(yearEndYear(new Date(2027, 1, 28))).toBe(2026)
+    expect(yearEndYear(new Date(2027, 2, 1))).toBe(2027)
+    expect(yearEndYear(new Date(2027, 11, 31))).toBe(2027)
+  })
+
+  it('4대보험료는 쓴 해의 요율로', () => {
+    // 5,000만: 2026 = 237.5만 + 179.75만 + 23.6만 + 45만, 2027 = 250만 + 179.75만 + 25.0만 + 50만
+    expect(socialInsurance(50_000_000, 2026)).toBe(4_858_692)
+    expect(socialInsurance(50_000_000, 2027)).toBe(5_047_353)
   })
 })

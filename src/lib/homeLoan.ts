@@ -13,13 +13,14 @@
  *   nhuf.molit.go.kr 내집마련디딤돌대출 안내, 2026-10-19 신규 신청분부터 (2026-12-01 확인)
  * - 디딤돌 방공제: 수도권 아파트만 차감, 연소득 4천 이하·3억 이하 예외, 신생아 특례 제외 (국토부 2024.11 관리방안, 매일신문 2026.10.10)
  * - 보금자리론: 주택금융공사 hf.go.kr (규제지역 LTV·DTI −10%p·실수요자 제외, 40·50년 나이, 체증식 만 40세 미만,
- *   규제지역 +0.2%p), 10월 아낌e 금리 (아시아경제 2026.9.28)
- * - 스트레스 DSR: 은행연합회 스트레스금리 공시(2026.6.30 기준, 2026.12.31까지) — 수도권·규제 3.0%, 지방 0.75%,
- *   혼합형(5년 고정) 80%·주기형(5년) 40%·변동 100%
+ *   규제지역 +0.2%p), 2027년 1월 아낌e 금리 (뉴데일리 2026.12.28 보도, 11월에 오른 뒤 동결)
+ * - 스트레스 DSR: 금융위 2026.12.10 · 은행연합회 2026.12.31 공시 (2027.1.1~6.30). 6월 말 공시가 나오면 다시 본다.
+ *   수도권·규제 3.0% × (변동 100% · 혼합 80% · 주기 40%) = 3단계, 지방 0.75% × (100% · 60% · 30%) = 2단계 유지
+ * - 순자산 5.39억: 주택도시기금 nhuf.molit.go.kr 상품 안내, 2027.1.1 신청분부터 (2027-01-02 확인)
  * - 수도권·규제 주담대 가격별 한도 15억 6억 / 25억 4억 / 그 이상 2억 (금융위 10.15 대책)
  * - 방공제 금액: 주택임대차보호법 시행령 최우선변제금
  */
-export const HOME_LOAN_BASE_DATE = '2026년 10월 20일'
+export const HOME_LOAN_BASE_DATE = '2027년 1월 2일'
 
 /** 체증식 최대 기간 — 보금자리론이 50년까지 되어도 체증식은 40년까지 */
 export const GRADUATED_MAX_YEARS = 40
@@ -44,7 +45,7 @@ export interface LoanFinderInput {
   first: boolean // 생애 처음 사는 집
   newly: boolean // 결혼 7년 이내
   baby: boolean // 2년 안에 출산
-  assetOk: boolean // 순자산 5.11억 이하
+  assetOk: boolean // 순자산 5.39억 이하
   worker: boolean // 근로소득자
   kids: 0 | 1 | 2 // 2 = 2명 이상
   deal: number // 매매가
@@ -98,7 +99,7 @@ export const RATE_TYPE: Record<RateType, { label: string; rate: number }> = {
   var: { label: '변동형', rate: 4.7 },
 }
 
-/** 스트레스 금리(%p) — 은행연합회 공시: 수도권·규제 3.0 × (변동 100% · 혼합 80% · 주기 40%), 지방 0.75 기준 */
+/** 스트레스 금리(%p) — 은행연합회 공시: 수도권·규제 3.0 × (변동 100% · 혼합 80% · 주기 40%), 지방 0.75 × (변동 100% · 혼합 60% · 주기 30%) */
 export const STRESS: Record<'capital' | 'local', Record<RateType, number>> = {
   capital: { var: 3.0, mix: 2.4, cycle: 1.2 },
   local: { var: 0.75, mix: 0.45, cycle: 0.23 },
@@ -125,14 +126,14 @@ const BABY_RATE_30: [number, number][] = [
   [2 * EOK, 4.5],
 ]
 
-/** 보금자리론 10월 아낌e 금리 (만기별) — 규제지역 +0.2%p, 우대금리 최대 1.0%p 별도 */
+/** 보금자리론 2027년 1월 아낌e 금리 (만기별) — 규제지역 +0.2%p, 우대금리 최대 1.0%p 별도 */
 const BOGEUM_RATE: Record<number, number> = {
-  10: 4.9,
-  15: 5.0,
-  20: 5.05,
-  30: 5.1,
-  40: 5.15,
-  50: 5.2,
+  10: 5.0,
+  15: 5.1,
+  20: 5.15,
+  30: 5.2,
+  40: 5.25,
+  50: 5.3,
 }
 
 const fromTable = (t: [number, number][], income: number) =>
@@ -281,7 +282,7 @@ function evaluate(i: LoanFinderInput, withPlans: boolean): { need: number; all: 
     const single = i.newly && income > incomeMax && lower > 0 && lower <= 6_000 * MAN
     const dtiIncome = single ? lower : income
     if (!noHome) b.push('세대원 모두 집이 없어야 해요')
-    if (!i.assetOk) b.push('순자산 5.11억 이하')
+    if (!i.assetOk) b.push('순자산 5.39억 이하')
     if (!areaOk) b.push('전용 85㎡ 이하 (수도권 밖 읍·면 100㎡)')
     if (low > priceMax) b.push(`집값 ${priceMax / EOK}억 이하`)
     if (income > incomeMax && !single)
@@ -327,7 +328,9 @@ function evaluate(i: LoanFinderInput, withPlans: boolean): { need: number; all: 
     if (!noHome) b.push('집이 없어야 해요 (1주택은 갈아타기만)')
     // 강의 57쪽 기준: 부부합산 1.3억 이하, 맞벌이 2억 이하 (2026-10-20 사용자 확인)
     if (income > (both ? 2 : 1.3) * EOK) b.push(`부부 소득 ${both ? '2억' : '1.3억'} 이하`)
-    if (!i.assetOk) b.push('순자산 5.11억 이하')
+    // 맞벌이 2억까지여도 한 사람이 1.3억을 넘으면 안 된다 (주택도시기금 안내, 2027-01-02 확인)
+    else if (both && Math.max(i.income1, i.income2) > 1.3 * EOK) b.push('한 사람 소득 1.3억 이하')
+    if (!i.assetOk) b.push('순자산 5.39억 이하')
     if (!areaOk) b.push('전용 85㎡ 이하')
     if (low > 9 * EOK) b.push('집값 9억 이하')
     const rate = fromTable(BABY_RATE_30, income) - localCut
@@ -414,7 +417,7 @@ function evaluate(i: LoanFinderInput, withPlans: boolean): { need: number; all: 
       note: notes.length ? notes.join(' · ') : undefined,
       blockers: b,
       rate,
-      rateNote: `10월 아낌e 금리${i.regulated ? ' + 규제지역 0.2%p' : ''} · 우대 최대 1.0%p (신혼 0.3, 2자녀 0.5 등)`,
+      rateNote: `1월 아낌e 금리${i.regulated ? ' + 규제지역 0.2%p' : ''} · 우대 최대 1.0%p (신혼 0.3, 2자녀 0.5 등)`,
       years,
       method,
       deduction: deductionLimit(i, true, years),

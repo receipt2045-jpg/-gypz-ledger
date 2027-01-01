@@ -16,6 +16,7 @@ const base: HomeCostInput = {
   over85: false,
   homesAfter: 1,
   firstHome: false,
+  under40: false,
   temporaryTwo: false,
   loan: 0,
   publicPrice: 0,
@@ -66,6 +67,20 @@ describe('집 살 때 드는 돈', () => {
   it('생애최초 — 12억 이하면 취득세 최대 200만원 감면', () => {
     const r = computeHomeCost({ ...base, price: 500_000_000, firstHome: true, adjusted: false })
     expect(r.groups[0].items[0].amount).toBe(3_000_000) // 500만 − 200만
+  })
+
+  it('생애최초 — 40세 미만이면 최대 300만원 감면 (2027년부터)', () => {
+    const r = computeHomeCost({
+      ...base,
+      price: 500_000_000,
+      firstHome: true,
+      under40: true,
+      adjusted: false,
+    })
+    expect(r.groups[0].items[0].amount).toBe(2_000_000) // 500만 − 300만
+    // 생애최초가 아니면 나이는 상관없다
+    const no = computeHomeCost({ ...base, price: 500_000_000, under40: true, adjusted: false })
+    expect(no.groups[0].items[0].amount).toBe(5_000_000)
   })
 
   it('대출이 있으면 약정서 인지세 반, 근저당 채권 부담', () => {

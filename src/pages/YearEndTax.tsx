@@ -17,6 +17,7 @@ import {
   cardSpentFromConfessions,
   cardSpentTotal,
   readYearEndInput,
+  yearEndYear,
   recommendCard,
   type MemberStatus,
   type YearEndInput as Saved,
@@ -36,7 +37,7 @@ export default function YearEndTax() {
 
   const names: [string, string] = [profile.member1Name, profile.member2Name]
   const set = (patch: Partial<Saved>) => {
-    const next = { ...v, ...patch, year: String(new Date().getFullYear()) }
+    const next = { ...v, ...patch, year: String(yearEndYear()) }
     setV(next)
     localStorage.setItem(YEAREND_SAVE_KEY, JSON.stringify(next))
   }
@@ -57,6 +58,9 @@ export default function YearEndTax() {
       ),
     [v.gross1, v.gross2, spent1, spent2, v.kidsTo, kidCount],
   )
+
+  /** 1·2월 — 지난해에 쓴 돈으로 보여 준다 */
+  const lastYear = yearEndYear() < new Date().getFullYear()
 
   const winnerName = advice.winner === 1 ? names[0] : advice.winner === 2 ? names[1] : null
 
@@ -143,9 +147,13 @@ export default function YearEndTax() {
                     <>
                       {/* 올해 쓴 금액 (선택) */}
                       <div className="space-y-3 rounded-card bg-card px-5 py-4 shadow-card">
-                        <h2 className="text-[15px] font-bold text-ink">올해 각자 카드로 쓴 돈</h2>
+                        <h2 className="text-[15px] font-bold text-ink">
+                          {lastYear ? `${yearEndYear()}년에` : '올해'} 각자 카드로 쓴 돈
+                        </h2>
                         <p className="-mt-1.5 text-[12px] text-cap">
-                          아직 모르면 비워 두세요. 넣으면 더 정확해져요.
+                          {lastYear
+                            ? '1·2월은 지난해 쓴 돈으로 정산하는 때예요. 3월부터 올해 쓴 돈으로 바뀌어요.'
+                            : '아직 모르면 비워 두세요. 넣으면 더 정확해져요.'}
                         </p>
                         {([0, 1] as const).map((i) => (
                           <div key={i} className="flex items-center gap-2.5">

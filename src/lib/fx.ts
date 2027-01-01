@@ -14,8 +14,8 @@ export const CURRENCY_SYMBOL: Record<Currency, string> = { KRW: '₩', USD: '$',
 // [통화]→KRW 환율. KRW는 항상 1.
 export type Rates = Record<Currency, number>
 
-// 환율 정보 없을 때 대략적인 폴백 (앱이 깨지지 않게)
-const FALLBACK: Rates = { KRW: 1, USD: 1380, EUR: 1490, JPY: 9.1 }
+// 환율 정보 없을 때 대략적인 폴백 (앱이 깨지지 않게, 2026-12-31 환율)
+const FALLBACK: Rates = { KRW: 1, USD: 1330, EUR: 1405, JPY: 8.2 }
 
 const CACHE_KEY = 'gypz-fx-rates'
 const TTL = 60 * 60 * 1000 // 1시간

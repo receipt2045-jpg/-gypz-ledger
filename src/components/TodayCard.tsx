@@ -62,9 +62,11 @@ export default function TodayCard({
   const over = budget > 0 && confessed > budget
 
   // ③ 카드 줄 — 연말정산 입력이 있으면 오늘 유리한 카드
-  const yearEnd = readYearEndInput()
+  // 오늘 긁는 돈은 올해 것이라, 1·2월에도 올해 쓴 돈으로 고른다 (연말정산 화면만 지난해)
+  const thisYear = new Date().getFullYear()
+  const yearEnd = readYearEndInput(thisYear)
   // 직접 넣은 사용액이 없으면 고백에 카드 주인을 남긴 만큼으로 본다
-  const cardFromApp = cardSpentFromConfessions(confessions)
+  const cardFromApp = cardSpentFromConfessions(confessions, String(thisYear))
   const hasSalary = yearEnd.gross1 > 0 && yearEnd.gross2 > 0
   const advice = hasSalary
     ? recommendCard(

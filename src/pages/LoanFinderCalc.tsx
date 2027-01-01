@@ -289,7 +289,7 @@ export default function LoanFinderCalc() {
               <Toggle
                 on={input.assetOk}
                 onChange={(v) => set({ assetOk: v })}
-                label="순자산 5.11억 이하"
+                label="순자산 5.39억 이하"
               />
               <Toggle on={input.worker} onChange={(v) => set({ worker: v })} label="근로소득자" />
             </div>
@@ -504,7 +504,7 @@ export default function LoanFinderCalc() {
       </div>
       <LoanTerms limits />
       <p className="px-1 text-[12px] leading-relaxed text-cap">
-        {HOME_LOAN_BASE_DATE} 원팀 프로젝트 강의 기준 어림값이에요. 금리는 소득·시기에 따라 달라지고
+        {HOME_LOAN_BASE_DATE}에 다시 확인한 숫자로 계산한 어림값이에요. 금리는 소득·시기에 따라 달라지고
         정책은 자주 바뀌니, 대출 받기 전 꼭 다시 확인하세요.
       </p>
     </CalcShell>

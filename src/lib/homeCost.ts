@@ -7,8 +7,8 @@
  *   다주택 중과(제13조의2): 조정대상지역 2주택 8%·3주택 이상 12%, 그 밖 3주택 8%·4주택 이상 12%. 일시적 2주택은 일반세율.
  * - 지방교육세: 일반세율이면 취득세액의 10%, 중과면 가액의 0.4%.
  * - 농어촌특별세: 전용 85㎡ 초과만 — 일반 0.2%, 중과 8%면 0.6%·12%면 1.0%.
- * - 생애최초 감면(지방세특례제한법 제36조의3): 12억 이하, 취득세 최대 200만원 (2028년 말까지).
- *   2026 지방세제 개편안의 '40세 미만 300만원'은 시행 전이라 넣지 않았다.
+ * - 생애최초 감면(지방세특례제한법 제36조의3): 12억 이하, 취득세 최대 200만원, 40세 미만은 300만원
+ *   (2027-01-01 취득분부터, 법률 제22178호, 2028년 말까지).
  * - 중개보수 상한(공인중개사법 시행규칙, 2021.10): 5천만 미만 0.6%(한도 25만) · 2억 미만 0.5%(80만) · 9억 미만 0.4%
  *   · 12억 미만 0.5% · 15억 미만 0.6% · 15억 이상 0.7%. 부가세 10% 별도(일반과세자).
  * - 인지세(인지세법): 주택 매매계약서 1억 이하 비과세 · 10억 이하 15만 · 초과 35만 — 매도·매수 반씩.
@@ -18,7 +18,7 @@
  * - 법무사 보수: 대한법무사협회 보수기준(2024.9.12) 소유권이전 기본보수 + 부가세, 대행·실비는 어림값.
  * - 등기신청수수료: 전자표준양식 15,000원.
  */
-export const HOME_COST_BASE_DATE = '2026년 10월'
+export const HOME_COST_BASE_DATE = '2027년 1월'
 
 export type BondRegion = 'metro' | 'other'
 
@@ -32,6 +32,8 @@ export interface HomeCostInput {
   /** 이 집을 사고 난 뒤 주택 수 (4 = 4주택 이상) */
   homesAfter: number
   firstHome: boolean
+  /** 사는 사람이 40세 미만 — 생애최초 감면이 300만원까지 */
+  under40: boolean
   /** 일시적 2주택 — 기존 집을 기한 안에 처분 */
   temporaryTwo: boolean
   loan: number
@@ -170,7 +172,7 @@ export function computeHomeCost(input: HomeCostInput) {
   let acq = (price * rate) / 100
   let firstHomeCut = 0
   if (input.firstHome && input.homesAfter === 1 && heavy === null && price <= 1_200_000_000) {
-    firstHomeCut = Math.min(acq, 2_000_000)
+    firstHomeCut = Math.min(acq, input.under40 ? 3_000_000 : 2_000_000)
     acq -= firstHomeCut
   }
   const eduTax = heavy !== null ? price * 0.004 : ((price * rate) / 100) * 0.1

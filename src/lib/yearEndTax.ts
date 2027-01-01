@@ -49,7 +49,7 @@ export function cardSpentFromConfessions(
     cardOwner?: 1 | 2
     createdAt: string
   }[],
-  year = String(new Date().getFullYear()),
+  year = String(yearEndYear()),
 ): [number, number] {
   let a = 0
   let b = 0
@@ -64,7 +64,15 @@ export function cardSpentFromConfessions(
   return [a, b]
 }
 
-export function readYearEndInput(): YearEndInput {
+/**
+ * 지금 연말정산에서 보는 해 — 1·2월은 지난해에 쓴 돈으로 정산하는 때라 지난해 (2027-01-02 점검).
+ * 예전엔 1월 1일이 되자마자 지난해 사용액이 지워져, 정작 연말정산 하는 달에 0원으로 보였다.
+ */
+export function yearEndYear(now = new Date()): number {
+  return now.getMonth() < 2 ? now.getFullYear() - 1 : now.getFullYear()
+}
+
+export function readYearEndInput(year = yearEndYear()): YearEndInput {
   try {
     const v: YearEndInput = {
       gross1: 0,
@@ -73,8 +81,8 @@ export function readYearEndInput(): YearEndInput {
       spent2: 0,
       ...JSON.parse(localStorage.getItem(YEAREND_SAVE_KEY) ?? '{}'),
     }
-    // 연봉은 그대로 두고, 지난해에 넣은 카드 사용액만 비운다
-    if (v.year && v.year !== String(new Date().getFullYear())) return { ...v, spent1: 0, spent2: 0 }
+    // 연봉은 그대로 두고, 다른 해에 넣은 카드 사용액만 비운다
+    if (v.year && v.year !== String(year)) return { ...v, spent1: 0, spent2: 0 }
     return v
   } catch {
     return { gross1: 0, gross2: 0, spent1: 0, spent2: 0 }
@@ -90,7 +98,7 @@ export const MEDICAL_THRESHOLD_RATE = 0.03
 export const CARD_RATE = {
   credit: 0.15, // 신용카드
   check: 0.3, // 체크카드·현금영수증
-  market: 0.4, // 전통시장·대중교통
+  market: 0.4, // 전통시장 (대중교통은 2026년에 쓴 돈까지)
 } as const
 
 /** 신용카드 등 소득공제 기본 한도 (공제금액 기준) */
@@ -104,14 +112,19 @@ export function cardDeductionLimit(gross: number, kids = 0): number {
 }
 
 /**
- * 근로자가 내는 4대보험료 (2026년) — 과세표준에서 빠진다.
- * 국민연금 4.75%(기준소득월액 상한 659만), 건강 3.595%, 장기요양 건강의 13.14%, 고용 0.9%.
+ * 근로자가 내는 4대보험료 — 과세표준에서 빠진다. 해마다 요율이 달라 쓴 해에 맞춘다.
+ * 2026년: 국민연금 4.75%(기준소득월액 상한 659만), 건강 3.595%, 장기요양 건강의 13.14%, 고용 0.9%.
+ * 2027년: 국민연금 5.0%, 건강 그대로, 장기요양 13.90%, 고용 1.0% (국민연금공단·건강보험공단·고용노동부, 2027-01-02 확인).
  * 2026-12-01 점검: 이걸 안 빼서 총급여 약 6,450만~7,080만은 세율이 24%로 나왔다(실제는 대부분 15%).
  */
-export function socialInsurance(gross: number): number {
-  const pension = Math.min(gross, 6_590_000 * 12) * 0.0475
+export function socialInsurance(gross: number, year = yearEndYear()): number {
+  const r =
+    year >= 2027
+      ? { pension: 0.05, care: 0.139, job: 0.01 }
+      : { pension: 0.0475, care: 0.1314, job: 0.009 }
+  const pension = Math.min(gross, 6_590_000 * 12) * r.pension
   const health = gross * 0.03595
-  return Math.round(pension + health + health * 0.1314 + gross * 0.009)
+  return Math.round(pension + health + health * r.care + gross * r.job)
 }
 
 /** 공제가 시작되는 사용액 */

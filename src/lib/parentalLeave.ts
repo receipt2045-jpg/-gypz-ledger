@@ -11,7 +11,7 @@ export const LEAVE_SAVE_KEY = 'moabuli.leaveSim.v2'
 
 export const RULES = {
   /** 기준일 — 숫자를 고칠 때 같이 올린다 */
-  updated: '2026-09-29',
+  updated: '2027-01-02',
   /** 육아휴직급여 하한 (월) */
   payFloor: 700_000,
   /** 한 명만 쉴 때 상한: 1~3개월 / 4~6개월 / 7개월~(통상임금 80%) */
@@ -29,7 +29,7 @@ export const RULES = {
   parentPayDaycare1: 0,
   /** 두 돌 뒤(24개월~)엔 부모급여가 끝나고, 집에서 보면 가정양육수당 월 10만원 */
   homeCareAllowance: 100_000,
-  /** 아동수당 (만 9세 미만) */
+  /** 아동수당 (2027년 만 10세 미만) */
   childAllowance: 100_000,
   /**
    * 가구당 양육비용 — 육아정책연구소 'KICCE 소비실태조사 2025'(7차년도, 2024년) 149.8만원.

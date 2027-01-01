@@ -65,6 +65,7 @@ export default function HomeCostCalc() {
     over85: false,
     homesAfter: 1,
     firstHome: false,
+    under40: false,
     temporaryTwo: false,
     loan: house?.loan ?? 0,
     publicPrice: 0,
@@ -164,6 +165,17 @@ export default function HomeCostCalc() {
                     className="h-4 w-4 accent-brand"
                   />
                   생애 처음 사는 집이에요 (부부 모두 집을 가져본 적 없음)
+                </label>
+              )}
+              {input.homesAfter === 1 && input.firstHome && (
+                <label className="flex items-center gap-2 pl-6 text-[13px] text-sub">
+                  <input
+                    type="checkbox"
+                    checked={input.under40}
+                    onChange={(e) => set({ under40: e.target.checked })}
+                    className="h-4 w-4 accent-brand"
+                  />
+                  사는 사람이 40세 미만이에요
                 </label>
               )}
               {input.homesAfter === 2 && (
