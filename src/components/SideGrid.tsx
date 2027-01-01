@@ -11,6 +11,7 @@ import {
   type SideKind,
 } from '../lib/sideIncome'
 import type { NewSideIncome } from '../lib/sideDb'
+import { defaultDayOf, ymOfDay } from '../lib/format'
 import CategoryPop from './CategoryPop'
 
 /**
@@ -114,8 +115,7 @@ export default function SideGrid({
   onUpdate: (id: string, patch: Partial<NewSideIncome>) => Promise<void>
   onRemove: (id: string) => Promise<void>
 }) {
-  const today = new Date().toLocaleDateString('sv-SE')
-  const defaultDate = today.startsWith(ym) ? today : `${ym}-01`
+  const defaultDate = defaultDayOf(ym)
   const [rows, setRows] = useState<Draft[]>([])
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null)
   const saving = useRef(new Set<string>())
@@ -216,7 +216,7 @@ export default function SideGrid({
     const text = e.clipboardData.getData('text/plain')
     if (!text.includes('\t') && !text.includes('\n')) return // 칸 하나 붙여넣기는 그대로
     e.preventDefault()
-    const { rows: got, skipped } = parsePastedRows(text, { year: ym.slice(0, 4), names, me })
+    const { rows: got, skipped } = parsePastedRows(text, { year: ym.slice(0, 4), names, me, ym })
     if (got.length === 0) {
       setMsg({ text: '붙여넣은 줄에서 날짜와 금액을 찾지 못했어요', ok: false })
       return
@@ -239,7 +239,7 @@ export default function SideGrid({
         /* 못 넣은 줄은 세지 않는다 */
       }
     }
-    const other = got.filter((r) => !r.earnedOn.startsWith(ym)).length
+    const other = got.filter((r) => ymOfDay(r.earnedOn) !== ym).length
     setMsg({
       text:
         `${saved}줄을 넣었어요` +
@@ -306,7 +306,7 @@ export default function SideGrid({
                       placeholder="11/3"
                       onChange={(e) => {
                         const text = e.target.value.slice(0, 12)
-                        const d = parseDateCell(text, ym.slice(0, 4))
+                        const d = parseDateCell(text, ym.slice(0, 4), ym)
                         patch(r.key, d ? { dateText: text, earnedOn: d } : { dateText: text })
                       }}
                       // 못 읽는 날짜를 두고 나가면 원래 날짜로 되돌린다

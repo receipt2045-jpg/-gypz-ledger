@@ -31,10 +31,15 @@ export function isFixedLike(group: CategoryGroup): boolean {
  * 충돌해 행이 엉뚱하게 보이고, 금액 수정·삭제가 두 행에 같이 먹는다.
  * 인덱스는 배열 순서가 유지되는 한 렌더마다 동일해서 입력 포커스도 안 튄다.
  */
-export function deriveItemsFromPrevious(prevItems: BudgetItem[], ym: string): BudgetItem[] {
+export function deriveItemsFromPrevious(
+  prevItems: BudgetItem[],
+  ym: string,
+  /** 정산을 끝낸 달이면 0원도 답이다 (해지한 보험). 끝내기 전의 0원은 '아직 안 적음'이라 계획값을 쓴다 */
+  prevClosed = false,
+): BudgetItem[] {
   return prevItems.map((it, i) => {
     const id = `${ym}-${it.group}-${it.category}-${it.member}-${i}`
-    const base = it.actual || it.planned
+    const base = effectiveAmount(it, prevClosed)
     if (isFixedLike(it.group)) {
       // income/saving/investment/fixed: planned = actual = 지난달 값
       return { ...it, id, planned: base, actual: base }
@@ -80,7 +85,7 @@ export function resolveLedger(ledgers: MonthlyLedger[], ym: string): MonthlyLedg
   if (prev) {
     return {
       ym,
-      items: deriveItemsFromPrevious(prev.items, ym),
+      items: deriveItemsFromPrevious(prev.items, ym, prev.closed),
       closed: false,
       ...(prev.contributions ? { contributions: { ...prev.contributions } } : {}),
     }

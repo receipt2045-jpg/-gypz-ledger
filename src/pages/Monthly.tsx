@@ -16,6 +16,7 @@ import { buildMonthlyCard } from '../lib/monthlyCard'
 import { openingYm, resolveLedger } from '../lib/carryover'
 import {
   currentYm,
+  defaultDayOf,
   formatWon,
   formatYmKorean,
   getMonthStartDay,
@@ -155,11 +156,10 @@ export default function Monthly() {
 
   // 비정기 지출 — 보는 달 것만 목록에, 합계는 올해 누적 (연간비 감각 유지)
   const monthOccasions = occasions.filter((o) => ymOfDay(o.date) === ym)
-  const yearOccasions = occasions.filter((o) => o.date.startsWith(ym.slice(0, 4)))
+  const yearOccasions = occasions.filter((o) => ymOfDay(o.date).startsWith(ym.slice(0, 4)))
   const occasionYearTotal = yearOccasions.reduce((a, o) => a + o.amount, 0)
-  // 추가 폼 기본 날짜: 보는 달이 이번 달이면 오늘, 아니면 그 달 1일
-  const today = new Date().toLocaleDateString('sv-SE')
-  const occasionDefaultDate = today.startsWith(ym) ? today : `${ym}-01`
+  // 추가 폼 기본 날짜: 보는 달이 이번 달이면 오늘, 아니면 그 달 첫날
+  const occasionDefaultDate = defaultDayOf(ym)
   // 소비 기록에 이미 적은 가끔 나가는 돈 — 비정기 지출 칸이 '없어요'라고만 해서 또 적게 됐다 (2027-01-01)
   const rareLogged = ['경조사', '여행', '세금', '자동차']
     .map((category) => ({
@@ -169,7 +169,9 @@ export default function Monthly() {
           (c) =>
             c.category === category &&
             // 주유·주차는 매달 쓰는 돈
-            !(category === '자동차' && /주유|기름|주차|세차|톨비|통행료|하이패스/.test(c.note ?? '')),
+            !(
+              category === '자동차' && /주유|기름|주차|세차|톨비|통행료|하이패스/.test(c.note ?? '')
+            ),
         )
         .reduce((sum, c) => sum + c.amount, 0),
     }))
