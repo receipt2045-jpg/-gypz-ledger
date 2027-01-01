@@ -204,7 +204,7 @@ export default function ChildBenefit() {
                   : '태어날 때 한 번 · 합계엔 안 넣었어요'}
               </span>
             </span>
-            <span className="tnum text-[17px] font-extrabold text-ink">{man(r.firstMeet)}만원</span>
+            <span className="tnum shrink-0 pl-2 text-[17px] font-extrabold text-ink">{man(r.firstMeet)}만원</span>
           </div>
         </div>
       </ShareSection>
