@@ -44,13 +44,18 @@ final class PaymentText {
     private static final Pattern AMOUNT = Pattern.compile("\\d[\\d,]*\\s*원");
     private static final Pattern PAID = Pattern.compile("승인|결제|취소|출금|사용");
     private static final Pattern NEVER =
-        Pattern.compile("\\(광고\\)|인증\\s*번호|인증\\s*코드|OTP|비밀번호");
+        Pattern.compile("\\(광고\\)|인증\\s*번호|인증\\s*코드|OTP|비밀번호|환불");
+    /** 카드값 청구·출금 — 서버의 BILL과 같게. '승인'이 있으면 결제 알림이다 (2027-01-02) */
+    private static final Pattern BILL =
+        Pattern.compile("(결제|카드|이용)\\s*대금|(결제|출금|납부)\\s*예정|결제\\s*하실|청구\\s*(금액|서|되|됩|예정)");
+    private static final Pattern APPROVED = Pattern.compile("승인(?!\\s*내역)");
 
     static boolean isPayment(String text) {
         return text != null
             && AMOUNT.matcher(text).find()
             && PAID.matcher(text).find()
-            && !NEVER.matcher(text).find();
+            && !NEVER.matcher(text).find()
+            && !(BILL.matcher(text).find() && !APPROVED.matcher(text).find());
     }
 
     /** 제목과 본문을 한 글로. 펼친 글이 있으면 그걸 쓴다(짧은 글은 '…'로 잘려 있다) */

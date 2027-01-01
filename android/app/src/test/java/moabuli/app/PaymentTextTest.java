@@ -21,6 +21,8 @@ public class PaymentTextTest {
         assertFalse(PaymentText.isPayment("인증번호 123456 결제 9,000원"));
         assertFalse(PaymentText.isPayment("결제 비밀번호를 바꿨어요"));
         assertFalse(PaymentText.isPayment("친구가 10,000원을 보냈어요"));
+        assertFalse(PaymentText.isPayment("[신한카드] 결제대금 1,200,000원 출금 완료"));
+        assertTrue(PaymentText.isPayment("[삼성카드] 승인 12,000원 대왕마트 결제예정금액 345,000원"));
         assertFalse(PaymentText.isPayment(null));
     }
 

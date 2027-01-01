@@ -100,7 +100,7 @@ describe('지출로 넣지 않는 알림', () => {
     })
   })
   it('이체·입금은 옮긴 돈', () => {
-    expect(parseAutoLog('[토스] 500,000원 이체 완료 (김결영)', RECEIVED)).toMatchObject({
+    expect(parseAutoLog('[토스] 500,000원 이체 완료 (홍길동)', RECEIVED)).toMatchObject({
       ok: false,
       reason: 'transfer',
     })
@@ -108,6 +108,31 @@ describe('지출로 넣지 않는 알림', () => {
       ok: false,
       reason: 'transfer',
     })
+  })
+  it('카드값 청구·출금은 지출로 또 적지 않는다 (2027-01-02)', () => {
+    for (const raw of [
+      '[신한카드] 결제대금 1,200,000원 출금 완료',
+      '[KB국민카드] 1/14 결제예정금액 2,345,000원',
+      '[현대카드] 1월 청구금액 540,300원',
+      '[삼성카드] 이번 달 결제하실 금액은 812,000원입니다',
+      '[토스] 카드대금 300,000원 출금',
+      '[롯데카드] 이용대금 명세서 410,000원 승인내역 보기',
+      '[네이버페이] 환불 완료 23,000원',
+      '(광고) 결제하면 3,000원 캐시백',
+    ])
+      expect(parseAutoLog(raw, RECEIVED), raw).toMatchObject({ ok: false, reason: 'not_payment' })
+  })
+  it('페이 머니 충전은 옮긴 돈, 전기차 충전소는 쓴 돈', () => {
+    expect(parseAutoLog('[카카오페이] 50,000원 충전 결제 완료', RECEIVED)).toMatchObject({
+      ok: false,
+      reason: 'transfer',
+    })
+    expect(ok('[현대카드] 승인 12,400원 일시불 12/19 19:20 강남전기차충전소').amount).toBe(12400)
+  })
+  it('승인 알림에 결제예정금액이 같이 와도 승인 금액을 적는다', () => {
+    expect(
+      ok('[삼성카드] 승인 12,000원 일시불 12/19 19:20 대왕마트 결제예정금액 345,000원').amount,
+    ).toBe(12000)
   })
   it('금액이 없으면 못 읽음', () => {
     expect(parseAutoLog('안녕하세요 이벤트 안내', RECEIVED)).toEqual({
