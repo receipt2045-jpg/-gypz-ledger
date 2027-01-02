@@ -1,8 +1,9 @@
 // 테스트 설정은 vitest.config.ts에 따로 있다 (여기 두면 rollup 타입과 충돌한다)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { defineConfig, type Plugin } from 'vite'
+import { createServer, defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { columnJsonLd, pageUrl, sitemapXml } from './src/lib/seoPages'
 
 /**
  * moabuli.com/news 링크 미리보기 (2026-10-06).
@@ -19,7 +20,15 @@ interface OgPage {
   image: string
   /** 글 한 편이면 article + 쓴 날 (어피티처럼, 2026-12-01) */
   published?: string
+  /** 검색 결과에 나올 제목·설명 — 없으면 title·description. 카톡 카드는 늘 title·description이다 (2027-01-02) */
+  seo?: { title: string; desc: string }
+  /** 검색엔진용 글 정보(JSON-LD) */
+  jsonLd?: string
+  /** 본문까지 미리 그려 둘 때의 앱 주소 (src/prerender.tsx, src/App.tsx PRERENDERED와 짝) */
+  render?: string
 }
+
+const HOME_IMAGE = 'https://moabuli.com/og-image.png?v=2'
 
 const OG_PAGES: OgPage[] = [
   {
@@ -128,6 +137,73 @@ const OG_PAGES: OgPage[] = [
     description: '우리집 식비 기준만 정하면 메인·서브·국 한 상과 3일 장보기 목록을 짜 드려요. 아기 식판·제철 달력까지.',
     image: 'https://moabuli.com/og-recipes.png?v=3',
   },
+  // ── 2027-01-02 검색 개선: 아래는 홈 제목을 그대로 쓰고 있어서 홈의 복사본처럼 보였다 ──
+  {
+    dir: 'leave',
+    title: '육아휴직하면 매달 얼마 남을까? 육아휴직 생활비 계산기',
+    description: '우리집 월급과 생활비를 넣으면 휴직 기간 한 달 살림을 미리 계산해요. 가입 없이 바로 써요.',
+    image: HOME_IMAGE,
+  },
+  {
+    dir: 'gift-guide',
+    title: '아이 통장 증여 신고 방법, 한도부터 홈택스 순서까지',
+    description: '얼마까지 세금이 없는지, 0원이어도 왜 신고하는지, 증여계약서 쓰는 법과 홈택스 신고 순서를 정리했어요.',
+    image: HOME_IMAGE,
+  },
+  {
+    dir: 'child-benefit',
+    title: '부모급여·아동수당 계산기, 앞으로 몇 달 더 받을까',
+    description: '아이 생일만 넣으면 남은 달과 앞으로 받을 금액을 계산해요.',
+    image: HOME_IMAGE,
+  },
+  {
+    dir: 'qna',
+    title: '돈 고민 묻고 답하기 · 부부 돈관리와 내집마련',
+    description: '통장 합치기, 생활비, 내집마련, 연말정산까지 자주 묻는 것을 모았어요. 질문을 남기면 결영이네가 답해요.',
+    image: HOME_IMAGE,
+  },
+  {
+    dir: 'calc/home-loan',
+    title: '우리 조건에 맞는 내집마련 대출 찾기 · 신생아 특례·디딤돌·보금자리론',
+    description: '소득과 집값을 넣고 신생아 특례, 디딤돌, 보금자리론을 한 번에 비교해요.',
+    image: HOME_IMAGE,
+  },
+  {
+    dir: 'calc/home-cost',
+    title: '집 살 때 드는 비용 계산기 · 취득세·중개수수료·이사비',
+    description: '집값 말고 잔금날 더 드는 돈을 미리 계산해요.',
+    image: HOME_IMAGE,
+  },
+  {
+    dir: 'calc/loan',
+    title: '대출 이자 계산기 · 매달 갚는 돈과 총이자',
+    description: '대출금과 금리를 넣으면 매달 갚는 돈, 다 갚을 때까지 이자, 금리가 1%p 오를 때를 계산해요.',
+    image: HOME_IMAGE,
+  },
+  {
+    dir: 'calc/retire',
+    title: '노후 자금 계산기 · 지금 얼마씩 모아야 할까',
+    description: '지금 모으는 돈으로 노후에 얼마 쓸 수 있는지, 원하는 생활비면 얼마를 모아야 하는지 계산해요.',
+    image: HOME_IMAGE,
+  },
+  {
+    dir: 'year-end-tax',
+    title: '맞벌이 연말정산 카드, 누구 카드로 쓸까',
+    description: '부부 두 사람의 연봉과 카드 사용액으로 누구 카드를 쓰는 게 나은지 비교해요.',
+    image: HOME_IMAGE,
+  },
+  {
+    dir: 'consult',
+    title: '결영이네 내집마련 1:1 상담',
+    description: '우리 예산으로 어떤 집을 살 수 있을지 결영이네와 같이 봐요.',
+    image: HOME_IMAGE,
+  },
+  {
+    dir: 'story',
+    title: '원팀 프로젝트 이야기 · 앞 기수 부부들은 이렇게 했어요',
+    description: '부부가 한 팀으로 돈관리를 시작한 이야기를 모았어요.',
+    image: HOME_IMAGE,
+  },
 ]
 
 // 결영이네 칼럼(카페 글 옮김, 2026-12-01) — moabuli.com/column/<카페 글 번호> 미리보기. 그림은 카페 표지
@@ -141,21 +217,49 @@ for (const c of existsSync(COLUMN_INDEX)
       sub: string
       date: string
       cover?: string
+      board: string
+      writer: string
     }[])
   : []) {
+  const file = join(process.cwd(), 'public/columns', `${c.id}.json`)
+  const body = existsSync(file)
+    ? (JSON.parse(readFileSync(file, 'utf-8')) as {
+        seo?: { title: string; desc: string }
+        faq?: { q: string; a: string }[]
+      })
+    : {}
+  const image = `https://moabuli.com/og/column/${c.id}.jpg?v=5`
   OG_PAGES.push({
     dir: `column/${c.id}`,
     // 어피티처럼 제목은 글 제목만 — 사이트 이름(결영이네)은 og:site_name 으로 (2026-12-01)
     title: ogText(c.title),
     description: ogText(c.sub),
     // 칼럼마다 사진 + 짧은 한 줄 제목 (public/og/column/<id>.jpg, 2026-12-08 결영 확정: 페이퍼로지 · 파란 단어)
-    image: `https://moabuli.com/og/column/${c.id}.jpg?v=5`,
+    image,
     published: c.date,
+    seo: { title: ogText(`${body.seo?.title ?? c.title} | 모아불리`), desc: ogText(body.seo?.desc ?? c.sub) },
+    jsonLd: columnJsonLd({ ...c, desc: body.seo?.desc ?? c.sub, image, faq: body.faq }),
+    render: `/column/${c.id}`,
   })
 }
 
+/** 본문까지 미리 그려 둘 자료 — 로그인 없이 열리고, 들어온 사람과 상관없이 첫 화면이 같은 것(휴직 계산기는 보낸 사람 숫자로 열려서 뺐다) */
+const RENDER: Record<string, string> = {
+  column: '/share?t=칼럼', // 칼럼 82편 링크가 다 있는 목록
+  share: '/share',
+  ...Object.fromEntries(
+    ['qna', 'gift-guide', 'child-benefit', 'jeonse', 'gold', 'coupang', 'toothpaste', 'moraxella', 'happy-house', 'japan-bag'].map((d) => [d, `/${d}`]),
+  ),
+}
+for (const p of OG_PAGES) p.render ??= RENDER[p.dir]
+
+/** 자료 목록에서 숨긴 것(lib/shares.ts HIDE_MONEYGRAB)은 검색에도 따로 알리지 않는다 */
+const NOT_IN_SITEMAP = new Set(['cofix'])
+/** 앱 화면이 아니라 따로 만든 페이지 (public/) */
+const STATIC_PAGES = ['oneteam', 'book', 'guide']
+
 function ogHtml(html: string, page: OgPage): string {
-  const url = `https://moabuli.com/${page.dir}`
+  const url = pageUrl(page.dir)
   const set = (attr: string, key: string, value: string) => {
     const re = new RegExp(`(<meta ${attr}="${key}" content=")[^"]*(")`)
     if (!re.test(html)) throw new Error(`index.html에 ${key} 태그가 없어요`)
@@ -165,7 +269,7 @@ function ogHtml(html: string, page: OgPage): string {
   set('property', 'og:description', page.description)
   set('property', 'og:image', page.image)
   set('property', 'og:url', url)
-  set('name', 'description', page.description)
+  set('name', 'description', page.seo?.desc ?? page.description)
   set('name', 'twitter:title', page.title)
   set('name', 'twitter:description', page.description)
   set('name', 'twitter:image', page.image)
@@ -179,23 +283,70 @@ function ogHtml(html: string, page: OgPage): string {
     )
   }
   html = html.replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${url}$2`)
-  return html.replace(/<title>[^<]*<\/title>/, `<title>${page.title}</title>`)
+  if (page.jsonLd) html = html.replace('</head>', () => `  ${page.jsonLd}\n  </head>`)
+  return html.replace(/<title>[^<]*<\/title>/, `<title>${page.seo?.title ?? page.title}</title>`)
 }
+
+/** 화면을 미리 그리는 도구 — 앱과 같은 코드로 그려서, 앱이 이어받을 때 모양이 안 바뀐다 */
+async function renderer(mode: string) {
+  const server = await createServer({
+    configFile: false,
+    mode,
+    logLevel: 'error',
+    appType: 'custom',
+    plugins: [react()],
+    server: { middlewareMode: true, hmr: false, watch: null },
+    optimizeDeps: { noDiscovery: true, include: [] },
+    // react-router-dom은 react-router를 그대로 다시 내보내는 껍데기인데, 노드에선 옛 방식(CJS) 파일이 잡혀 이름을 못 찾는다
+    resolve: {
+      alias: { 'react-router-dom': join(process.cwd(), 'node_modules/react-router/dist/production/index.mjs') },
+    },
+  })
+  const { prerender } = (await server.ssrLoadModule('/src/prerender.tsx')) as {
+    prerender: (path: string, body?: unknown) => Promise<string>
+  }
+  return { prerender, close: () => server.close() }
+}
+
+const ROOT = '<div id="root"></div>'
 
 function ogPages(): Plugin {
   let outDir = 'dist'
+  let mode = 'production'
   return {
     name: 'og-pages',
     apply: 'build',
     configResolved(c) {
       outDir = c.build.outDir
+      mode = c.mode
     },
-    closeBundle() {
+    async closeBundle() {
       const html = readFileSync(join(outDir, 'index.html'), 'utf-8')
-      for (const page of OG_PAGES) {
-        mkdirSync(join(outDir, page.dir), { recursive: true })
-        writeFileSync(join(outDir, page.dir, 'index.html'), ogHtml(html, page))
+      if (!html.includes(ROOT)) throw new Error('index.html에 빈 root 칸이 없어요')
+      const r = await renderer(mode)
+      try {
+        for (const page of OG_PAGES) {
+          let out = ogHtml(html, page)
+          if (page.render) {
+            const id = /^column\/(\d+)$/.exec(page.dir)?.[1]
+            const body: unknown = id && JSON.parse(readFileSync(join(process.cwd(), 'public/columns', `${id}.json`), 'utf-8'))
+            const shown = await r.prerender(page.render, body || undefined)
+            out = out.replace(ROOT, () => `<div id="root" data-page="/${page.dir}">${shown}</div>`)
+          }
+          mkdirSync(join(outDir, page.dir), { recursive: true })
+          writeFileSync(join(outDir, page.dir, 'index.html'), out)
+        }
+      } finally {
+        await r.close()
       }
+      writeFileSync(
+        join(outDir, 'sitemap.xml'),
+        sitemapXml([
+          { dir: '' },
+          ...STATIC_PAGES.map((dir) => ({ dir })),
+          ...OG_PAGES.filter((p) => !NOT_IN_SITEMAP.has(p.dir)).map((p) => ({ dir: p.dir, date: p.published })),
+        ]),
+      )
       // 칼럼 목록 — 화면을 앱에 담은 아이폰 앱이 새 칼럼을 여기서 받아 간다 (lib/columnsLive.ts, 2026-12-21)
       if (existsSync(COLUMN_INDEX)) {
         mkdirSync(join(outDir, 'columns'), { recursive: true })

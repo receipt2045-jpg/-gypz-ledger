@@ -33,6 +33,28 @@ const Share = lazyPage(() => import('./pages/Share'))
 const PublicNews = lazyPage(() => import('./pages/PublicNews'))
 const YearReview = lazyPage(() => import('./pages/YearReview'))
 
+/** 배포할 때 본문까지 미리 그려 두는 화면 (src/prerender.tsx) — 이 화면 파일을 먼저 받아야 깜빡임 없이 이어받는다 */
+const PRERENDERED: [RegExp, { preload: () => Promise<void> }][] = [
+  [/^\/column\/\d+$/, Column],
+  [/^\/(column|share)$/, Share],
+  [/^\/qna$/, Qna],
+  [/^\/gift-guide$/, GiftGuide],
+  [/^\/child-benefit$/, ChildBenefit],
+  [/^\/jeonse$/, JeonseWolse],
+  [/^\/gold$/, Gold],
+  [/^\/coupang$/, Coupang],
+  [/^\/toothpaste$/, Toothpaste],
+  [/^\/moraxella$/, Moraxella],
+  [/^\/happy-house$/, HappyHouse],
+  [/^\/japan-bag$/, JapanBag],
+]
+
+/** 그 주소의 화면 파일을 받는다 — 미리 그려 두지 않는 주소면 null */
+export function preloadPage(path: string): Promise<void> | null {
+  const p = path.split('?')[0].replace(/\/+$/, '')
+  return PRERENDERED.find(([re]) => re.test(p))?.[1].preload() ?? null
+}
+
 export default function App() {
   return (
     <>

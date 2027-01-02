@@ -24,6 +24,7 @@ export default function ShareArticle({
   toc,
   children,
   sources,
+  skip,
 }: {
   kind: 'guide' | 'calc'
   hero: ReactNode
@@ -33,6 +34,8 @@ export default function ShareArticle({
   toc?: { no: number; title: string }[]
   children: ReactNode
   sources: ReactNode
+  /** 맨 끝 '이런 자료도 있어요'에서 뺄 자료 주소 */
+  skip?: string[]
 }) {
   const navigate = useNavigate()
   const item = shareOfPath(useLocation().pathname)
@@ -63,7 +66,7 @@ export default function ShareArticle({
           )}
 
           <div className="lg:pt-6">
-            <ShareMore wide />
+            <ShareMore wide skip={skip} />
           </div>
           <OneTeamCard square onStory={() => navigate('/story')} />
           <div className="px-1 pt-2 text-[12px] leading-relaxed text-cap lg:max-w-[760px]">

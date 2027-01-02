@@ -14,10 +14,11 @@ export const SITE = 'https://moabuli.com'
 export const OUR_HOSTS = new Set(['moabuli.com', 'www.moabuli.com'])
 
 /** 앱 안에 담긴 화면인가 (앱이면서 주소가 moabuli.com이 아닐 때) */
-export function bundledApp(origin = window.location.origin): boolean {
+export function bundledApp(origin?: string): boolean {
+  // 앱이 아니면 window를 보지 않는다 — 배포할 때 화면을 미리 그리는 곳(src/prerender.tsx)엔 window가 없다
   if (!Capacitor.isNativePlatform()) return false
   try {
-    return !OUR_HOSTS.has(new URL(origin).hostname)
+    return !OUR_HOSTS.has(new URL(origin ?? window.location.origin).hostname)
   } catch {
     return true
   }

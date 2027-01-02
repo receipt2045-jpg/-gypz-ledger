@@ -215,7 +215,8 @@
   setTimeout(function () {
     if (errors.length) show()
     // 안내가 준비되기 전에 난 오류는 위에서 못 듣는다 — 앱이 시작 안 했으면 파일을 한 번 살핀다
-    if (rootEmpty() && !window.__mbStart) heal()
+    // (본문을 미리 그려 둔 칼럼은 화면이 비어 있지 않아도 앱이 시작 안 했으면 살핀다, 2027-01-02)
+    if (!window.__mbStart) heal()
   }, 3000)
   setTimeout(show, IN_APP.test(navigator.userAgent || '') ? 3000 : 12000)
 })()

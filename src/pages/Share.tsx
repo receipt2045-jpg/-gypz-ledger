@@ -6,6 +6,7 @@ import { oneteamHidden } from '../lib/groble'
 import SiteFooter from '../components/SiteFooter'
 import { ShareCover } from '../components/CuteArt'
 import ShareNav from '../components/ShareNav'
+import SiteLink from '../components/SiteLink'
 import { openShare } from '../components/ShareMore'
 import { useLedgerStore } from '../lib/store'
 import { useIsPc } from '../lib/useIsPc'
@@ -257,8 +258,9 @@ function Hero({
       >
         {items.map((s) => (
           <div key={s.slug} className="w-full shrink-0 snap-start">
-            <button
-              onClick={() => open(s)}
+            <SiteLink
+              to={s.path}
+              onOpen={() => open(s)}
               className="block w-full text-left active:opacity-80 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center"
             >
               <Cover
@@ -278,7 +280,7 @@ function Hero({
                   더 보기
                 </span>
               </div>
-            </button>
+            </SiteLink>
           </div>
         ))}
       </div>
@@ -333,15 +335,16 @@ function OneTeamBand({ popular, open }: { popular: ShareItem[]; open: (s: ShareI
           <ol>
             {popular.map((s, i) => (
               <li key={s.slug} className="border-b border-line last:border-b-0">
-                <button
-                  onClick={() => open(s)}
+                <SiteLink
+                  to={s.path}
+                  onOpen={() => open(s)}
                   className="flex w-full items-center gap-3 py-3 text-left hover:opacity-70"
                 >
                   <span className="tnum w-3 shrink-0 text-[16px] font-bold text-brand">
                     {i + 1}
                   </span>
                   <span className="text-[15px] font-bold leading-snug text-ink">{s.title}</span>
-                </button>
+                </SiteLink>
               </li>
             ))}
           </ol>
@@ -421,7 +424,7 @@ function Section({
 /** 칸 카드 — 표지, 주제·날짜, 제목 (PC는 설명 두 줄까지) */
 function Tile({ item, isPc, onOpen }: { item: ShareItem; isPc: boolean; onOpen: () => void }) {
   return (
-    <button onClick={onOpen} className="text-left hover:opacity-80">
+    <SiteLink to={item.path} onOpen={onOpen} className="block text-left hover:opacity-80">
       <Cover item={item} className="aspect-[3/2] rounded-xl" art="w-[48%]" share={isPc} />
       <p className="mt-2 text-[12.5px] text-cap">
         {item.category} · {shareDay(item.date)}
@@ -432,15 +435,16 @@ function Tile({ item, isPc, onOpen }: { item: ShareItem; isPc: boolean; onOpen: 
       {isPc && (
         <p className="mt-1 line-clamp-2 text-[13.5px] leading-relaxed text-sub">{item.sub}</p>
       )}
-    </button>
+    </SiteLink>
   )
 }
 
 /** 폰 비교·정리 — 왼쪽 작은 표지 + 오른쪽 글 */
 function Row({ item, onOpen }: { item: ShareItem; onOpen: () => void }) {
   return (
-    <button
-      onClick={onOpen}
+    <SiteLink
+      to={item.path}
+      onOpen={onOpen}
       className="flex w-full items-center gap-3.5 border-b border-line py-3 text-left last:border-b-0 active:opacity-70"
     >
       <Cover
@@ -457,7 +461,7 @@ function Row({ item, onOpen }: { item: ShareItem; onOpen: () => void }) {
           {item.title}
         </span>
       </span>
-    </button>
+    </SiteLink>
   )
 }
 
@@ -518,24 +522,24 @@ function ListView({
         {isPc ? (
           <div className="mt-6 grid grid-cols-3 items-start gap-x-6 gap-y-10">
             {shown.map((s) => (
-              <button key={s.slug} onClick={() => open(s)} className="text-left hover:opacity-80">
+              <SiteLink key={s.slug} to={s.path} onOpen={() => open(s)} className="block text-left hover:opacity-80">
                 <Cover item={s} className="aspect-[3/2] rounded-2xl" art="w-[44%]" share />
                 <p className="mt-3 text-[13px] text-cap">{s.category}</p>
                 <p className="mt-0.5 text-[18px] font-extrabold leading-snug text-ink">{s.title}</p>
                 <p className="mt-1 line-clamp-2 text-[14.5px] leading-relaxed text-sub">{s.sub}</p>
                 <Meta item={s} views={views} />
-              </button>
+              </SiteLink>
             ))}
           </div>
         ) : (
           <div className="mt-5 space-y-9">
             {shown.map((s) => (
-              <button key={s.slug} onClick={() => open(s)} className="block w-full text-left">
+              <SiteLink key={s.slug} to={s.path} onOpen={() => open(s)} className="block w-full text-left">
                 <Cover item={s} className="aspect-[16/9] rounded-2xl" art="w-[40%]" share />
                 <p className="mt-3 text-[18px] font-extrabold leading-snug text-ink">{s.title}</p>
                 <p className="mt-1 text-[14.5px] leading-relaxed text-sub">{s.sub}</p>
                 <Meta item={s} views={views} />
-              </button>
+              </SiteLink>
             ))}
           </div>
         )}

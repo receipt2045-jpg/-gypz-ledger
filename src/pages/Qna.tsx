@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, EyeOff, Flag, Share2, Trash2 } from 'lucide-react'
 import SiteFooter from '../components/SiteFooter'
+import SiteLink from '../components/SiteLink'
+import { QNA_FAQ } from '../lib/qnaFaq'
 import { supabase } from '../lib/supabase'
 import { ONETEAM_URL } from '../components/CalcShell'
 import { oneteamHidden } from '../lib/groble'
@@ -145,6 +147,8 @@ function QnaList() {
         <ChevronRight size={18} />
       </button>
 
+      <Faq />
+
       <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist">
         {[null, ...QNA_CATEGORIES.map((c) => c.key)].map((k) => (
           <button
@@ -205,6 +209,37 @@ function QnaList() {
         </button>
       ))}
     </div>
+  )
+}
+
+/** 자주 묻는 것 (2027-01-02 검색 개선) — 질문을 남기기 전에 이미 써 둔 답부터. 누르면 펼쳐진다 */
+function Faq() {
+  return (
+    <section aria-label="자주 묻는 것" className="rounded-card bg-white px-4 py-1 shadow-card">
+      <h2 className="pb-1 pt-3 text-[15px] font-bold text-ink">자주 묻는 것</h2>
+      <div className="divide-y divide-line">
+        {QNA_FAQ.map((g) => (
+          <details key={g.title} className="group">
+            <summary className="flex cursor-pointer list-none items-center justify-between py-3 text-[14.5px] font-bold text-ink [&::-webkit-details-marker]:hidden">
+              {g.title}
+              <ChevronRight size={17} className="text-cap transition group-open:rotate-90" />
+            </summary>
+            <ul className="pb-2">
+              {g.items.map((i) => (
+                <li key={i.q}>
+                  <SiteLink
+                    to={i.to}
+                    className="block py-2 text-[14px] leading-snug text-sub underline decoration-line underline-offset-4 active:text-ink"
+                  >
+                    {i.q}
+                  </SiteLink>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))}
+      </div>
+    </section>
   )
 }
 

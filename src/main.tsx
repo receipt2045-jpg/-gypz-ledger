@@ -1,7 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'
-import App from './App'
+import App, { preloadPage } from './App'
 import ErrorBoundary from './components/ErrorBoundary'
 import './index.css'
 import { applyTheme } from './lib/theme'
@@ -11,6 +11,7 @@ import { installNativeShell } from './lib/nativeShell'
 import { installPush } from './lib/pushNative'
 import { appReturnUrl, showAppReturn } from './lib/appReturn'
 import { startColumnsLive } from './lib/columnsLive'
+import { fetchColumn } from './lib/columns'
 import { onPreloadError } from './lib/chunkReload'
 import { watchDrafts } from './lib/formDraft'
 
@@ -59,13 +60,35 @@ if (backToApp) {
   showAppReturn(backToApp, document.getElementById('root')!)
 } else {
   // GitHub Pages는 SPA 경로 새로고침 시 404를 반환하므로 해시 라우팅 사용
-  ReactDOM.createRoot(document.getElementById('root')!).render(
-    <React.StrictMode>
-      <ErrorBoundary>
-        <HashRouter>
-          <App />
-        </HashRouter>
-      </ErrorBoundary>
-    </React.StrictMode>,
-  )
+  const start = () =>
+    ReactDOM.createRoot(document.getElementById('root')!).render(
+      <React.StrictMode>
+        <ErrorBoundary>
+          <HashRouter>
+            <App />
+          </HashRouter>
+        </ErrorBoundary>
+      </React.StrictMode>,
+    )
+  const ready = takeOver()
+  if (ready) void ready.then(start)
+  else start()
+}
+
+/**
+ * 칼럼처럼 본문까지 미리 그려 둔 페이지(src/prerender.tsx, 2027-01-02)면, 화면 파일과 글을 받을 때까지
+ * 그려 둔 글을 그대로 보여 주다가 한 번에 바꾼다 — 바로 시작하면 읽던 글이 빙글빙글 도는 화면으로 바뀐다.
+ * 못 받거나 8초가 넘으면 그냥 시작한다(못 받았다는 안내는 앱이 한다).
+ */
+function takeOver(): Promise<unknown> | null {
+  const path = document.getElementById('root')!.dataset.page
+  const now = window.location.hash.slice(1).split('?')[0].replace(/\/+$/, '')
+  if (!path || path !== now) return null
+  const page = preloadPage(path)
+  if (!page) return null
+  const id = Number(/^\/column\/(\d+)$/.exec(path)?.[1])
+  return Promise.race([
+    Promise.all([page, id ? fetchColumn(id) : null]).catch(() => undefined),
+    new Promise((r) => setTimeout(r, 8000)),
+  ])
 }

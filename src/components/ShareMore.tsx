@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react'
 import { isNewShare, otherShares, type ShareItem } from '../lib/shares'
 import ShareOffer from './ShareOffer'
 import { ShareCover } from './CuteArt'
+import SiteLink from './SiteLink'
 
 /**
  * 자료 맨 끝 '이런 자료도 있어요' (2026-10-24, 토스피드 '관련 콘텐츠' 따라) —
@@ -10,10 +11,19 @@ import { ShareCover } from './CuteArt'
  * 지금 보는 자료는 주소로 알아서 뺀다.
  */
 /** wide: PC에서 네 칸 (자료 글 맨 끝처럼 넓은 자리) */
-export default function ShareMore({ wide = false }: { wide?: boolean }) {
+export default function ShareMore({
+  wide = false,
+  skip = [],
+}: {
+  wide?: boolean
+  /** 바로 위 '이어서 읽기'에 나온 글은 또 보이지 않게 */
+  skip?: string[]
+}) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const items = otherShares(pathname, 4)
+  const items = otherShares(pathname, 4 + skip.length)
+    .filter((s) => !skip.includes(s.path))
+    .slice(0, 4)
   if (items.length === 0) return null
 
   return (
@@ -50,7 +60,7 @@ export function openShare(navigate: (to: string) => void, to: string) {
 /** 썸네일 위, 분류(회색 작은 글씨), 제목(굵게) — 토스피드 관련 콘텐츠 카드 */
 export function ShareTile({ item, onOpen }: { item: ShareItem; onOpen: () => void }) {
   return (
-    <button onClick={() => onOpen()} className="text-left active:opacity-70">
+    <SiteLink to={item.path} onOpen={onOpen} className="block text-left active:opacity-70">
       <ShareCover item={item} className="aspect-[3/2] rounded-xl" art="w-[46%]">
         {isNewShare(item) && (
           <span className="absolute left-2 top-2 rounded bg-danger px-1.5 py-px text-[10px] font-bold text-white">
@@ -62,6 +72,6 @@ export function ShareTile({ item, onOpen }: { item: ShareItem; onOpen: () => voi
       <p className="mt-0.5 line-clamp-2 text-[15px] font-bold leading-snug text-ink">
         {item.title}
       </p>
-    </button>
+    </SiteLink>
   )
 }

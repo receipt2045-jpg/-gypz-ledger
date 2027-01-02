@@ -21,6 +21,10 @@
    - 사진 `{ t: 'img', src: '/columns/img/<번호>/<n>.jpg', cap? }` — 첨부 사진은 `public/columns/img/<번호>/`에 넣는다
      (사이트 보안 설정상 우리 주소 사진은 그냥 열린다)
    - 인사말·"렛츠고"·해시태그는 뺀다. 원고 문장은 고치지 않는다(맞춤법만, 고치면 결영에게 알린다).
+   - 검색용 정보 (2027-01-02~) — `blocks` 뒤에 같이 적는다. 화면 제목과 카톡 카드는 원고 제목 그대로다. 없어도 글은 올라간다.
+     `seo: { title, desc }` 네이버에서 찾을 말을 앞에 둔 제목(45자 안, 다른 칼럼과 겹치지 않게)과 설명(80자 안팎),
+     `faq: [{ q, a }]` 본문에 답이 있는 질문 1~2개(본문에 없는 내용·숫자는 쓰지 않는다),
+     `related: [{ title, to: '/column/<번호>/' }]` 이어서 읽을 글 2~3개(주소 끝에 `/`).
 4. `columns.json`에 한 줄 더하기: `{ id, title, sub(첫 문단 90자), date, board, category, writer, minutes, coverText, source: "moabuli" }`
    - category: 부동산 → 내집마련, 주식·부자 마인드 → 재테크, 절약·부수입 → 짠테크
 5. 썸네일·미리보기 그림: `node scripts/columns/og-cards.cjs <번호>` (크롬이 있는 PC에서. 글꼴은 저장소에 있다)
@@ -85,6 +89,7 @@ node scripts/columns/og-cards.cjs 1648   # 새 글 미리보기 그림
      - `[사진 N: …]`·`[사진: …]`·`[내 사진: …]` 줄 자체는 **본문 글로 올리지 않는다.**
      - `[사진]` 줄이 하나도 없고 붙인 사진도 없으면, 첫 소제목 앞에 `unsplash` 사진 한 장을 넣는다.
    - **원고 문장은 고치지 않는다.** 인사말·"렛츠고"·해시태그·이모지 줄만 뺀다. 맞춤법을 고쳤으면 메모에 적는다.
+   - A-3의 검색용 정보(`seo`·`faq`·`related`)도 본문을 읽고 같이 적는다.
    - date는 올리는 날(한국 시간), minutes는 글자 수 ÷ 500 올림.
 6. `scripts/columns/thumb-photos.json`의 `tags`에 `"<번호>": ["목록 한 줄", "파란 단어"]`.
 7. `COLUMN_OG_LATER=1 npx vitest run src/lib/columns.test.ts src/lib/thumbs.test.ts` 통과 확인. vitest가 없다고 나오면 먼저

@@ -23,6 +23,7 @@ export function installKind(
 
 /** 이미 앱(또는 홈 화면에 추가한 아이콘)으로 보는 중이면 어디에도 안 보인다 */
 export function installHidden(): boolean {
+  if (typeof window === 'undefined') return false // 배포할 때 미리 그리는 화면 (src/prerender.tsx)
   return (
     isNative() ||
     !!window.matchMedia?.('(display-mode: standalone)').matches ||

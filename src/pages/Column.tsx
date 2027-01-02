@@ -1,8 +1,10 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
-import { ArrowRight, ExternalLink } from 'lucide-react'
+import { ArrowRight, ChevronRight, ExternalLink } from 'lucide-react'
 import ShareArticle, { ShareHero, ShareSection } from '../components/ShareArticle'
+import SiteLink from '../components/SiteLink'
 import {
+  cachedColumn,
   cafeArticleUrl,
   columnOf,
   fetchColumn,
@@ -13,7 +15,7 @@ import {
 } from '../lib/columns'
 import { shareFullDay } from '../lib/shares'
 import { BOOK_PAGE, FREE_EBOOK_PAGE, payHidden } from '../lib/groble'
-import { siteFile } from '../lib/site'
+import { appRouteOf, siteFile } from '../lib/site'
 import { useColumnsLive } from '../lib/columnsLive'
 import { cell, glue, neat, tie } from '../lib/lineBreak'
 
@@ -29,14 +31,16 @@ export default function Column() {
   useColumnsLive((s) => s.v)
   const ready = useColumnsLive((s) => s.ready)
   const meta = columnOf(id)
-  const [body, setBody] = useState<ColumnBody | null | undefined>(undefined)
+  const [got, setGot] = useState<{ id: number; body: ColumnBody | null }>()
+  // 칼럼에서 칼럼으로 넘어가면 앞 글 본문이 새 제목 아래 잠깐 보이지 않게 번호를 같이 본다
+  const body = got?.id === id ? got.body : cachedColumn(id)
 
   useEffect(() => {
-    if (!meta) return
+    if (!meta || cachedColumn(id)) return
     let live = true
     fetchColumn(id)
-      .then((b) => live && setBody(b))
-      .catch(() => live && setBody(null))
+      .then((b) => live && setGot({ id, body: b }))
+      .catch(() => live && setGot({ id, body: null }))
     return () => {
       live = false
     }
@@ -49,12 +53,14 @@ export default function Column() {
   const { sections, sum } = parts
   // 맨 위 한 줄(sub)은 들어가는 말 첫 문단으로 만들었다 — 겹치지 않게 뺀다
   const intro = dropLead(parts.intro, meta.sub)
+  const related = (body?.related ?? []).filter((r) => !payHidden() || !/^\/(book|oneteam|consult)\//.test(r.to))
 
   return (
     <ShareArticle
       kind="guide"
       hero={<ShareHero kicker={kicker} title={neat(meta.title)} lead={neat(meta.sub)} />}
       toc={sections.map((s, i) => ({ no: i + 1, title: s.title }))}
+      skip={related.map((r) => r.to.replace(/\/+$/, ''))}
       sources={
         <>
           {meta.source === 'moabuli' ? (
@@ -124,6 +130,8 @@ export default function Column() {
           {sum.map((b, i) => (
             <SumBox key={i} title={b.title} items={b.items} m={b} />
           ))}
+          {!!body.faq?.length && <Faq items={body.faq} />}
+          {related.length > 0 && <Related items={related} />}
           {/* 본문에 전자책 링크가 없는 칼럼도 글 끝에 책 배너 (2026-12-15 결영) */}
           {!body.blocks.some((b) => b.t === 'link' && isEbookLink(b.url)) && (
             <div className="lg:max-w-[760px]">
@@ -133,6 +141,45 @@ export default function Column() {
         </>
       )}
     </ShareArticle>
+  )
+}
+
+/** 많이 묻는 질문 (2027-01-02 검색 개선) — 접지 않고 답까지 바로 보이게 */
+function Faq({ items }: { items: NonNullable<ColumnBody['faq']> }) {
+  return (
+    <section className="rounded-card bg-card px-5 py-6 shadow-card lg:px-8 lg:py-7">
+      <h2 className="text-[19px] font-extrabold text-ink lg:text-[21px]">많이 묻는 질문</h2>
+      <div className="mt-4 divide-y divide-line">
+        {items.map((f) => (
+          <div key={f.q} className="py-4 first:pt-0 last:pb-0">
+            <h3 className="text-[16.5px] font-bold leading-[1.55] text-ink lg:text-[17px]">{neat(f.q)}</h3>
+            <p className="mt-1.5 text-[16px] leading-[1.75] text-[#333D4B] lg:text-[16.5px]">{neat(f.a)}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+/** 이어서 읽기 (2027-01-02 검색 개선) — 글마다 고른 2~3편 */
+function Related({ items }: { items: NonNullable<ColumnBody['related']> }) {
+  return (
+    <section className="rounded-card bg-card px-5 pb-2 pt-6 shadow-card lg:px-8 lg:pt-7">
+      <h2 className="text-[19px] font-extrabold text-ink lg:text-[21px]">이어서 읽기</h2>
+      <ul className="mt-2 divide-y divide-line">
+        {items.map((r) => (
+          <li key={r.to}>
+            <SiteLink
+              to={r.to}
+              className="flex items-center justify-between gap-3 py-4 text-[16px] font-bold leading-snug text-ink active:opacity-60"
+            >
+              <span className="min-w-0">{neat(r.title)}</span>
+              <ChevronRight size={18} className="shrink-0 text-cap" />
+            </SiteLink>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -334,10 +381,11 @@ function Block({ b }: { b: ColumnBlock }): ReactNode {
       return (
         <figure>
           <img
+            // src보다 먼저 — 미리 그려 둔 글을 이어받을 때 src가 앞서면 우리 주소를 달고 그림을 달라고 해서 네이버가 안 준다
+            referrerPolicy="no-referrer"
+            loading="lazy"
             src={siteFile(b.src)}
             alt={b.cap ?? ''}
-            loading="lazy"
-            referrerPolicy="no-referrer"
             className="w-full rounded-xl border border-line"
           />
           {b.cap && <figcaption className="mt-1.5 text-[13px] text-cap">{neat(b.cap)}</figcaption>}
@@ -364,6 +412,16 @@ function Block({ b }: { b: ColumnBlock }): ReactNode {
       )
     case 'link':
       if (isEbookLink(b.url)) return <EbookBanner />
+      if (appRouteOf(b.url))
+        return (
+          <SiteLink
+            to={new URL(b.url).pathname}
+            className="flex items-center justify-between gap-3 rounded-2xl border border-line px-4 py-3.5 text-[14.5px] font-bold text-ink hover:bg-bg"
+          >
+            <span className="min-w-0 truncate">{b.title}</span>
+            <ChevronRight size={16} className="shrink-0 text-cap" />
+          </SiteLink>
+        )
       return (
         <a
           href={b.url}

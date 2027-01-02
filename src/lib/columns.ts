@@ -65,6 +65,12 @@ export interface ColumnBody {
   /** 연재 이름 (예: 결영이네 부동산 뜯어보기 ⑪ · 재개발 빌라) */
   series?: string
   blocks: ColumnBlock[]
+  /** 검색 결과에 나올 제목·설명 — 화면 제목(title)·카톡 카드는 원고 그대로 둔다 (2027-01-02) */
+  seo?: { title: string; desc: string }
+  /** 글 끝 '많이 묻는 질문' — 본문에 있는 내용만 */
+  faq?: { q: string; a: string }[]
+  /** 글 끝 '이어서 읽기' — 우리 사이트 주소(/column/100003/) */
+  related?: { title: string; to: string }[]
 }
 
 export const COLUMNS: ColumnMeta[] = INDEX as ColumnMeta[]
@@ -111,9 +117,16 @@ export const COLUMN_SHARES: ShareItem[] = COLUMNS.map(columnShare)
 
 export const columnOf = (id: number) => COLUMNS.find((c) => c.id === id)
 
+/** 이미 받은 본문 — 미리 그려 둔 글을 깜빡임 없이 이어받고(main.tsx), 다시 열 때 기다리지 않게 */
+const bodies = new Map<number, ColumnBody>()
+export const cachedColumn = (id: number) => bodies.get(id)
+export const keepColumn = (body: ColumnBody) => void bodies.set(body.id, body)
+
 export async function fetchColumn(id: number): Promise<ColumnBody | null> {
   // 앱에 담긴 화면이면 moabuli.com에서 받는다 — 앱을 낸 뒤에 올린 칼럼도 열리게 (2026-12-18)
   const res = await fetch(siteFile(`/columns/${id}.json`))
   if (!res.ok) return null
-  return (await res.json()) as ColumnBody
+  const body = (await res.json()) as ColumnBody
+  keepColumn(body)
+  return body
 }
