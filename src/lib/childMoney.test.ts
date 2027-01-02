@@ -86,14 +86,14 @@ describe('증여 신고 기록 (2026-10-27)', () => {
 })
 
 describe('유기정기금 평가 (연 3%)', () => {
-  it('월 20만원씩 10년 = 2,400만원을 넣어도 평가액은 약 2,047만원', () => {
-    expect(periodicGiftValue(200_000, 10)).toBe(20_472_487)
+  it('월 20만원씩 10년 = 2,400만원을 넣어도 평가액은 약 2,109만원 (첫 1년 치는 그대로)', () => {
+    expect(periodicGiftValue(200_000, 10)).toBe(21_086_661)
   })
 
-  it('10년이면 월 19.5만원까지가 2,000만원 공제 안', () => {
+  it('10년이면 월 18.9만원까지가 2,000만원 공제 안', () => {
     const max = periodicMaxMonthly(10)
-    expect(max).toBe(195_000)
-    expect(periodicGiftValue(max, 10)).toBeLessThanOrEqual(20_000_000)
+    expect(max).toBe(189_000)
+    expect(periodicGiftValue(max, 10)).toBe(19_926_895)
     expect(periodicGiftValue(max + 1000, 10)).toBeGreaterThan(20_000_000)
   })
 })

@@ -192,7 +192,7 @@ export const SHARES: ShareItem[] = [
     slug: 'gift-guide',
     path: '/gift-guide',
     title: '아이 통장에 넣은 돈, 증여 신고 해야 할까?',
-    sub: '한 번에·나눠서·정기금·기한 지나서까지, 홈택스 신고 순서도 정리했어요',
+    sub: '매달 줄 때 쓰는 증여계약서 양식과 홈택스 신고 순서까지 담았어요',
     category: '육아',
     date: '2026-10-27',
     minutes: 5,

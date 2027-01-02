@@ -102,20 +102,20 @@ export function giftReportStatus(
 /**
  * 유기정기금 평가액 — 매달 같은 돈을 정해진 해 동안 주기로 하고 처음에 한 번 신고하면,
  * 해마다 받을 돈을 연 3%로 깎아 지금 가치로 더한 값을 증여한 돈으로 본다(상증법 시행령 62조).
- * 첫해 몫도 1년 깎아서 센다 — 세무서·세무사마다 계산이 조금 다를 수 있어 참고용.
+ * 첫 1년 치는 그대로 더하고 2년째부터 깎는다 — 국세청 서면-2019-상속증여-0012(2019.3.20.) 방식 (2027-01-02, 전에는 첫해도 깎았다).
  */
 export const PERIODIC_RATE = 0.03
 
 export function periodicGiftValue(monthly: number, years: number): number {
   let sum = 0
-  for (let k = 1; k <= years; k++) sum += (monthly * 12) / (1 + PERIODIC_RATE) ** k
+  for (let k = 0; k < years; k++) sum += (monthly * 12) / (1 + PERIODIC_RATE) ** k
   return Math.round(sum)
 }
 
 /** 평가액이 공제(미성년 2,000만) 안에 들어가는 월 최대 금액 — 천 원 단위로 내림 */
 export function periodicMaxMonthly(years: number, limit = GIFT_LIMIT_MINOR): number {
   let factor = 0
-  for (let k = 1; k <= years; k++) factor += 12 / (1 + PERIODIC_RATE) ** k
+  for (let k = 0; k < years; k++) factor += 12 / (1 + PERIODIC_RATE) ** k
   return Math.floor(limit / factor / 1000) * 1000
 }
 
