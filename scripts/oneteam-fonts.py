@@ -25,7 +25,7 @@ FACES = [
 ]
 
 text = ''
-for f in ('index.html', 'thanks.html'):
+for f in ('index.html', 'thanks.html', 'page.js'):
     text += html.unescape(open(os.path.join(PAGE, f), encoding='utf-8').read())
 chars = {ord(c) for c in text if ord(c) >= 32} | set(range(32, 127))
 
