@@ -20,6 +20,26 @@ describe('해시 없이 들어온 주소 — 링크 서비스가 #을 떼거나 
     expect(hashFromPath('/auth/confirm', '?token_hash=a&type=signup', '')).toBe('/#/auth/confirm?token_hash=a&type=signup')
   })
 
+  it('주소 뒤에 빈 #/ 가 붙어도 첫 화면이 아니라 그 글로 간다 (2027-01-02 결영 제보)', () => {
+    expect(hashFromPath('/gift-guide', '', '#/')).toBe('/#/gift-guide')
+    expect(hashFromPath('/column/100023/', '', '#/')).toBe('/#/column/100023/')
+    expect(hashFromPath('/leave', '?s=abc', '#/')).toBe('/#/leave?s=abc')
+  })
+
+  it('글 안 자리(#share-sec-4)가 붙어도 그 글로 간다', () => {
+    expect(hashFromPath('/gift-guide', '', '#share-sec-4')).toBe('/#/gift-guide')
+  })
+
+  it('진짜 주소 + # 화면이 둘 다 있으면 # 화면을 열고, 앞 주소는 비운다', () => {
+    expect(hashFromPath('/leave/', '', '#/leave?s=abc')).toBe('/#/leave?s=abc')
+    expect(hashFromPath('/share', '?src=ig', '#/gold')).toBe('/?src=ig#/gold')
+  })
+
+  it('로그인 값이 든 #은 건드리지 않는다', () => {
+    expect(hashFromPath('/', '', '#access_token=a&type=signup')).toBeNull()
+    expect(hashFromPath('/auth/confirm', '', '#access_token=a&type=signup')).toBeNull()
+  })
+
   it('이미 해시가 있거나 첫 화면이면 건드리지 않는다', () => {
     expect(hashFromPath('/', '', '#/leave')).toBeNull()
     expect(hashFromPath('/', '', '')).toBeNull()

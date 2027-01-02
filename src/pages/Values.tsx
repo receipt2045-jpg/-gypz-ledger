@@ -304,10 +304,10 @@ export default function Values() {
   // 로그인한 부부는 페이지 주소만, 아니면 링크에 답을 실어 보낸다
   const link =
     !me || cloud
-      ? 'https://moabuli.com/#/values'
+      ? 'https://moabuli.com/values'
       : partnerDone
-        ? `https://moabuli.com/#/values?w=${encode(wife)}&h=${encode(husband)}`
-        : `https://moabuli.com/#/values?${me}=${encode(ans[me])}`
+        ? `https://moabuli.com/values#/values?w=${encode(wife)}&h=${encode(husband)}`
+        : `https://moabuli.com/values#/values?${me}=${encode(ans[me])}`
   const share = () => {
     const text = cloud
       ? partnerDone

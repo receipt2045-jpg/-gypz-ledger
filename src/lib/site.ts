@@ -53,7 +53,8 @@ export function appRouteOf(href: string): string | null {
     return null
   }
   if ((u.protocol !== 'https:' && u.protocol !== 'http:') || !OUR_HOSTS.has(u.hostname)) return null
-  if (u.hash.startsWith('#/')) return u.hash.slice(1)
+  // 빈 #/ 는 화면이 아니다 — 앞 주소를 본다 (pathToHash와 같은 규칙)
+  if (/^#\/./.test(u.hash)) return u.hash.slice(1)
   if (staticPage(u.pathname)) return null
   let path = u.pathname
   try {

@@ -84,7 +84,7 @@ describe('육아휴직 계산기 화면', () => {
     render(<ParentalLeave />)
     fireEvent.click(screen.getByRole('button', { name: /남편한테 공유하기/ }))
     expect(await screen.findByText(/링크를 복사했어요/)).toBeInTheDocument()
-    expect(writeText.mock.calls[0][0]).toContain('/#/leave?s=')
+    expect(writeText.mock.calls[0][0]).toContain('/leave#/leave?s=')
   })
 
   it('가계부를 쓰는 사람은 내 가계부 숫자로 채울 수 있다', () => {

@@ -22,7 +22,9 @@ describe('공유 링크에 우리집 숫자 싣기', () => {
 
   it('주소의 # 뒤에 실린다 — 서버로 가지 않는다', () => {
     const url = leaveShareUrl(mine, 'https://moabuli.com')
-    expect(url.startsWith('https://moabuli.com/#/leave?s=')).toBe(true)
+    // # 뒤가 잘려도 첫 화면이 아니라 계산기가 열린다 (2027-01-02)
+    expect(url.startsWith('https://moabuli.com/leave#/leave?s=')).toBe(true)
+    expect(new URL(url).search).toBe('')
     expect(sharedFromHash(new URL(url).hash)).toEqual(mine)
   })
 

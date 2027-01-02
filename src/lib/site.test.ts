@@ -41,6 +41,9 @@ describe('appRouteOf — moabuli.com 링크를 앱 안 화면 경로로', () => 
     ['https://moabuli.com/column/100016/?s=1', '/column/100016/?s=1'],
     ['https://www.moabuli.com/auth/confirm?token_hash=x&type=signup', '/auth/confirm?token_hash=x&type=signup'],
     ['https://moabuli.com/', '/'],
+    ['https://moabuli.com/gift-guide#/', '/gift-guide'],
+    ['https://moabuli.com/leave#/leave?s=abc', '/leave?s=abc'],
+    ['https://moabuli.com/#/', '/'],
     ['https://moabuli.com/%23/leave?s=abc', '/leave?s=abc'],
   ])('%s → %s', (href, route) => {
     expect(appRouteOf(href)).toBe(route)

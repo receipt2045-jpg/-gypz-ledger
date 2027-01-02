@@ -88,7 +88,8 @@ export function sharedFromHash(hash: string): LeaveInput | null {
 }
 
 export function leaveShareUrl(v: LeaveInput, origin: string): string {
-  return `${origin}/#/leave?s=${encodeLeave(v)}`
+  // # 앞에도 /leave — 보내는 앱이 # 뒤를 잘라도 첫 화면이 아니라 계산기가 열린다
+  return `${origin}/leave#/leave?s=${encodeLeave(v)}`
 }
 
 export const SHARE_TEXT =
