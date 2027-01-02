@@ -105,6 +105,26 @@ def japan_bag_card() -> Image.Image:
     return titled_card("일본 쇼핑 계산기", "세금 내면 진짜 얼마 쌀까?")
 
 
+def gift_guide_card() -> Image.Image:
+    return titled_card("아이 통장 증여", "신고 기준 · 증여계약서 양식")
+
+
+def child_benefit_card() -> Image.Image:
+    return titled_card("부모급여 계산기", "앞으로 몇 달 더 받을까?")
+
+
+def leave_card() -> Image.Image:
+    return titled_card("육아휴직 계산기", "휴직하면 매달 얼마 남을까?")
+
+
+def home_loan_card() -> Image.Image:
+    return titled_card("내집마련 대출", "우리 조건에 맞는 대출 찾기")
+
+
+def home_cost_card() -> Image.Image:
+    return titled_card("집 살 때 드는 돈", "집값 말고 잔금날 더 드는 돈")
+
+
 def titled_card(title: str, sub: str) -> Image.Image:
     """동전 아이콘 왼쪽 + 결영이네 / 큰 제목 / 회색 한 줄"""
     img = Image.new("RGB", (W, H), WHITE)
@@ -137,6 +157,11 @@ def main():
     recipes_card().save(PUBLIC / "og-recipes.png", optimize=True)
     happy_house_card().save(PUBLIC / "og-happy-house.png", optimize=True)
     japan_bag_card().save(PUBLIC / "og-japan-bag.png", optimize=True)
+    gift_guide_card().save(PUBLIC / "og-gift-guide.png", optimize=True)
+    child_benefit_card().save(PUBLIC / "og-child-benefit.png", optimize=True)
+    leave_card().save(PUBLIC / "og-leave.png", optimize=True)
+    home_loan_card().save(PUBLIC / "og-home-loan.png", optimize=True)
+    home_cost_card().save(PUBLIC / "og-home-cost.png", optimize=True)
     print("og images written")
 
 

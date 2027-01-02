@@ -142,19 +142,19 @@ const OG_PAGES: OgPage[] = [
     dir: 'leave',
     title: '육아휴직하면 매달 얼마 남을까? 육아휴직 생활비 계산기',
     description: '우리집 월급과 생활비를 넣으면 휴직 기간 한 달 살림을 미리 계산해요. 가입 없이 바로 써요.',
-    image: HOME_IMAGE,
+    image: 'https://moabuli.com/og-leave.png?v=1',
   },
   {
     dir: 'gift-guide',
     title: '아이 통장 증여 신고 방법, 한도부터 홈택스 순서까지',
     description: '얼마까지 세금이 없는지, 0원이어도 왜 신고하는지, 증여계약서 쓰는 법과 홈택스 신고 순서를 정리했어요.',
-    image: HOME_IMAGE,
+    image: 'https://moabuli.com/og-gift-guide.png?v=1',
   },
   {
     dir: 'child-benefit',
     title: '부모급여·아동수당 계산기, 앞으로 몇 달 더 받을까',
     description: '아이 생일만 넣으면 남은 달과 앞으로 받을 금액을 계산해요.',
-    image: HOME_IMAGE,
+    image: 'https://moabuli.com/og-child-benefit.png?v=1',
   },
   {
     dir: 'qna',
@@ -166,13 +166,13 @@ const OG_PAGES: OgPage[] = [
     dir: 'calc/home-loan',
     title: '우리 조건에 맞는 내집마련 대출 찾기 · 신생아 특례·디딤돌·보금자리론',
     description: '소득과 집값을 넣고 신생아 특례, 디딤돌, 보금자리론을 한 번에 비교해요.',
-    image: HOME_IMAGE,
+    image: 'https://moabuli.com/og-home-loan.png?v=1',
   },
   {
     dir: 'calc/home-cost',
     title: '집 살 때 드는 비용 계산기 · 취득세·중개수수료·이사비',
     description: '집값 말고 잔금날 더 드는 돈을 미리 계산해요.',
-    image: HOME_IMAGE,
+    image: 'https://moabuli.com/og-home-cost.png?v=1',
   },
   {
     dir: 'calc/loan',
